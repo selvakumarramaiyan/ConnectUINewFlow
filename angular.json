@@ -30,9 +30,7 @@
               }
             ],
             "styles": [
-              "src/tailwind.css",
-              "src/styles.scss",
-              "node_modules/primeicons/primeicons.css"
+              "src/tailwind.css"
             ]
           },
           "configurations": {
