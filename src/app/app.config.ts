@@ -1,8 +1,10 @@
-import { ApplicationConfig } from '@angular/core';
 
 import {
-  provideRouter
-} from '@angular/router';
+  ApplicationConfig,
+  provideZonelessChangeDetection
+} from '@angular/core';
+
+import { provideRouter } from '@angular/router';
 
 import {
   provideHttpClient,
@@ -11,24 +13,81 @@ import {
 } from '@angular/common/http';
 
 import { providePrimeNG } from 'primeng/config';
-import { MessageService, ConfirmationService } from 'primeng/api';
+
+import {
+  MessageService,
+  ConfirmationService
+} from 'primeng/api';
 
 import Aura from '@primeuix/themes/aura';
+import { definePreset } from '@primeuix/themes';
 
 import { routes } from './app.routes';
 
+// ============================================
+// CONNECT CUSTOM PRIMENG THEME
+// ============================================
+
+const ConnectPreset = definePreset(Aura, {
+  semantic: {
+    primary: {
+      50: '#f5efff',
+      100: '#e9d9ff',
+      200: '#d4b7ff',
+      300: '#b98aff',
+      400: '#9854ef',
+      500: '#6a25de',
+      600: '#5b1cc4',
+      700: '#48169f',
+      800: '#38117d',
+      900: '#2b105e',
+      950: '#1b093c'
+    },
+
+    colorScheme: {
+      light: {
+        primary: {
+          color: '{primary.500}',
+          inverseColor: '#ffffff',
+          hoverColor: '{primary.600}',
+          activeColor: '{primary.700}'
+        }
+      },
+      dark: {
+        primary: {
+          color: '{primary.400}',
+          inverseColor: '#ffffff',
+          hoverColor: '{primary.300}',
+          activeColor: '{primary.200}'
+        }
+      }
+    }
+  }
+});
+
+// ============================================
+// ANGULAR APPLICATION CONFIGURATION
+// ============================================
+
 export const appConfig: ApplicationConfig = {
   providers: [
+
+    // Angular Router
     provideRouter(routes),
 
+    // Angular 21 Zoneless Change Detection
+    provideZonelessChangeDetection(),
+
+    // HTTP Client
     provideHttpClient(
       withFetch(),
       withInterceptors([])
     ),
 
+    // PrimeNG - CONNECT Custom Theme
     providePrimeNG({
       theme: {
-        preset: Aura,
+        preset: ConnectPreset,
         options: {
           darkModeSelector: '.app-dark',
           cssLayer: {
@@ -39,6 +98,7 @@ export const appConfig: ApplicationConfig = {
       }
     }),
 
+    // PrimeNG Global Services
     MessageService,
     ConfirmationService
   ]
