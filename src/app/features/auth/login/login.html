@@ -75,7 +75,7 @@
           <div
             class="flex h-[56px] items-center gap-4 rounded-[13px] border border-[#cbd6e7] px-5 shadow-[0_2px_4px_rgba(15,23,42,0.08)] transition-colors duration-200 focus-within:border-[#8951ed] focus-within:ring-2 focus-within:ring-purple-200">
             <i class="pi pi-envelope text-[18px] text-[#8fa5c6]" aria-hidden="true"></i>
-            <input id="email" type="text" formControlName="email" placeholder="Enter your email or username"
+            <input pInputText id="email" type="text" formControlName="email" placeholder="Enter your email or username"
               autocomplete="username" [attr.aria-invalid]="email.touched && email.invalid"
               [attr.aria-describedby]="email.touched && email.invalid ? 'email-error' : null"
               class="h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#14213e] outline-none placeholder:text-[#94a3b8]" />
@@ -94,7 +94,7 @@
           <div
             class="flex h-[56px] items-center gap-4 rounded-[13px] border border-[#cbd6e7] px-5 shadow-[0_2px_4px_rgba(15,23,42,0.08)] transition-colors duration-200 focus-within:border-[#8951ed] focus-within:ring-2 focus-within:ring-purple-200">
             <i class="pi pi-lock text-[18px] text-[#8fa5c6]" aria-hidden="true"></i>
-            <input id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+            <input pInputText id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
               placeholder="Enter your password" autocomplete="current-password"
               [attr.aria-invalid]="password.touched && password.invalid"
               [attr.aria-describedby]="password.touched && password.invalid ? 'password-error' : null"
