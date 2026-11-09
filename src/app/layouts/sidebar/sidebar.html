@@ -10,7 +10,7 @@
                 [attr.aria-expanded]="collapsed ? flyoutProject()?.id === project.id : isProjectOpen(project.id)"
                 [attr.title]="project.label" (click)="toggleProject(project, projectOrigin)">
                 <i [class]="project.icon" class="w-5 shrink-0 text-center text-[17px]"
-                    [class.lg:!text-[20px]]="collapsed" aria-hidden="true"></i>
+                    aria-hidden="true"></i>
                 <span class="min-w-0 flex-1 leading-[1.4] [overflow-wrap:anywhere]"
                     [class]="collapsed ? 'lg:flex-none lg:text-[11px] lg:leading-[1.2]' : ''">
                     {{ project.label }}
