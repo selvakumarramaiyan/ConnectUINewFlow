@@ -1,89 +1,46 @@
-
 <header
-  class="fixed top-0 right-0 left-0 z-50 flex h-[70px] items-center border-b border-[#edf0f7] bg-white shadow-[0_2px_20px_#24214c06] transition-[left] duration-[250ms] ease-in-out lg:left-[250px]"
-  [class.lg:!left-[100px]]="sidebarCollapsed"
->
-
-  <!-- Mobile Menu Button -->
-  <button
-    type="button"
-    class="ml-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent text-[#151d46] hover:bg-[#f5f0ff] lg:hidden"
-    (click)="menuToggle.emit()"
-    [attr.aria-expanded]="menuOpen"
-    aria-controls="main-sidebar"
-    aria-label="Toggle sidebar"
-  >
-    <i class="pi pi-bars !text-[20px]"></i>
-  </button>
-
-  <!-- Right Side -->
-  <div
-    class="flex min-w-0 flex-1 items-center gap-5 px-[26px] max-[1050px]:px-4 max-[620px]:gap-[9px]"
-  >
-
-    <!-- Notifications -->
-    <button
-      type="button"
-      class="relative ml-auto h-10 w-10 cursor-pointer rounded-xl border-0 bg-transparent text-[#151d46] hover:bg-[#f5f0ff]"
-      aria-label="Notifications"
-      title="Notifications"
-    >
-      <i class="pi pi-bell !text-[20px]"></i>
-
-      <span
-        class="absolute top-1 right-[7px] h-[10px] w-[10px] rounded-full border-2 border-white bg-[#ff2398]"
-      ></span>
+    class="fixed top-0 right-0 left-0 z-50 flex h-[70px] items-center border-b border-[#edf0f7] bg-white shadow-[0_2px_20px_#24214c06] transition-[left] duration-[250ms] ease-in-out lg:left-[250px]"
+    [class.lg:!left-[100px]]="sidebarCollapsed">
+    <!-- Mobile Menu Button -->
+    <button type="button"
+        class="ml-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent text-[#151d46] hover:bg-[#f5f0ff] lg:hidden"
+        (click)="menuToggle.emit()" [attr.aria-expanded]="menuOpen" aria-controls="main-sidebar"
+        aria-label="Toggle sidebar">
+        <i class="pi pi-bars !text-[20px]"></i>
     </button>
-
-    <!-- Profile -->
-    <div class="relative">
-
-      <button
-        type="button"
-        class="flex cursor-pointer items-center gap-[11px] border-0 bg-transparent font-semibold text-[#172043]"
-        (click)="toggleProfile()"
-        [attr.aria-expanded]="profileOpen()"
-        aria-label="User menu"
-      >
-
-        <span
-          class="grid h-[42px] w-[42px] place-items-center rounded-full bg-[linear-gradient(135deg,#fe2c9e,#6d24e6)] text-sm font-bold text-white max-[620px]:h-[37px] max-[620px]:w-[37px]"
-        >
-          VA
-        </span>
-
-    
-
-      </button>
-
-      @if (profileOpen()) {
-
-        <div
-          class="absolute top-[53px] right-0 min-w-[175px] rounded-xl border border-[#ededf8] bg-white p-1.5 shadow-[0_12px_35px_#15153a24]"
-        >
-
-          <a
-            routerLink="/app/connect/dashboard"
-            (click)="profileOpen.set(false)"
-            class="block rounded-lg p-3 text-[13px] hover:bg-[#f7efff]"
-          >
-            Settings
-          </a>
-
-          <a
-            routerLink="/login"
-            (click)="profileOpen.set(false)"
-            class="block rounded-lg p-3 text-[13px] hover:bg-[#f7efff]"
-          >
-            Sign out (demo)
-          </a>
-
+    <!-- Right Side -->
+    <div class="flex min-w-0 flex-1 items-center gap-5 px-[26px] max-[1050px]:px-4 max-[620px]:gap-[9px]">
+        <!-- Notifications -->
+        <button type="button"
+            class="relative ml-auto h-10 w-10 cursor-pointer rounded-xl border-0 bg-transparent text-[#151d46] hover:bg-[#f5f0ff]"
+            aria-label="Notifications" title="Notifications">
+            <i class="pi pi-bell !text-[20px]"></i>
+            <span
+                class="absolute top-1 right-[7px] h-[10px] w-[10px] rounded-full border-2 border-white bg-[#ff2398]"></span>
+        </button>
+        <!-- Profile -->
+        <div class="relative">
+            <button type="button"
+                class="flex cursor-pointer items-center gap-[11px] border-0 bg-transparent font-semibold text-[#172043]"
+                (click)="toggleProfile()" [attr.aria-expanded]="profileOpen()" aria-label="User menu">
+                <span
+                    class="grid h-[42px] w-[42px] place-items-center rounded-full bg-[linear-gradient(135deg,#fe2c9e,#6d24e6)] text-sm font-bold text-white max-[620px]:h-[37px] max-[620px]:w-[37px]">
+                    VA
+                </span>
+            </button>
+            @if (profileOpen()) {
+            <div
+                class="absolute top-[53px] right-0 min-w-[175px] rounded-xl border border-[#ededf8] bg-white p-1.5 shadow-[0_12px_35px_#15153a24]">
+                <a routerLink="/app/connect/dashboard" (click)="profileOpen.set(false)"
+                    class="block rounded-lg p-3 text-[13px] hover:bg-[#f7efff]">
+                    Settings
+                </a>
+                <a routerLink="/login" (click)="profileOpen.set(false)"
+                    class="block rounded-lg p-3 text-[13px] hover:bg-[#f7efff]">
+                    Sign out (demo)
+                </a>
+            </div>
+            }
         </div>
-
-      }
-
     </div>
-
-  </div>
-
 </header>

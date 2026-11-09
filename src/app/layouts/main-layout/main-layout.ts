@@ -6,12 +6,12 @@ import { Footer } from '../footer/footer';
 
 @Component({
   selector: 'app-main-layout',
- imports: [RouterOutlet, Sidebar, Header, Footer],
+  imports: [RouterOutlet, Sidebar, Header, Footer],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
 })
 export class MainLayout {
-   // Mobile sidebar visibility
+  // Mobile sidebar visibility
   readonly sidebarOpen = signal(false);
 
   // Desktop sidebar: expanded by default
