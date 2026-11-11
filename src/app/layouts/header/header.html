@@ -12,7 +12,6 @@
 
     <!-- Right Side -->
     <div class="flex min-w-0 flex-1 items-center gap-5 px-[16px] max-[1050px]:px-4 max-[620px]:gap-[9px]">
-
         <!-- Notifications -->
         <button type="button"
             class="relative ml-auto h-10 w-10 cursor-pointer rounded-xl border-0 bg-transparent text-[#151d46] hover:bg-[#f5f0ff]"
@@ -28,7 +27,6 @@
                 class="flex cursor-pointer items-center gap-[11px] rounded-full border-0 bg-transparent text-[#172043] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
                 (click)="toggleProfile()" [attr.aria-expanded]="profileOpen()" aria-controls="connect-profile-menu"
                 aria-label="User profile menu">
-
                 <span
                     class="grid h-[38px] w-[38px] place-items-center rounded-full bg-[linear-gradient(135deg,#fe2c9e,#6d24e6)] text-sm font-bold text-white shadow-[0_3px_10px_rgba(150,45,210,0.18)] max-[620px]:h-[37px] max-[620px]:w-[37px]">
                     VM
@@ -68,8 +66,6 @@
                 </div>
 
                 <!-- Profile Menu Items -->
-
-
                 <div class="space-y-2 px-3 pt-2 pb-2">
                     <a routerLink="/app/connect/my-profile" (click)="closeProfile()"
                         class="flex min-h-[40px] items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-[#344054] no-underline transition-colors duration-200 hover:bg-[#f8f3ff] hover:text-[#7c3aed]">
@@ -98,8 +94,6 @@
                         <span>Login History</span>
                     </a>
                 </div>
-
-
 
                 <!-- Logout -->
                 <div class="mx-3 border-t border-[#eee6f5] px-0 pt-3 pb-3">
