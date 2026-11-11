@@ -71,14 +71,16 @@ export class Sidebar {
       originY: 'top',
       overlayX: 'start',
       overlayY: 'top',
-      offsetX: 12
+      offsetX: 12,
+      offsetY: 0
     },
     {
       originX: 'end',
       originY: 'bottom',
       overlayX: 'start',
       overlayY: 'bottom',
-      offsetX: 12
+      offsetX: 12,
+      offsetY: 0
     }
   ];
 
