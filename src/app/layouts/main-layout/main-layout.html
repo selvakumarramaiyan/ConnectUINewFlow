@@ -15,8 +15,8 @@
         [class]="(sidebarOpen() ? '!translate-x-0' : '') + (sidebarCollapsed() ? ' lg:w-[100px]' : '')">
 
         <!-- Sidebar Logo Area -->
-        <div class="relative flex h-[70px] shrink-0 items-center border-b border-[#edf0f7] px-4"
-            [class]="sidebarCollapsed() ? 'lg:justify-center lg:px-2' : ''">
+        <div class="relative flex h-[60px] shrink-0 items-center border-b border-[#edf0f7] px-4"
+            [class]="sidebarCollapsed() ? 'lg:px-3' : ''">
             <a routerLink="/app/connect/dashboard" aria-label="Connect dashboard"
                 class="flex min-w-0 items-center overflow-hidden">
                 @if (sidebarCollapsed()) {
@@ -31,8 +31,8 @@
             <!-- Desktop Sidebar Toggle: Right Edge -->
             <button type="button" (click)="toggleSidebar()" [attr.aria-expanded]="!sidebarCollapsed()"
                 aria-controls="main-sidebar" aria-label="Toggle sidebar"
-                class="absolute top-[19px] -right-[16px] z-[70] hidden h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#e9e3f2] bg-white text-[#6a25de] shadow-[0_2px_8px_rgba(15,23,42,0.12)] transition-colors hover:bg-[#f5f0ff] lg:flex">
-                <i class="pi" [class.pi-angle-left]="!sidebarCollapsed()"
+                class="absolute top-[12px] -right-[16px] z-[70] hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#e9d5ff] bg-white text-[#7c3aed] shadow-[0_2px_8px_rgba(15,23,42,0.08)] transition-all duration-200 hover:border-[#c084fc] hover:bg-[#faf5ff] lg:flex">
+                <i class="pi !text-[18px]" [class.pi-angle-left]="!sidebarCollapsed()"
                     [class.pi-angle-right]="sidebarCollapsed()"></i>
             </button>
         </div>
