@@ -1,18 +1,58 @@
-import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  Output,
+  ViewChild,
+  signal
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-header',
-  imports: [],
+  standalone: true,
+  imports: [RouterLink],
   templateUrl: './header.html',
-  styleUrl: './header.scss',
+  styleUrl: './header.scss'
 })
 
 export class Header {
   @Input() menuOpen = false;
-  @Output() menuToggle = new EventEmitter<void>();
   @Input() sidebarCollapsed = false;
+  @Output() menuToggle = new EventEmitter<void>();
 
-  readonly profileOpen = signal(false); readonly query = signal('');
-  
-  toggleProfile() { this.profileOpen.update(v => !v) }
+  @ViewChild('profileContainer')
+  profileContainer?: ElementRef<HTMLElement>;
+
+  readonly profileOpen = signal(false);
+  readonly query = signal('');
+
+  toggleProfile(): void {
+    this.profileOpen.update(value => !value);
+  }
+
+  closeProfile(): void {
+    this.profileOpen.set(false);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.profileOpen()) return;
+
+    const target = event.target;
+
+    if (
+      target instanceof Node &&
+      !this.profileContainer?.nativeElement.contains(target)
+    ) {
+      this.closeProfile();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeProfile();
+  }
 }
