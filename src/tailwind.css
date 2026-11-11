@@ -18,3 +18,14 @@ body {
   font-family: Inter, "Segoe UI", Arial, sans-serif;
   color: var(--color-connect-text);
 }
+
+/* CONNECT authentication input autofill */
+.auth-input:-webkit-autofill,
+.auth-input:-webkit-autofill:hover,
+.auth-input:-webkit-autofill:focus,
+.auth-input:-webkit-autofill:active {
+  -webkit-text-fill-color: #14213e !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  caret-color: #14213e;
+}

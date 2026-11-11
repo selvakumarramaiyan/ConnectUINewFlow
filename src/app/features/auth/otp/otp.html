@@ -79,7 +79,7 @@
                             placeholder="Enter 6-digit OTP" autocomplete="one-time-code" (input)="onOtpInput()"
                             [attr.aria-invalid]="otp.touched && otp.invalid"
                             [attr.aria-describedby]="otp.touched && otp.invalid ? 'otp-error' : null"
-                            class="h-full min-w-0 flex-1 border-0 bg-transparent text-center text-[18px] font-semibold tracking-[0.4em] text-[#14213e] outline-none placeholder:text-left placeholder:text-[14px] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#94a3b8]" />
+                            class="auth-input h-full min-w-0 flex-1 border-0 bg-transparent text-center text-[18px] font-semibold tracking-[0.4em] text-[#14213e] outline-none placeholder:text-left placeholder:text-[14px] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#94a3b8]" />
                     </div>
                     @if (otp.touched && otp.invalid) {
                     <small id="otp-error" class="mt-2 block text-xs text-pink-600">

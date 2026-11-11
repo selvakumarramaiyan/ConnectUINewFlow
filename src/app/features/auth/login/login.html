@@ -78,7 +78,7 @@
             <input pInputText id="email" type="text" formControlName="email" placeholder="Enter your email or username"
               autocomplete="username" [attr.aria-invalid]="email.touched && email.invalid"
               [attr.aria-describedby]="email.touched && email.invalid ? 'email-error' : null"
-              class="h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#14213e] outline-none placeholder:text-[#94a3b8]" />
+              class="auth-input h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#14213e] outline-none placeholder:text-[#94a3b8]" />
           </div>
           @if (email.touched && email.invalid) {
           <small id="email-error" class="mt-2 block text-xs text-pink-600">
@@ -98,7 +98,7 @@
               placeholder="Enter your password" autocomplete="current-password"
               [attr.aria-invalid]="password.touched && password.invalid"
               [attr.aria-describedby]="password.touched && password.invalid ? 'password-error' : null"
-              class="h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#14213e] outline-none placeholder:text-[#94a3b8]" />
+              class="auth-input h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[#14213e] outline-none placeholder:text-[#94a3b8]" />
             <button type="button" (click)="togglePassword()"
               [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
               [attr.aria-pressed]="showPassword()"
@@ -120,13 +120,14 @@
               Remember me
             </label>
           </div>
-          <a href="#" class="text-sm !text-purple-700 no-underline hover:!text-pink-600 hover:underline">
+          <a routerLink="/forgot-password"
+            class="text-sm !text-purple-700 no-underline hover:!text-pink-600 hover:underline">
             Forgot password?
           </a>
         </div>
 
-        <button type="submit"
-          class="flex h-[56px] w-full cursor-pointer items-center justify-center gap-4 rounded-[13px] border-0 bg-[linear-gradient(100deg,#7022e8_0%,#a524c5_48%,#ed1998_100%)] text-[16px] font-semibold text-white shadow-[0_12px_25px_rgba(173,54,199,0.17)] transition-[filter,box-shadow] duration-200 hover:brightness-105 hover:shadow-[0_14px_30px_rgba(173,54,199,0.25)]">
+        <button type="submit" [disabled]="isSubmitting()"
+          class="flex h-[56px] w-full cursor-pointer items-center justify-center gap-4 rounded-[13px] border-0 bg-[linear-gradient(100deg,#7022e8_0%,#a524c5_48%,#ed1998_100%)] text-[16px] font-semibold text-white shadow-[0_12px_25px_rgba(173,54,199,0.17)] transition-[filter,box-shadow] duration-200 hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70">
           <span>Sign In</span>
           <i class="pi pi-arrow-right" aria-hidden="true"></i>
         </button>
