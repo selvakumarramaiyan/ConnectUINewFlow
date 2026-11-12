@@ -23,6 +23,7 @@ import Aura from '@primeuix/themes/aura';
 import { definePreset } from '@primeuix/themes';
 
 import { routes } from './app.routes';
+import { loadingInterceptor } from './core/interceptors/loading.interceptor';
 
 // ============================================
 // CONNECT CUSTOM PRIMENG THEME
@@ -81,7 +82,7 @@ export const appConfig: ApplicationConfig = {
     // HTTP Client
     provideHttpClient(
       withFetch(),
-      withInterceptors([])
+      withInterceptors([loadingInterceptor])
     ),
 
     // PrimeNG - CONNECT Custom Theme

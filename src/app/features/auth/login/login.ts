@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   FormBuilder,
@@ -12,11 +12,13 @@ import { InputTextModule } from 'primeng/inputtext';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ButtonModule } from 'primeng/button';
 
+import { LoadingService } from '../../../core/services/loading.service';
 
 @Component({
   selector: 'app-login',
-   imports: [
+  imports: [
     ReactiveFormsModule,
+    RouterLink,
     InputTextModule,
     CheckboxModule,
     ButtonModule,
@@ -24,29 +26,30 @@ import { ButtonModule } from 'primeng/button';
   ],
   providers: [MessageService],
   templateUrl: './login.html',
-  styleUrl: './login.scss',
+  styleUrl: './login.scss'
 })
 
-export class Login {
+export class Login implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly messageService = inject(MessageService);
+  private readonly loadingService = inject(LoadingService);
 
-  // UI state
   readonly showPassword = signal(false);
+  readonly isSubmitting = signal(false);
 
-  // Demo credentials
   private readonly demoEmail = 'test@cognethro.com';
   private readonly demoPassword = 'Test@123';
 
-  // Reactive Form
+  private loaderTimer?: ReturnType<typeof setTimeout>;
+  private demoLoaderActive = false;
+
   readonly loginForm = this.fb.nonNullable.group({
     email: ['', Validators.required],
     password: ['', Validators.required],
     rememberMe: [false]
   });
 
-  // Form controls
   get email() {
     return this.loginForm.controls.email;
   }
@@ -55,13 +58,15 @@ export class Login {
     return this.loginForm.controls.password;
   }
 
-  // Password visibility
   togglePassword(): void {
     this.showPassword.update(value => !value);
   }
 
-  // Login
   login(): void {
+
+    if (this.isSubmitting()) {
+      return;
+    }
 
     this.loginForm.markAllAsTouched();
 
@@ -91,6 +96,55 @@ export class Login {
       return;
     }
 
-    void this.router.navigateByUrl('/app/dashboard');
+    // Show global CONNECT infinity loader
+    this.isSubmitting.set(true);
+    this.loadingService.show();
+    this.demoLoaderActive = true;
+
+    // Demo loading time: 3 seconds
+    this.loaderTimer = setTimeout(() => {
+      void this.navigateToDashboard();
+    });
+  }
+
+  private async navigateToDashboard(): Promise<void> {
+    try {
+      const navigated = await this.router.navigateByUrl(
+        '/app/connect/dashboard'
+      );
+
+      if (!navigated) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Navigation Failed',
+          detail: 'Unable to open the dashboard.',
+          life: 3000
+        });
+      }
+    } catch (error) {
+      console.error('Dashboard navigation error:', error);
+
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Navigation Failed',
+        detail: 'Unable to open the dashboard.',
+        life: 3000
+      });
+    } finally {
+      this.hideDemoLoader();
+      this.isSubmitting.set(false);
+    }
+  }
+
+  private hideDemoLoader(): void {
+    if (this.demoLoaderActive) {
+      this.loadingService.hide();
+      this.demoLoaderActive = false;
+    }
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.loaderTimer);
+    this.hideDemoLoader();
   }
 }
