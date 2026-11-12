@@ -31,15 +31,15 @@ function createMenuRoutes(items: SidebarMenuItem[]): Routes {
     }
 
     // Other menu items currently use Placeholder
-    routes.push({
-      path: routePath,
-      title: 'CONNECT',
-      data: {
-        pageTitle: item.label
-      },
-      loadComponent: () =>
-        import('./features/placeholder/placeholder').then(m => m.Placeholder)
-    });
+    // routes.push({
+    //   path: routePath,
+    //   title: 'CONNECT',
+    //   data: {
+    //     pageTitle: item.label
+    //   },
+    //   loadComponent: () =>
+    //     import('./features/placeholder/placeholder').then(m => m.Placeholder)
+    // });
   }
   return routes;
 }
@@ -64,6 +64,55 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/auth/login/login').then(m => m.Login)
   },
+  // Forgot Password
+  {
+    path: 'forgot-password',
+    title: 'CONNECT',
+    loadComponent: () =>
+      import('./features/auth/forgotpassword/forgotpassword')
+        .then(m => m.Forgotpassword)
+  },
+
+  // OTP Verification
+  {
+    path: 'otp',
+    title: 'CONNECT',
+    loadComponent: () =>
+      import('./features/auth/otp/otp')
+        .then(m => m.Otp)
+  },
+  {
+    path: 'reset-password',
+    title: 'CONNECT',
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password')
+        .then(m => m.ResetPassword)
+  },
+
+  // Profile menu pages
+  // {
+  //   path: 'connect/my-profile',
+  //   title: 'CONNECT',
+  //   data: { pageTitle: 'My Profile' },
+  //   loadComponent: () =>
+  //     import('./features/placeholder/placeholder').then(m => m.Placeholder)
+  // },
+  // {
+  //   path: 'connect/change-password',
+  //   title: 'CONNECT',
+  //   data: { pageTitle: 'Change Password' },
+  //   loadComponent: () =>
+  //     import('./features/placeholder/placeholder').then(m => m.Placeholder)
+  // },
+  // {
+  //   path: 'connect/login-history',
+  //   title: 'CONNECT',
+  //   data: { pageTitle: 'Login History' },
+  //   loadComponent: () =>
+  //     import('./features/placeholder/placeholder').then(m => m.Placeholder)
+  // },
+
+
   // Main application layout
   {
     path: 'app',
