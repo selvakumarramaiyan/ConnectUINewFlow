@@ -90,27 +90,27 @@ export const routes: Routes = [
   },
 
   // Profile menu pages
-  // {
-  //   path: 'connect/my-profile',
-  //   title: 'CONNECT',
-  //   data: { pageTitle: 'My Profile' },
-  //   loadComponent: () =>
-  //     import('./features/placeholder/placeholder').then(m => m.Placeholder)
-  // },
-  // {
-  //   path: 'connect/change-password',
-  //   title: 'CONNECT',
-  //   data: { pageTitle: 'Change Password' },
-  //   loadComponent: () =>
-  //     import('./features/placeholder/placeholder').then(m => m.Placeholder)
-  // },
-  // {
-  //   path: 'connect/login-history',
-  //   title: 'CONNECT',
-  //   data: { pageTitle: 'Login History' },
-  //   loadComponent: () =>
-  //     import('./features/placeholder/placeholder').then(m => m.Placeholder)
-  // },
+  {
+    path: 'connect/my-profile',
+    title: 'CONNECT',
+    data: { pageTitle: 'My Profile' },
+    loadComponent: () =>
+      import('./shared/components/userprofile/my-profile/my-profile').then(m => m.MyProfile)
+  },
+  {
+    path: 'connect/change-password',
+    title: 'CONNECT',
+    data: { pageTitle: 'Change Password' },
+    loadComponent: () =>
+      import('./shared/components/userprofile/change-password/change-password').then(m => m.ChangePassword)
+  },
+  {
+    path: 'connect/login-history',
+    title: 'CONNECT',
+    data: { pageTitle: 'Login History' },
+    loadComponent: () =>
+      import('./shared/components/userprofile/login-history/login-history').then(m => m.LoginHistory)
+  },
 
 
   // Main application layout
@@ -119,19 +119,128 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./layouts/main-layout/main-layout').then(m => m.MainLayout),
     children: [
-      // Default application dashboard
       {
         path: '',
         pathMatch: 'full',
         redirectTo: 'connect/dashboard'
       },
-      // Automatically generated sidebar routes
-      ...menuRoutes,
-      // Legacy dashboard URL compatibility
       {
-        path: 'dashboard',
-        pathMatch: 'full',
-        redirectTo: 'connect/dashboard'
+        path: 'connect/dashboard',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard').then(m => m.Dashboard)
+      },
+      {
+        path: 'connect/production',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/view-sop',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/capa-tracker',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/analytics/by-client',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/analytics/by-processor',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/analytics/employee-monitor',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/reports',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+
+      // Users List
+      {
+        path: 'connect/setting/users-list',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/setting/user-list/user-list')
+            .then(m => m.UserList)
+      },
+
+      // Add User
+      {
+        path: 'connect/setting/users-list/add',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/setting/userlist-addupdate/userlist-addupdate')
+            .then(m => m.UserlistAddupdate)
+      },
+
+      // Edit User
+      {
+        path: 'connect/setting/users-list/:id/edit',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/setting/userlist-addupdate/userlist-addupdate')
+            .then(m => m.UserlistAddupdate)
+      },
+
+      {
+        path: 'connect/setting/client-list',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/setting/add-sop',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/setting/spli/bdm',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/setting/spli/agency',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/user-profile/my-profile',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./shared/components/userprofile/my-profile/my-profile').then(m => m.MyProfile)
+      },
+      {
+        path: 'connect/user-profile/change-password',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./shared/components/userprofile/change-password/change-password').then(m => m.ChangePassword)
+      },
+      {
+        path: 'connect/user-profile/login-history',
+        title: 'CONNECT',
+        loadComponent: () =>
+          import('./shared/components/userprofile/login-history/login-history').then(m => m.LoginHistory)
       }
     ]
   },
