@@ -72,23 +72,41 @@ function project(
 }
 
 export const SIDEBAR_PROJECTS: SidebarProject[] = [
+
     // ====================================================
     // 1. CONNECT
     // ====================================================
     project('connect', 'Connect', 'pi pi-desktop', [
         page('Dashboard', 'pi pi-home'),
         page('Production', 'pi pi-chart-bar'),
-        page('Report', 'pi pi-file'),
         page('View SOP', 'pi pi-book'),
         page('CAPA Tracker', 'pi pi-check-square'),
+
+        group('Analytics', [
+            page('By Client'),
+            page('By Processor'),
+            page('Employee Monitor')
+        ], 'pi pi-chart-bar'),
+
+        page('Reports', 'pi pi-file'),
+
         group('Setting', [
             page('Users List'),
-            page('Process Assign'),
             page('Client List'),
             page('Add SOP'),
-            page('SPLI')
-        ], 'pi pi-cog')
+            group('SPLI', [
+                page('BDM'),
+                page('Agency')
+            ], 'pi pi-sitemap')
+        ], 'pi pi-cog'),
+
+        group('User profile', [
+            page('My profile'),
+            page('change password'),
+            page('login history')
+        ], 'pi pi-user')
     ]),
+
 
     // ====================================================
     // 2. CONNECT PORTAL
