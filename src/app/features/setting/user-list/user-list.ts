@@ -46,12 +46,12 @@ export class UserList {
   ];
 
   addUser(): void {
-    void this.router.navigateByUrl('/app/connect/setting/users-list/add');
+    void this.router.navigateByUrl('/app/connect/setting/user-management/add');
   }
 
   editUser(user: UserRecord): void {
     void this.router.navigate([
-      '/app/connect/setting/users-list',
+      '/app/connect/setting/user-management',
       user.id,
       'edit'
     ]);

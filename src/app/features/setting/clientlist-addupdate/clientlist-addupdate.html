@@ -1,1 +1,163 @@
-<p>clientlist-addupdate works!</p>
+
+<p-toast position="top-right" [baseZIndex]="10000" />
+
+<div class="space-y-2">
+
+    <!-- Page Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-[22px] font-bold text-[#0a102b]">
+            {{ isEditMode() ? 'Update Client Details' : 'Create Client Details' }}
+        </h1>
+
+        <button type="button" (click)="cancel()"
+            class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e9e3f2] bg-white px-4 text-[13px] font-medium text-[#596475] hover:bg-[#faf7ff]">
+            <i class="pi pi-arrow-left"></i>
+            Back to Clients
+        </button>
+    </div>
+
+    <!-- Main Wizard Card -->
+    <div class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white shadow-[0_8px_30px_rgba(47,20,90,0.05)]">
+
+        <!-- Step Header -->
+        <div class="border-b border-[#f0ebf7] bg-[linear-gradient(90deg,#fff,#fcf9ff)] px-4 py-6 sm:px-7">
+
+            <div class="grid grid-cols-5 gap-2 sm:gap-4">
+
+                @for (step of steps; track $index) {
+
+                    <button type="button"
+                        (click)="goToStep($index)"
+                        [disabled]="$index > currentStep()"
+                        class="flex min-w-0 flex-col items-center gap-2 border-0 bg-transparent text-center disabled:cursor-default lg:flex-row lg:text-left">
+
+                        <!-- Step Icon -->
+                        <span
+                            class="grid h-10 w-10 shrink-0 place-items-center rounded-full sm:h-12 sm:w-12"
+                            [class]="currentStep() === $index
+                                ? 'bg-[linear-gradient(135deg,#7022e8,#ed1998)] text-white shadow-lg'
+                                : currentStep() > $index
+                                    ? 'bg-[#f3e8ff] text-[#7c3aed]'
+                                    : 'bg-[#f2f2f5] text-[#9ca3af]'">
+
+                            @if (currentStep() > $index) {
+                                <i class="pi pi-check"></i>
+                            } @else {
+                                <i [class]="step.icon"></i>
+                            }
+                        </span>
+
+                        <!-- Step Label -->
+                        <span
+                            class="text-[10px] font-semibold sm:text-[12px] lg:text-[13px]"
+                            [class]="currentStep() === $index
+                                ? 'text-[#7c3aed]'
+                                : 'text-[#596475]'">
+
+                            {{ step.label }}
+                        </span>
+
+                    </button>
+                }
+            </div>
+
+            <!-- Step Progress -->
+            <div class="mt-5 grid grid-cols-5 gap-2">
+
+                @for (step of steps; track $index) {
+
+                    <div class="h-1 rounded-full"
+                        [class]="$index <= currentStep()
+                            ? 'bg-[linear-gradient(90deg,#7022e8,#ed1998)]'
+                            : 'bg-[#f0e7fa]'">
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Step Content -->
+        <div class="p-4 sm:p-7">
+
+            @switch (currentStep()) {
+
+                <!-- STEP 1: CLIENT DEMOGRAPHICS -->
+                @case (0) {
+                    <app-client-demographics
+                        [form]="demographicsForm" />
+                }
+
+                <!-- STEP 2: CLIENT CONTACTS -->
+                @case (1) {
+                    <app-client-contacts
+                        [(contacts)]="contacts" />
+                }
+
+                <!-- STEP 3: CLIENT PROCESSES -->
+                @case (2) {
+                    <app-client-processes
+                        [(processes)]="processes"
+                        [(subprocesses)]="subprocesses" />
+                }
+
+                <!-- STEP 4: CLIENT ACTIVITIES -->
+                @case (3) {
+                    <app-client-activities
+                        [clientName]="demographicsForm.controls.clientName.value"
+                        [(activities)]="activities" />
+                }
+
+                <!-- STEP 5: CLIENT DOCUMENTS -->
+                @case (4) {
+                    <app-client-documents
+                        [clientName]="demographicsForm.controls.clientName.value"
+                        [(documents)]="documents" />
+                }
+            }
+
+        </div>
+
+        <!-- Wizard Footer -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ebf7] bg-[#fefcff] px-4 py-4 sm:px-7">
+
+            <!-- Previous / Cancel -->
+            <button type="button"
+                (click)="currentStep() > 0 ? previousStep() : cancel()"
+                class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e9d5ff] bg-white px-5 text-[13px] font-semibold text-[#7c3aed] hover:bg-[#faf5ff]">
+
+                <i class="pi pi-arrow-left"></i>
+
+                {{ currentStep() > 0 ? 'Previous' : 'Cancel' }}
+            </button>
+
+            <!-- Next -->
+            @if (currentStep() < steps.length - 1) {
+
+                <button type="button"
+                    (click)="nextStep()"
+                    class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border-0 bg-[linear-gradient(100deg,#7022e8,#a524c5,#ed1998)] px-6 text-[13px] font-semibold text-white hover:brightness-105">
+
+                    Next
+                    <i class="pi pi-arrow-right ml-2"></i>
+                </button>
+
+            } @else {
+
+                <!-- Final Save -->
+                <button type="button"
+                    [disabled]="isSubmitting()"
+                    (click)="saveClient()"
+                    class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border-0 bg-[linear-gradient(100deg,#7022e8,#a524c5,#ed1998)] px-6 text-[13px] font-semibold text-white hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60">
+
+                    <i class="pi pi-check"></i>
+
+                    {{ isSubmitting()
+                        ? 'Saving...'
+                        : isEditMode()
+                            ? 'Update Client'
+                            : 'Create Client' }}
+                </button>
+            }
+
+        </div>
+    </div>
+</div>

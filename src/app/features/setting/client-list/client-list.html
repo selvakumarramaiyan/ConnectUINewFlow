@@ -1,1 +1,143 @@
-<p>client-list works!</p>
+<p-toast position="top-right" [baseZIndex]="10000" />
+<p-confirmDialog [baseZIndex]="10000" />
+
+<div class="space-y-2">
+    <!-- Page Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-[22px] font-bold text-[#0a102b]">
+            Client List
+        </h1>
+
+        <button type="button" (click)="addClient()"
+            class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border-0 bg-[linear-gradient(100deg,#7022e8_0%,#a524c5_48%,#ed1998_100%)] px-5 text-[13px] font-semibold text-white shadow-[0_7px_18px_rgba(173,54,199,0.18)] transition hover:brightness-105">
+            <i class="pi pi-plus"></i>
+            Add Client
+        </button>
+    </div>
+
+    <!-- Clients Table Card -->
+    <div class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white shadow-[0_8px_30px_rgba(47,20,90,0.04)] p-4">
+
+        <!-- Search and Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-2">
+
+            <!-- Search -->
+            <div class="relative w-full max-w-[360px]">
+                <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
+                <input #search pInputText type="text" placeholder="Search clients..."
+                    (input)="dt.filterGlobal(search.value, 'contains')"
+                    class="w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] pr-4 pl-11 text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
+            </div>
+
+            <!-- Right Side Actions -->
+            <div class="flex flex-wrap items-center gap-3">
+
+                <!-- Show Inactive Clients -->
+                <div class="flex items-center gap-2">
+                    <label for="showInactiveClients" class="cursor-pointer text-[12px] font-medium text-[#596475]">
+                        Show Inactive Clients
+                    </label>
+                    <p-toggleswitch inputId="showInactiveClients"
+                        [ngModel]="showInactive()"
+                        (ngModelChange)="showInactive.set($event)" />
+                </div>
+
+                <!-- Export Excel -->
+                <p-button label="Export Excel" icon="pi pi-download"
+                    severity="success" [outlined]="true"
+                    (onClick)="exportExcel()" />
+            </div>
+        </div>
+
+        <!-- Clients Table -->
+        <p-table #dt [value]="filteredClients()" dataKey="id"
+            [paginator]="true" [rows]="10"
+            [rowsPerPageOptions]="[10, 25, 50]"
+            [globalFilterFields]="searchFields"
+            [showCurrentPageReport]="true"
+            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} clients"
+            [scrollable]="true"
+            [tableStyle]="{ 'min-width': '1100px' }"
+            sortField="clientName" [sortOrder]="1"
+            styleClass="p-datatable-sm">
+
+            <ng-template #header>
+                <tr class="bg-[#faf7ff]">
+                    <th class="min-w-[95px] !bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Actions
+                    </th>
+                    <th pSortableColumn="clientName" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Client Name
+                    </th>
+                    <th pSortableColumn="clientType" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Type of Client
+                    </th>
+                    <th pSortableColumn="effectiveDate" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Effective Date
+                    </th>
+                    <th pSortableColumn="createdBy" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Created By
+                    </th>
+                    <th pSortableColumn="createdDate" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Created Date
+                    </th>
+                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Status
+                    </th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-client>
+                <tr class="transition-colors hover:!bg-[#fcfaff]">
+                    <!-- Actions -->
+                    <td>
+                        <div class="flex items-center gap-1">
+                            <button type="button" (click)="editClient(client)"
+                                class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]"
+                                aria-label="Edit client">
+                                <i class="pi pi-pencil !text-[13px]"></i>
+                            </button>
+
+                            @if (client.active) {
+                                <button type="button" (click)="deleteClient(client)"
+                                    class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6]"
+                                    aria-label="Delete client">
+                                    <i class="pi pi-trash !text-[13px]"></i>
+                                </button>
+                            } @else {
+                                <button type="button" (click)="restoreClient(client)"
+                                    class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#ecfdf3] text-[#16a34a] hover:bg-[#dcfce7]"
+                                    aria-label="Restore client">
+                                    <i class="pi pi-refresh !text-[13px]"></i>
+                                </button>
+                            }
+                        </div>
+                    </td>
+
+                    <!-- Client Details -->
+                    <td class="!text-[12px]">{{ client.clientName }}</td>
+                    <td class="!text-[12px]">{{ client.clientType || '-' }}</td>
+                    <td class="!text-[12px]">{{ client.effectiveDate || '-' }}</td>
+                    <td class="!text-[12px]">{{ client.createdBy || '-' }}</td>
+                    <td class="!text-[12px]">{{ client.createdDate || '-' }}</td>
+                    <td>
+                        <p-tag [value]="client.active ? 'Active' : 'Inactive'"
+                            [severity]="client.active ? 'success' : 'secondary'" />
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr>
+                    <td colspan="7">
+                        <div class="flex flex-col items-center justify-center gap-3 py-14 text-[#7a83a0]">
+                            <i class="pi pi-building !text-[30px]"></i>
+                            <span class="text-[14px]">No clients found.</span>
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+
+        </p-table>
+    </div>
+</div>

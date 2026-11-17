@@ -1,0 +1,52 @@
+<div [formGroup]="form" class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-3">
+  <div>
+    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Client Name <span class="text-pink-500">*</span></label>
+    <input formControlName="clientName" placeholder="Enter client name" class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] focus:border-[#a855f7]" />
+    @if (form.get('clientName')?.invalid && form.get('clientName')?.touched) {
+      <small class="text-xs text-pink-600">Client name is required.</small>
+    }
+  </div>
+  <div>
+    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Address</label>
+    <input formControlName="address" placeholder="Enter address" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+  </div>
+  <div>
+    <label class="mb-2 block text-[13px] font-medium text-[#344054]">City</label>
+    <input formControlName="city" placeholder="Enter city" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+  </div>
+  <div>
+    <label class="mb-2 block text-[13px] font-medium text-[#344054]">State</label>
+    <input formControlName="state" placeholder="Enter state" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+  </div>
+  <div>
+    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Zip</label>
+    <input formControlName="zip" placeholder="Enter ZIP" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+  </div>
+  <div>
+    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Phone</label>
+    <input formControlName="phone" placeholder="Enter phone" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+  </div>
+  <div>
+    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Type of Client</label>
+    <select formControlName="clientType" class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px]">
+      <option value="">Select type</option>
+      <option value="PEO">PEO</option>
+      <option value="HRO">HRO</option>
+      <option value="Professional Employer Organization">Professional Employer Organization</option>
+      <option value="Service Provider">Service Provider</option>
+      <option value="Staffing Provider">Staffing Provider</option>
+      <option value="Other">Other</option>
+    </select>
+  </div>
+  <div>
+    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Effective Date</label>
+    <input type="date" formControlName="effectiveDate" class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px]" />
+  </div>
+  <div>
+    <label class="mb-3 block text-[13px] font-medium text-[#344054]">Status</label>
+    <label class="flex cursor-pointer items-center gap-3 text-[13px] text-[#344054]">
+      <input type="checkbox" formControlName="active" class="h-5 w-5 accent-[#7c3aed]" />
+      {{ form.get('active')?.value ? 'Active' : 'Inactive' }}
+    </label>
+  </div>
+</div>
