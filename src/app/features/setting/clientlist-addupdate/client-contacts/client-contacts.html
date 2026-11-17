@@ -1,0 +1,58 @@
+<div class="space-y-6">
+  <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4">
+    <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+      <div>
+        <label class="mb-2 block text-[13px] font-medium text-[#344054]">Name of the Contact <span class="text-pink-500">*</span></label>
+        <input formControlName="contactName" placeholder="Contact name" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+        @if (form.controls.contactName.invalid && form.controls.contactName.touched) {
+          <small class="text-xs text-pink-600">Contact name is required.</small>
+        }
+      </div>
+      <div>
+        <label class="mb-2 block text-[13px] font-medium text-[#344054]">Designation</label>
+        <input formControlName="designation" placeholder="Designation" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+      </div>
+      <div>
+        <label class="mb-2 block text-[13px] font-medium text-[#344054]">Contact Number</label>
+        <input formControlName="contactNumber" placeholder="Phone number" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+      </div>
+      <div>
+        <label class="mb-2 block text-[13px] font-medium text-[#344054]">Email ID</label>
+        <input type="email" formControlName="email" placeholder="Email" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <small class="text-xs text-pink-600">Enter a valid email address.</small>
+        }
+      </div>
+    </div>
+    <div class="flex justify-end gap-2">
+      @if (editingId !== null) {
+        <button type="button" (click)="cancelEdit()" class="rounded-lg border border-[#e9e3f2] px-4 py-2 text-[13px]">Cancel Edit</button>
+      }
+      <button type="submit" class="rounded-lg bg-[linear-gradient(100deg,#7022e8,#ed1998)] px-5 py-2 text-[13px] font-semibold text-white">
+        <i class="pi pi-plus mr-2"></i>{{ editingId === null ? 'Add Contact' : 'Update Contact' }}
+      </button>
+    </div>
+  </form>
+
+  <div class="overflow-auto rounded-xl border border-[#e9e3f2]">
+    <table class="w-full min-w-[650px] text-left text-[12px]">
+      <thead class="bg-[#faf7ff] text-[#596475]">
+        <tr><th class="p-3">Actions</th><th class="p-3">Contact Name</th><th class="p-3">Designation</th><th class="p-3">Contact Number</th><th class="p-3">Email</th></tr>
+      </thead>
+      <tbody>
+        @for (item of contacts; track item.id) {
+          <tr class="border-t border-[#f0ebf7]">
+            <td class="p-3 whitespace-nowrap">
+              <button type="button" (click)="edit(item)" class="mr-2 rounded-lg bg-[#f3e8ff] p-2 text-[#7c3aed]" aria-label="Edit contact"><i class="pi pi-pencil"></i></button>
+              <button type="button" (click)="remove(item.id)" class="rounded-lg bg-[#fff1f2] p-2 text-[#e11d48]" aria-label="Delete contact"><i class="pi pi-trash"></i></button>
+            </td>
+            <td class="p-3">{{ item.contactName }}</td><td class="p-3">{{ item.designation || '-' }}</td>
+            <td class="p-3">{{ item.contactNumber || '-' }}</td><td class="p-3">{{ item.email || '-' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="p-8 text-center text-[#7a83a0]">No contacts added.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,85 @@
+<div class="space-y-8">
+  <section class="space-y-4">
+    <h3 class="text-[15px] font-bold text-[#0a102b]">Add Process</h3>
+    <form [formGroup]="processForm" (ngSubmit)="saveProcess()" class="space-y-4">
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-4">
+        <div>
+          <label class="mb-2 block text-[13px] font-medium">Process *</label>
+          <select formControlName="processName" class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-3 text-[13px]">
+            <option value="">Select process</option>
+            @for (name of processNames; track name) { <option [value]="name">{{ name }}</option> }
+          </select>
+        </div>
+        <div><label class="mb-2 block text-[13px] font-medium">FTE</label>
+          <input type="number" min="0" step="0.5" formControlName="fte" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-3 text-[13px]" />
+        </div>
+        <div><label class="mb-2 block text-[13px] font-medium">Effective Date</label>
+          <input type="date" formControlName="effectiveDate" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-3 text-[13px]" />
+        </div>
+        <div><label class="mb-2 block text-[13px] font-medium">Status</label>
+          <label class="flex h-11 items-center gap-2 text-[13px]"><input type="checkbox" formControlName="active" class="h-5 w-5 accent-[#7c3aed]" />Active</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        @if (editingProcessId !== null) { <button type="button" (click)="cancelProcessEdit()" class="rounded-lg border px-4 py-2 text-[13px]">Cancel</button> }
+        <button type="submit" class="rounded-lg bg-[linear-gradient(100deg,#7022e8,#ed1998)] px-5 py-2 text-[13px] font-semibold text-white">{{ editingProcessId === null ? '+ Add Process' : 'Update Process' }}</button>
+      </div>
+    </form>
+    <div class="overflow-auto rounded-xl border border-[#e9e3f2]">
+      <table class="w-full min-w-[600px] text-left text-[12px]">
+        <thead class="bg-[#faf7ff] text-[#596475]"><tr><th class="p-3">Actions</th><th class="p-3">Process</th><th class="p-3">FTE</th><th class="p-3">Effective Date</th><th class="p-3">Status</th></tr></thead>
+        <tbody>
+          @for (item of processes; track item.id) {
+            <tr class="border-t border-[#f0ebf7]">
+              <td class="p-3"><button type="button" (click)="editProcess(item)" class="mr-2 rounded-lg bg-[#f3e8ff] p-2 text-[#7c3aed]" aria-label="Edit process"><i class="pi pi-pencil"></i></button><button type="button" (click)="removeProcess(item.id)" class="rounded-lg bg-[#fff1f2] p-2 text-[#e11d48]" aria-label="Delete process"><i class="pi pi-trash"></i></button></td>
+              <td class="p-3">{{ item.processName }}</td><td class="p-3">{{ item.fte }}</td><td class="p-3">{{ item.effectiveDate || '-' }}</td><td class="p-3">{{ item.active ? 'Active' : 'Inactive' }}</td>
+            </tr>
+          } @empty { <tr><td colspan="5" class="p-7 text-center text-[#7a83a0]">No processes added.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="border-t border-dashed border-[#d9b7f8]"></div>
+  <section class="space-y-4">
+    <h3 class="text-[15px] font-bold text-[#0a102b]">Add Subprocess</h3>
+    <form [formGroup]="subprocessForm" (ngSubmit)="saveSubprocess()" class="space-y-4">
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-4">
+        <div><label class="mb-2 block text-[13px] font-medium">Process *</label>
+          <select formControlName="processName" class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-3 text-[13px]">
+            <option value="">Select process</option>
+            @for (name of processNames; track name) { <option [value]="name">{{ name }}</option> }
+          </select>
+        </div>
+        <div><label class="mb-2 block text-[13px] font-medium">Subprocess *</label>
+          <select formControlName="subprocessName" class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-3 text-[13px]">
+            <option value="">Select subprocess</option>
+            @for (name of subprocessNames; track name) { <option [value]="name">{{ name }}</option> }
+          </select>
+        </div>
+        <div><label class="mb-2 block text-[13px] font-medium">Effective Date</label>
+          <input type="date" formControlName="effectiveDate" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-3 text-[13px]" />
+        </div>
+        <div><label class="mb-2 block text-[13px] font-medium">Status</label>
+          <label class="flex h-11 items-center gap-2 text-[13px]"><input type="checkbox" formControlName="active" class="h-5 w-5 accent-[#7c3aed]" />Active</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        @if (editingSubprocessId !== null) { <button type="button" (click)="cancelSubprocessEdit()" class="rounded-lg border px-4 py-2 text-[13px]">Cancel</button> }
+        <button type="submit" class="rounded-lg bg-[linear-gradient(100deg,#7022e8,#ed1998)] px-5 py-2 text-[13px] font-semibold text-white">{{ editingSubprocessId === null ? '+ Add Subprocess' : 'Update Subprocess' }}</button>
+      </div>
+    </form>
+    <div class="overflow-auto rounded-xl border border-[#e9e3f2]">
+      <table class="w-full min-w-[700px] text-left text-[12px]">
+        <thead class="bg-[#faf7ff] text-[#596475]"><tr><th class="p-3">Actions</th><th class="p-3">Process</th><th class="p-3">Subprocess</th><th class="p-3">Effective Date</th><th class="p-3">Status</th></tr></thead>
+        <tbody>
+          @for (item of subprocesses; track item.id) {
+            <tr class="border-t border-[#f0ebf7]">
+              <td class="p-3"><button type="button" (click)="editSubprocess(item)" class="mr-2 rounded-lg bg-[#f3e8ff] p-2 text-[#7c3aed]" aria-label="Edit subprocess"><i class="pi pi-pencil"></i></button><button type="button" (click)="removeSubprocess(item.id)" class="rounded-lg bg-[#fff1f2] p-2 text-[#e11d48]" aria-label="Delete subprocess"><i class="pi pi-trash"></i></button></td>
+              <td class="p-3">{{ item.processName }}</td><td class="p-3">{{ item.subprocessName }}</td><td class="p-3">{{ item.effectiveDate || '-' }}</td><td class="p-3">{{ item.active ? 'Active' : 'Inactive' }}</td>
+            </tr>
+          } @empty { <tr><td colspan="5" class="p-7 text-center text-[#7a83a0]">No subprocesses added.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

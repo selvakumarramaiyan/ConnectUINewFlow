@@ -175,8 +175,8 @@ export const routes: Routes = [
 
       // Users List
       {
-        path: 'connect/setting/users-list',
-        title: 'CONNECT',
+        path: 'connect/setting/user-management',
+        title: 'User Management | CONNECT',
         loadComponent: () =>
           import('./features/setting/user-list/user-list')
             .then(m => m.UserList)
@@ -184,8 +184,8 @@ export const routes: Routes = [
 
       // Add User
       {
-        path: 'connect/setting/users-list/add',
-        title: 'CONNECT',
+        path: 'connect/setting/user-management/add',
+        title: 'Add User | CONNECT',
         loadComponent: () =>
           import('./features/setting/userlist-addupdate/userlist-addupdate')
             .then(m => m.UserlistAddupdate)
@@ -193,18 +193,32 @@ export const routes: Routes = [
 
       // Edit User
       {
-        path: 'connect/setting/users-list/:id/edit',
-        title: 'CONNECT',
+        path: 'connect/setting/user-management/:id/edit',
+        title: 'Edit User | CONNECT',
         loadComponent: () =>
           import('./features/setting/userlist-addupdate/userlist-addupdate')
             .then(m => m.UserlistAddupdate)
       },
-
       {
-        path: 'connect/setting/client-list',
-        title: 'CONNECT',
+        path: 'connect/setting/client-management',
+        title: 'Client List | CONNECT',
         loadComponent: () =>
-          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+          import('./features/setting/client-list/client-list')
+            .then(m => m.ClientList)
+      },
+      {
+        path: 'connect/setting/client-management/add',
+        title: 'Add Client | CONNECT',
+        loadComponent: () =>
+          import('./features/setting/clientlist-addupdate/clientlist-addupdate')
+            .then(m => m.ClientlistAddupdate)
+      },
+      {
+        path: 'connect/setting/client-management/:id/edit',
+        title: 'Edit Client | CONNECT',
+        loadComponent: () =>
+          import('./features/setting/clientlist-addupdate/clientlist-addupdate')
+            .then(m => m.ClientlistAddupdate)
       },
       {
         path: 'connect/setting/add-sop',

@@ -1,0 +1,531 @@
+
+<p-toast position="top-right" [baseZIndex]="10000" />
+<p-confirmDialog [baseZIndex]="10000" />
+
+<div class="space-y-5">
+
+    <!-- ACTIVITY FORM -->
+    <form [formGroup]="activityForm"
+        (ngSubmit)="saveActivity()"
+        novalidate
+        class="space-y-5">
+
+        <!-- ACTIVITY DETAILS -->
+        <section class="space-y-5">
+
+            <div class="flex items-center gap-2">
+                <i class="pi pi-list-check text-[#7c3aed]"></i>
+                <h2 class="text-[15px] font-semibold text-[#0a102b]">
+                    {{ isEditing() ? 'Update Activity' : 'Add Activity' }}
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
+
+                <!-- Process -->
+                <div>
+                    <label for="activityProcess"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Process <span class="text-pink-500">*</span>
+                    </label>
+
+                    <p-select inputId="activityProcess"
+                        formControlName="process"
+                        [options]="processOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        placeholder="Select process"
+                        [filter]="true"
+                        [showClear]="true"
+                        styleClass="!w-full !rounded-xl" />
+
+                    @if (getFieldError('process')) {
+                        <small class="mt-1 block text-xs text-pink-600">
+                            Process is required.
+                        </small>
+                    }
+                </div>
+
+                <!-- Subprocess -->
+                <div>
+                    <label for="activitySubprocess"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Sub Process <span class="text-pink-500">*</span>
+                    </label>
+
+                    <p-select inputId="activitySubprocess"
+                        formControlName="subprocess"
+                        [options]="subprocessOptions()"
+                        optionLabel="label"
+                        optionValue="value"
+                        placeholder="Select sub process"
+                        [filter]="true"
+                        [showClear]="true"
+                        [disabled]="!selectedProcess()"
+                        styleClass="!w-full !rounded-xl" />
+
+                    @if (getFieldError('subprocess')) {
+                        <small class="mt-1 block text-xs text-pink-600">
+                            Sub Process is required.
+                        </small>
+                    }
+                </div>
+
+                <!-- Activity -->
+                <div>
+                    <label for="activityName"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Activity <span class="text-pink-500">*</span>
+                    </label>
+
+                    <input pInputText
+                        id="activityName"
+                        formControlName="activityName"
+                        placeholder="Enter activity name"
+                        class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px]" />
+
+                    @if (getFieldError('activityName')) {
+                        <small class="mt-1 block text-xs text-pink-600">
+                            Activity name is required.
+                        </small>
+                    }
+                </div>
+
+                <!-- Frequency -->
+                <div>
+                    <label for="activityFrequency"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Frequency
+                    </label>
+
+                    <p-select inputId="activityFrequency"
+                        formControlName="frequency"
+                        [options]="frequencyOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        placeholder="Select frequency"
+                        [showClear]="true"
+                        styleClass="!w-full !rounded-xl" />
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label for="activityDescription"
+                    class="mb-2 block text-[13px] font-medium text-[#344054]">
+                    Description
+                </label>
+
+                <textarea pInputText
+                    id="activityDescription"
+                    formControlName="description"
+                    rows="3"
+                    placeholder="Enter activity description"
+                    class="w-full resize-y rounded-xl border border-[#dbe1eb] bg-white px-4 py-3 text-[13px]">
+                </textarea>
+            </div>
+
+            <!-- Effective Date / Status -->
+            <div class="grid grid-cols-1 items-end gap-5 md:grid-cols-2">
+
+                <div>
+                    <label for="activityEffectiveDate"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Effective Date
+                    </label>
+
+                    <p-datepicker inputId="activityEffectiveDate"
+                        formControlName="effectiveDate"
+                        [showIcon]="true"
+                        iconDisplay="input"
+                        dateFormat="mm/dd/yy"
+                        [showButtonBar]="true"
+                        [readonlyInput]="true"
+                        placeholder="Select effective date"
+                        styleClass="!w-full" />
+                </div>
+
+                <div class="flex h-11 items-center gap-4">
+                    <label for="activityStatus"
+                        class="text-[13px] font-medium text-[#344054]">
+                        Status
+                    </label>
+
+                    <p-toggleswitch inputId="activityStatus"
+                        formControlName="active" />
+
+                    <span class="text-[12px] text-[#596475]">
+                        {{ activityForm.controls.active.value ? 'Active' : 'Inactive' }}
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLA -->
+        <section class="space-y-4 border-t border-dashed border-[#d9c8ed] pt-5">
+
+            <h3 class="text-[14px] font-semibold text-[#0a102b]">
+                SLA
+            </h3>
+
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+
+                <!-- Turn Around Time -->
+                <div>
+                    <label for="turnAroundTime"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Turn Around Time
+                    </label>
+
+                    <textarea pInputText
+                        id="turnAroundTime"
+                        formControlName="turnAroundTime"
+                        rows="2"
+                        placeholder="Enter turnaround time"
+                        class="w-full rounded-xl border border-[#dbe1eb] px-4 py-3 text-[13px]">
+                    </textarea>
+                </div>
+
+                <!-- Accuracy -->
+                <div>
+                    <label for="accuracy"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Accuracy
+                    </label>
+
+                    <input pInputText
+                        id="accuracy"
+                        formControlName="accuracy"
+                        placeholder="e.g. 99%"
+                        class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+                </div>
+
+                <!-- Standard Time -->
+                <div>
+                    <label for="standardTime"
+                        class="mb-3 block text-[13px] font-medium text-[#344054]">
+                        Standard Time
+                    </label>
+
+                    <label class="flex cursor-pointer items-center gap-3">
+                        <input type="checkbox"
+                            id="standardTime"
+                            formControlName="standardTime"
+                            class="h-4 w-4 accent-[#7c3aed]" />
+
+                        <span class="text-[12px] text-[#596475]">
+                            Applicable
+                        </span>
+                    </label>
+                </div>
+
+                <!-- FTE -->
+                <div>
+                    <label for="activityFte"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        FTE
+                    </label>
+
+                    <input pInputText
+                        id="activityFte"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        formControlName="fte"
+                        placeholder="Enter FTE"
+                        class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+                </div>
+            </div>
+        </section>
+
+        <!-- BILLING SETTINGS -->
+        <section class="border-t border-dashed border-[#d9c8ed] pt-5">
+
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:max-w-[550px]">
+
+                <!-- Bulk Entry -->
+                <div>
+                    <label for="bulkEntry"
+                        class="mb-3 block text-[13px] font-medium text-[#344054]">
+                        Bulk Entry
+                    </label>
+
+                    <div class="flex items-center gap-3">
+                        <p-toggleswitch inputId="bulkEntry"
+                            formControlName="bulkEntry" />
+
+                        <span class="text-[12px] text-[#596475]">
+                            {{ activityForm.controls.bulkEntry.value ? 'Enabled' : 'Disabled' }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Audit Billing -->
+                <div>
+                    <label for="auditBilling"
+                        class="mb-3 block text-[13px] font-medium text-[#344054]">
+                        Audit Billing
+                    </label>
+
+                    <div class="flex items-center gap-3">
+                        <p-toggleswitch inputId="auditBilling"
+                            formControlName="auditBilling" />
+
+                        <span class="text-[12px] text-[#596475]">
+                            {{ activityForm.controls.auditBilling.value ? 'Enabled' : 'Disabled' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CLIENT SPOC -->
+        <section class="space-y-4 border-t border-dashed border-[#d9c8ed] pt-5">
+
+            <h3 class="text-[14px] font-semibold text-[#0a102b]">
+                Client SPOC Details
+            </h3>
+
+            <div class="grid grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-2">
+
+                <div>
+                    <label for="clientSpoc1"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Client SPOC 1
+                    </label>
+
+                    <input pInputText
+                        id="clientSpoc1"
+                        formControlName="clientSpoc1"
+                        placeholder="Enter primary contact"
+                        class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+                </div>
+
+                <div>
+                    <label for="clientSpoc2"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Client SPOC 2
+                    </label>
+
+                    <input pInputText
+                        id="clientSpoc2"
+                        formControlName="clientSpoc2"
+                        placeholder="Enter secondary contact"
+                        class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+                </div>
+
+                <div>
+                    <label for="clientSpoc3"
+                        class="mb-2 block text-[13px] font-medium text-[#344054]">
+                        Client SPOC 3
+                    </label>
+
+                    <input pInputText
+                        id="clientSpoc3"
+                        formControlName="clientSpoc3"
+                        placeholder="Enter additional contact"
+                        class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
+                </div>
+            </div>
+        </section>
+
+        <!-- FORM ACTIONS -->
+        <div class="flex flex-wrap justify-end gap-3 border-t border-[#f0ebf7] pt-5">
+
+            @if (isEditing()) {
+                <button type="button"
+                    (click)="resetForm()"
+                    class="h-10 cursor-pointer rounded-xl border border-[#e9e3f2] bg-white px-5 text-[13px] font-medium text-[#596475] hover:bg-[#faf7ff]">
+                    Cancel Edit
+                </button>
+            }
+
+            <button type="submit"
+                class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border-0 bg-[linear-gradient(100deg,#7022e8,#a524c5,#ed1998)] px-6 text-[13px] font-semibold text-white hover:brightness-105">
+
+                <i [class]="isEditing() ? 'pi pi-check' : 'pi pi-plus'"></i>
+
+                {{ isEditing() ? 'Update Activity' : 'Add Activity' }}
+            </button>
+        </div>
+    </form>
+
+    <!-- ACTIVITY LIST -->
+    <section class="overflow-hidden rounded-xl border border-[#e9e3f2] bg-white p-4">
+
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h3 class="text-[15px] font-semibold text-[#0a102b]">
+                    Activity List
+                </h3>
+
+                <p class="mt-1 text-[12px] text-[#7a83a0]">
+                    {{ filteredActivities().length }} activity records
+                </p>
+            </div>
+
+            <p-button label="Export Excel"
+                icon="pi pi-download"
+                severity="success"
+                [outlined]="true"
+                (onClick)="exportExcel()" />
+        </div>
+
+        <!-- Search -->
+        <div class="relative mb-3 w-full max-w-[360px]">
+
+            <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
+
+            <input pInputText type="text"
+                placeholder="Search activities..."
+                [value]="searchText()"
+                (input)="searchText.set($any($event.target).value)"
+                class="h-10 w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] pr-4 pl-11 text-[13px]" />
+        </div>
+
+        <p-table
+            [value]="filteredActivities()"
+            dataKey="id"
+            [paginator]="true"
+            [rows]="10"
+            [rowsPerPageOptions]="[10, 25, 50]"
+            [showCurrentPageReport]="true"
+            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} activities"
+            [scrollable]="true"
+            [tableStyle]="{ 'min-width': '1100px' }"
+            sortField="activityName"
+            [sortOrder]="1"
+            styleClass="p-datatable-sm">
+
+            <ng-template #header>
+                <tr class="bg-[#faf7ff]">
+
+                    <th class="min-w-[95px] !bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Actions
+                    </th>
+
+                    <th pSortableColumn="clientName"
+                        class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Client
+                    </th>
+
+                    <th pSortableColumn="process"
+                        class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Process
+                    </th>
+
+                    <th pSortableColumn="subprocess"
+                        class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Subprocess
+                    </th>
+
+                    <th pSortableColumn="activityName"
+                        class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Activity Name
+                    </th>
+
+                    <th pSortableColumn="effectiveDate"
+                        class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Effective Date
+                    </th>
+
+                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Status
+                    </th>
+
+                    <th pSortableColumn="createdBy"
+                        class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Created By
+                    </th>
+
+                    <th pSortableColumn="createdDate"
+                        class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                        Created Date
+                    </th>
+                </tr>
+            </ng-template>
+
+            <ng-template #body let-activity>
+                <tr class="transition-colors hover:!bg-[#fcfaff]">
+
+                    <!-- Edit / Delete -->
+                    <td>
+                        <div class="flex items-center gap-1">
+
+                            <button type="button"
+                                (click)="editActivity(activity)"
+                                aria-label="Edit activity"
+                                class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]">
+                                <i class="pi pi-pencil !text-[13px]"></i>
+                            </button>
+
+                            <button type="button"
+                                (click)="deleteActivity(activity)"
+                                aria-label="Delete activity"
+                                class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6]">
+                                <i class="pi pi-trash !text-[13px]"></i>
+                            </button>
+                        </div>
+                    </td>
+
+                    <td class="!text-[12px]">
+                        {{ activity.clientName || clientName() }}
+                    </td>
+
+                    <td class="!text-[12px]">
+                        {{ activity.process || '-' }}
+                    </td>
+
+                    <td class="!text-[12px]">
+                        {{ activity.subprocess || '-' }}
+                    </td>
+
+                    <td class="!text-[12px]">
+                        {{ activity.activityName || '-' }}
+                    </td>
+
+                    <td class="!text-[12px]">
+                        {{ activity.effectiveDate
+                            ? (activity.effectiveDate | date:'MM/dd/yyyy')
+                            : '-' }}
+                    </td>
+
+                    <td>
+                        <span
+                            class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                            [class]="activity.active
+                                ? 'bg-[#dcfce7] text-[#15803d]'
+                                : 'bg-[#f1f5f9] text-[#64748b]'">
+
+                            {{ activity.active ? 'Active' : 'Inactive' }}
+                        </span>
+                    </td>
+
+                    <td class="!text-[12px]">
+                        {{ activity.createdBy || '-' }}
+                    </td>
+
+                    <td class="!text-[12px]">
+                        {{ activity.createdDate
+                            ? (activity.createdDate | date:'MM/dd/yyyy hh:mm a')
+                            : '-' }}
+                    </td>
+                </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+                <tr>
+                    <td colspan="9">
+                        <div class="flex flex-col items-center justify-center gap-3 py-12 text-[#7a83a0]">
+                            <i class="pi pi-list !text-[28px]"></i>
+                            <span class="text-[13px]">
+                                No activity records found.
+                            </span>
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+        </p-table>
+    </section>
+
+</div>

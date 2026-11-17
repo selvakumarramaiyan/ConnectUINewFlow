@@ -234,10 +234,7 @@ export class UserlistAddupdate implements OnInit {
         life: 3000
       });
 
-      await this.router.navigateByUrl(
-        '/app/connect/setting/users-list'
-      );
-
+      await this.router.navigateByUrl('/app/connect/setting/user-management');
     } catch (error) {
       console.error('Save user error:', error);
 
@@ -254,8 +251,6 @@ export class UserlistAddupdate implements OnInit {
   }
 
   cancel(): void {
-    void this.router.navigateByUrl(
-      '/app/connect/setting/users-list'
-    );
+    void this.router.navigateByUrl('/app/connect/setting/user-management');
   }
 }

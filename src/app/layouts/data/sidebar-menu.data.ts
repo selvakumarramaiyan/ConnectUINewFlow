@@ -91,8 +91,8 @@ export const SIDEBAR_PROJECTS: SidebarProject[] = [
         page('Reports', 'pi pi-file'),
 
         group('Setting', [
-            page('Users List'),
-            page('Client List'),
+            page('User Management'),
+            page('Client Management'),
             page('Add SOP'),
             group('SPLI', [
                 page('BDM'),
