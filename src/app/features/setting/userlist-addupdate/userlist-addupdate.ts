@@ -34,7 +34,6 @@ interface DropdownOption {
   templateUrl: './userlist-addupdate.html',
   styleUrl: './userlist-addupdate.scss'
 })
-
 export class UserlistAddupdate implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
@@ -42,12 +41,19 @@ export class UserlistAddupdate implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly store = inject(UserDataStore);
 
+  readonly currentStep = signal(0);
   readonly isEditMode = signal(false);
   readonly isSubmitting = signal(false);
   readonly photoFileName = signal('');
   readonly existingPhotoName = signal('');
 
   private editingId = 0;
+
+  readonly steps = [
+    { label: 'Personal Details', icon: 'pi pi-user' },
+    { label: 'Job Function Mapping', icon: 'pi pi-briefcase' },
+    { label: 'Operational Rules', icon: 'pi pi-sliders-h' }
+  ];
 
   readonly managerOptions: DropdownOption[] = [
     { label: 'Demo Manager', value: 'Demo Manager' },
@@ -106,16 +112,15 @@ export class UserlistAddupdate implements OnInit {
     if (!idParam) return;
 
     const id = Number(idParam);
-
-    if (!Number.isInteger(id) || id <= 0) {
-      this.showUserNotFound();
-      return;
-    }
-
     const user = this.store.getById(id);
 
     if (!user) {
-      this.showUserNotFound();
+      this.messageService.add({
+        severity: 'error',
+        summary: 'User Not Found',
+        detail: 'The selected user could not be found.',
+        life: 3000
+      });
       return;
     }
 
@@ -145,70 +150,89 @@ export class UserlistAddupdate implements OnInit {
     });
   }
 
-  private showUserNotFound(): void {
-    this.messageService.add({
-      severity: 'error',
-      summary: 'User Not Found',
-      detail: 'The selected user could not be found.',
-      life: 3000
-    });
-
-    this.userForm.disable();
-  }
-
   onPhotoSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
 
     if (!file) return;
 
-    const allowedTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ];
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
-    if (
-      !allowedTypes.includes(file.type) ||
-      file.size > 2 * 1024 * 1024
-    ) {
+    if (!allowedTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
       input.value = '';
-
       this.messageService.add({
         severity: 'warn',
         summary: 'Invalid Photo',
         detail: 'Choose a JPG, PNG or WebP image up to 2 MB.',
         life: 3000
       });
-
       return;
     }
 
-    // Demo storage keeps the filename only.
+    // Demo stores only the filename, not image bytes.
     this.photoFileName.set(file.name);
   }
 
   getFieldError(field: string): boolean {
     const control = this.userForm.get(field);
-
-    return !!control &&
-      control.invalid &&
-      (control.touched || control.dirty);
+    return !!control && control.invalid && control.touched;
   }
 
-  async saveUser(): Promise<void> {
-    if (this.isSubmitting() || this.userForm.disabled) return;
+  private validateStep(step: number): boolean {
+    const fields: string[][] = [
+      ['userId', 'firstName', 'lastName'],
+      ['designation', 'email'],
+      ['entity', 'role']
+    ];
 
-    this.userForm.markAllAsTouched();
+    const controls = fields[step];
 
-    if (this.userForm.invalid) {
+    for (const field of controls) {
+      this.userForm.get(field)?.markAsTouched();
+    }
+
+    const valid = controls.every(field => this.userForm.get(field)?.valid);
+
+    if (!valid) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Validation Required',
         detail: 'Please complete the required fields.',
         life: 3000
       });
+    }
 
+    return valid;
+  }
+
+  nextStep(): void {
+    if (!this.validateStep(this.currentStep())) return;
+
+    this.currentStep.update(step => Math.min(step + 1, 2));
+  }
+
+  previousStep(): void {
+    this.currentStep.update(step => Math.max(step - 1, 0));
+  }
+
+  goToStep(step: number): void {
+    if (step <= this.currentStep()) {
+      this.currentStep.set(step);
+    }
+  }
+
+  async saveUser(): Promise<void> {
+    if (this.isSubmitting()) return;
+
+    this.userForm.markAllAsTouched();
+
+    if (this.userForm.invalid) {
+      for (let step = 0; step < 3; step++) {
+        if (!this.validateStep(step)) {
+          this.currentStep.set(step);
+          return;
+        }
+      }
       return;
     }
 
@@ -234,10 +258,7 @@ export class UserlistAddupdate implements OnInit {
         life: 3000
       });
 
-      await this.router.navigateByUrl(
-        '/app/connect/setting/users-list'
-      );
-
+      await this.router.navigateByUrl('/app/connect/setting/users-list');
     } catch (error) {
       console.error('Save user error:', error);
 
@@ -247,15 +268,12 @@ export class UserlistAddupdate implements OnInit {
         detail: 'Unable to save user.',
         life: 3000
       });
-
     } finally {
       this.isSubmitting.set(false);
     }
   }
 
   cancel(): void {
-    void this.router.navigateByUrl(
-      '/app/connect/setting/users-list'
-    );
+    void this.router.navigateByUrl('/app/connect/setting/users-list');
   }
 }

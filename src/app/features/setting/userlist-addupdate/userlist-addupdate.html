@@ -2,326 +2,369 @@
 
 <div class="space-y-2">
     <!-- Page Header -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-[22px] text-[#7c1ac5]">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-[22px] font-bold text-[#0a102b]">
             {{ isEditMode() ? 'Update User Account' : 'Create User Account' }}
         </h1>
 
         <button type="button" (click)="cancel()"
-            class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#e9e3f2] bg-white px-4 text-[13px] font-medium text-[#596475] hover:bg-[#faf7ff]">
+            class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e9e3f2] bg-white px-4 text-[13px] font-medium text-[#596475] hover:bg-[#faf7ff]">
             <i class="pi pi-arrow-left"></i>
-            Back
+            Back to Users
         </button>
     </div>
 
-    <!-- Single Form Card -->
-    <div class="overflow-hidden rounded-xl border border-[#e4e7ec] bg-white shadow-[0_4px_16px_rgba(47,20,90,0.04)]">
+    <!-- Main Form Card -->
+    <div
+        class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white shadow-[0_8px_30px_rgba(47,20,90,0.05)]">
+
+        <!-- 3-Step Header -->
+        <div class="border-b border-[#f0ebf7] bg-[linear-gradient(90deg,#fff,#fcf9ff)] px-4 py-6 sm:px-7">
+            <div class="grid grid-cols-3 gap-2 sm:gap-5">
+                @for (step of steps; track $index) {
+                <button type="button" (click)="goToStep($index)" [disabled]="$index > currentStep()"
+                    class="flex min-w-0 items-center gap-2 border-0 bg-transparent text-left disabled:cursor-default sm:gap-3">
+                    <span
+                        class="grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors sm:h-12 sm:w-12"
+                        [class]="currentStep() === $index
+                ? 'bg-[linear-gradient(135deg,#7022e8,#ed1998)] text-white shadow-[0_5px_15px_rgba(173,54,199,0.2)]'
+                : currentStep() > $index
+                  ? 'bg-[#f3e8ff] text-[#7c3aed]'
+                  : 'bg-[#f2f2f5] text-[#9ca3af]'">
+                        @if (currentStep() > $index) {
+                        <i class="pi pi-check !text-[17px]"></i>
+                        } @else {
+                        <i [class]="step.icon" class="!text-[17px]"></i>
+                        }
+                    </span>
+                    <div class="min-w-0">
+                        <!-- <p class="text-[10px] font-semibold tracking-wide text-[#9ca3af] sm:text-[11px]">
+                            STEP 0{{ $index + 1 }}
+                        </p> -->
+                        <span class="block text-[11px] font-semibold leading-5 sm:text-[14px]"
+                            [class]="currentStep() === $index ? 'text-[#7c3aed]' : 'text-[#596475]'">
+                            {{ step.label }}
+                        </span>
+                    </div>
+                </button>
+                }
+            </div>
+
+            <!-- Step Progress Indicator -->
+            <div class="mt-5 grid grid-cols-3 gap-2">
+                @for (step of steps; track $index) {
+                <div class="h-1 rounded-full" [class]="$index <= currentStep()
+              ? 'bg-[linear-gradient(90deg,#7022e8,#ed1998)]'
+              : 'bg-[#f0e7fa]'">
+                </div>
+                }
+            </div>
+        </div>
 
         <form [formGroup]="userForm" (ngSubmit)="saveUser()" novalidate>
+            <div class="p-4 sm:p-7">
 
-            <!-- Form Fields -->
-            <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 p-5 xl:grid-cols-2">
+                <!-- STEP 1: PERSONAL DETAILS -->
+                @if (currentStep() === 0) {
 
-                <!-- First Name -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="firstName" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        First Name <span class="text-red-500">*</span>
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
+                <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+
+                    <!-- First Name -->
+                    <div>
+                        <label for="firstName" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            First Name <span class="text-pink-500">*</span>
+                        </label>
                         <input pInputText id="firstName" formControlName="firstName" placeholder="Enter first name"
-                            class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !px-3 !text-[13px]" />
+                            class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] focus:border-[#a855f7]" />
                         @if (getFieldError('firstName')) {
-                        <small class="mt-1 block text-[11px] text-red-500">
-                            First name is required.
-                        </small>
+                        <small class="mt-1 block text-xs text-pink-600">First name is required.</small>
                         }
                     </div>
-                </div>
 
-                <!-- Last Name -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="lastName" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Last Name <span class="text-red-500">*</span>
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
+                    <!-- Last Name -->
+                    <div>
+                        <label for="lastName" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Last Name <span class="text-pink-500">*</span>
+                        </label>
                         <input pInputText id="lastName" formControlName="lastName" placeholder="Enter last name"
-                            class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !px-3 !text-[13px]" />
+                            class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] focus:border-[#a855f7]" />
                         @if (getFieldError('lastName')) {
-                        <small class="mt-1 block text-[11px] text-red-500">
-                            Last name is required.
-                        </small>
+                        <small class="mt-1 block text-xs text-pink-600">Last name is required.</small>
                         }
                     </div>
-                </div>
 
-                <!-- User Name -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="userId" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        User Name (Emp ID) <span class="text-red-500">*</span>
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
+                    <!-- User Name (Emp ID) -->
+                    <div>
+                        <label for="userId" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            User Name (Emp ID) <span class="text-pink-500">*</span>
+                        </label>
                         <input pInputText id="userId" formControlName="userId"
                             placeholder="Enter user name or employee ID"
-                            class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !px-3 !text-[13px]" />
+                            class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] focus:border-[#a855f7]" />
                         @if (getFieldError('userId')) {
-                        <small class="mt-1 block text-[11px] text-red-500">
-                            User Name (Emp ID) is required.
-                        </small>
+                        <small class="mt-1 block text-xs text-pink-600">User Name (Emp ID) is required.</small>
                         }
                     </div>
-                </div>
 
-                <!-- Email -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="email" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Email Address <span class="text-red-500">*</span>
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
-                        <input pInputText id="email" type="email" formControlName="email"
-                            placeholder="Enter email address"
-                            class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !px-3 !text-[13px]" />
-                        @if (getFieldError('email')) {
-                        <small class="mt-1 block text-[11px] text-red-500">
-                            Enter a valid email address.
-                        </small>
-                        }
-                    </div>
-                </div>
-
-                <!-- Phone -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="phone" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Phone Number
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
+                    <!-- Phone Number -->
+                    <div>
+                        <label for="phone" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Phone Number
+                        </label>
                         <input pInputText id="phone" formControlName="phone" placeholder="Enter phone number"
-                            class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !px-3 !text-[13px]" />
+                            class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] focus:border-[#a855f7]" />
                     </div>
-                </div>
-
-                <!-- Location -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="location" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Location
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
-                        <input pInputText id="location" formControlName="location" placeholder="Enter location"
-                            class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !px-3 !text-[13px]" />
-                    </div>
-                </div>
-
-                <!-- Designation -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="designation" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Designation <span class="text-red-500">*</span>
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
-                        <input pInputText id="designation" formControlName="designation" placeholder="Enter designation"
-                            class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !px-3 !text-[13px]" />
-                        @if (getFieldError('designation')) {
-                        <small class="mt-1 block text-[11px] text-red-500">
-                            Designation is required.
-                        </small>
-                        }
-                    </div>
-                </div>
-
-                <!-- Reporting Manager -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="reportingManager" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Reporting Manager
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
-                        <p-select inputId="reportingManager" formControlName="reportingManager"
-                            [options]="managerOptions" optionLabel="label" optionValue="value"
-                            placeholder="Select reporting manager" [filter]="true" [showClear]="true" size="small"
-                            styleClass="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !text-[13px]" />
-                    </div>
-                </div>
-
-                <!-- Super Manager -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="superManager" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Super Manager
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
-                        <p-select inputId="superManager" formControlName="superManager" [options]="managerOptions"
-                            optionLabel="label" optionValue="value" placeholder="Select super manager" [filter]="true"
-                            [showClear]="true" size="small"
-                            styleClass="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !text-[13px]" />
-                    </div>
-                </div>
-
-                <!-- Practice Area -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="practiceArea" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Practice Area
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
-                        <p-select inputId="practiceArea" formControlName="practiceArea" [options]="practiceOptions"
-                            optionLabel="label" optionValue="value" placeholder="Select practice area"
-                            [showClear]="true" size="small"
-                            styleClass="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !text-[13px]" />
-                    </div>
-                </div>
-
-                <!-- Date of Joining -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="dateOfJoining" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Date of Joining
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
-                        <p-datepicker inputId="dateOfJoining" formControlName="dateOfJoining" [showIcon]="true"
-                            iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                            placeholder="Select date of joining" styleClass="!w-full"
-                            inputStyleClass="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !px-3 !text-[13px]" />
-                    </div>
-                </div>
-
-                <!-- Shift Type -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="shiftType" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Shift Type
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
-                        <p-select inputId="shiftType" formControlName="shiftType" [options]="shiftOptions"
-                            optionLabel="label" optionValue="value" placeholder="Select shift type" [showClear]="true"
-                            size="small" styleClass="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !text-[13px]" />
-                    </div>
-                </div>
-
-                <!-- Manager -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <span class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Manager
-                    </span>
-                    <div class="flex min-h-9 items-center gap-6 sm:col-span-8">
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="isManager" [value]="true" class="accent-[#7c1ac5]" />
-                            Yes
+                    <!-- Photo -->
+                    <div>
+                        <label for="photo" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Photo
                         </label>
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="isManager" [value]="false" class="accent-[#7c1ac5]" />
-                            No
-                        </label>
-                    </div>
-                </div>
-
-                <!-- MIS -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <span class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        MIS
-                    </span>
-                    <div class="flex min-h-9 items-center gap-6 sm:col-span-8">
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="mis" [value]="true" class="accent-[#7c1ac5]" />
-                            Yes
-                        </label>
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="mis" [value]="false" class="accent-[#7c1ac5]" />
-                            No
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Entity -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <span class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Entity
-                    </span>
-                    <div class="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2 sm:col-span-8">
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="entity" value="CogNet" class="accent-[#7c1ac5]" />
-                            CogNet
-                        </label>
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="entity" value="Insource" class="accent-[#7c1ac5]" />
-                            Insource
-                        </label>
-                    </div>
-                </div>
-
-                <!-- SPLI -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <span class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        SPLI
-                    </span>
-                    <div class="flex min-h-9 items-center gap-6 sm:col-span-8">
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="spli" [value]="true" class="accent-[#7c1ac5]" />
-                            Yes
-                        </label>
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="spli" [value]="false" class="accent-[#7c1ac5]" />
-                            No
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Role -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="role" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Role <span class="text-red-500">*</span>
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
-                        <p-select inputId="role" formControlName="role" [options]="roleOptions" optionLabel="label"
-                            optionValue="value" placeholder="Select user role" size="small"
-                            styleClass="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !text-[13px]" />
-                        @if (getFieldError('role')) {
-                        <small class="mt-1 block text-[11px] text-red-500">
-                            Role is required.
-                        </small>
-                        }
-                    </div>
-                </div>
-
-                <!-- Active -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="activeStatus" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Active
-                    </label>
-                    <div class="flex min-h-9 items-center sm:col-span-8">
-                        <p-toggleswitch inputId="activeStatus" formControlName="active" />
-                    </div>
-                </div>
-
-                <!-- Photo -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="photo" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                        Photo
-                    </label>
-                    <div class="min-w-0 sm:col-span-8">
                         <label for="photo"
-                            class="flex h-9 cursor-pointer items-center gap-2 overflow-hidden rounded-lg border border-[#d1d9e6] bg-white px-3 text-[13px] text-[#596475] hover:border-[#7c1ac5]">
-                            <i class="pi pi-upload text-[#7c1ac5]"></i>
+                            class="flex h-11 cursor-pointer items-center gap-3 overflow-hidden rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] text-[#596475] hover:border-[#a855f7]">
+                            <i class="pi pi-upload text-[#7c3aed]"></i>
                             <span class="truncate">
-                                {{ photoFileName() || existingPhotoName() || 'Choose photo (JPG, PNG, WebP)' }}
+                                {{ photoFileName() || existingPhotoName() || 'Choose profile photo (JPG, PNG, WebP)' }}
                             </span>
                         </label>
                         <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only"
                             (change)="onPhotoSelected($event)" />
                     </div>
+
+
+
+
+
+                    <!-- Location -->
+                    <div>
+                        <label for="location" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Location
+                        </label>
+                        <input pInputText id="location" formControlName="location" placeholder="Enter location"
+                            class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] focus:border-[#a855f7]" />
+                    </div>
                 </div>
 
+                }
+
+                <!-- STEP 2: JOB FUNCTION MAPPING -->
+                @if (currentStep() === 1) {
+                <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+
+                    <!-- Designation -->
+                    <div>
+                        <label for="designation" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Designation <span class="text-pink-500">*</span>
+                        </label>
+                        <input pInputText id="designation" formControlName="designation" placeholder="Enter designation"
+                            class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] focus:border-[#a855f7]" />
+                        @if (getFieldError('designation')) {
+                        <small class="mt-1 block text-xs text-pink-600">Designation is required.</small>
+                        }
+                    </div>
+
+                    <!-- Email Address -->
+                    <div>
+                        <label for="email" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Email Address <span class="text-pink-500">*</span>
+                        </label>
+                        <input pInputText id="email" type="email" formControlName="email"
+                            placeholder="Enter email address"
+                            class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] focus:border-[#a855f7]" />
+                        @if (getFieldError('email')) {
+                        <small class="mt-1 block text-xs text-pink-600">Enter a valid email address.</small>
+                        }
+                    </div>
+
+                    <!-- Reporting Manager -->
+                    <div>
+                        <label for="reportingManager" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Reporting Manager
+                        </label>
+                        <p-select inputId="reportingManager" formControlName="reportingManager"
+                            [options]="managerOptions" optionLabel="label" optionValue="value"
+                            placeholder="Select reporting manager" [filter]="true" [showClear]="true"
+                            styleClass="!w-full !rounded-xl" />
+                       
+                    </div>
+
+                    <!-- Super Manager -->
+                    <div>
+                        <label for="superManager" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Super Manager
+                        </label>
+                        <p-select inputId="superManager" formControlName="superManager" [options]="managerOptions"
+                            optionLabel="label" optionValue="value" placeholder="Select super manager" [filter]="true"
+                            [showClear]="true" styleClass="!w-full !rounded-xl" />
+                    </div>
+
+                    <!-- Practice Area -->
+                    <div>
+                        <label for="practiceArea" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Practice Area
+                        </label>
+                        <p-select inputId="practiceArea" formControlName="practiceArea" [options]="practiceOptions"
+                            optionLabel="label" optionValue="value" placeholder="Select practice area"
+                            [showClear]="true" styleClass="!w-full !rounded-xl" />
+                    </div>
+
+                    <!-- Date of Joining -->
+                    <div>
+                        <label for="dateOfJoining" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Date of Joining
+                        </label>
+                        <p-datepicker inputId="dateOfJoining" formControlName="dateOfJoining" [showIcon]="true"
+                            iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
+                            placeholder="Select date of joining" styleClass="!w-full" />
+                    </div>
+
+                    <!-- Shift Type -->
+                    <div>
+                        <label for="shiftType" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Shift Type
+                        </label>
+                        <p-select inputId="shiftType" formControlName="shiftType" [options]="shiftOptions"
+                            optionLabel="label" optionValue="value" placeholder="Select shift type" [showClear]="true"
+                            styleClass="!w-full !rounded-xl" />
+                    </div>
+                </div>
+                }
+
+                <!-- STEP 3: OPERATIONAL RULES -->
+                @if (currentStep() === 2) {
+
+                <!-- Radio Button Groups -->
+                <div class="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
+
+                    <!-- Manager -->
+                    <div>
+                        <label class="mb-3 block text-[13px] font-semibold text-[#344054]">
+                            Manager
+                        </label>
+                        <div class="flex items-center gap-6">
+                            <label class="flex cursor-pointer items-center gap-2 text-[13px]">
+                                <input type="radio" formControlName="isManager" [value]="true"
+                                    class="accent-[#7c3aed]" />
+                                Yes
+                            </label>
+                            <label class="flex cursor-pointer items-center gap-2 text-[13px]">
+                                <input type="radio" formControlName="isManager" [value]="false"
+                                    class="accent-[#7c3aed]" />
+                                No
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- MIS -->
+                    <div>
+                        <label class="mb-3 block text-[13px] font-semibold text-[#344054]">
+                            MIS
+                        </label>
+                        <div class="flex items-center gap-6">
+                            <label class="flex cursor-pointer items-center gap-2 text-[13px]">
+                                <input type="radio" formControlName="mis" [value]="true" class="accent-[#7c3aed]" />
+                                Yes
+                            </label>
+                            <label class="flex cursor-pointer items-center gap-2 text-[13px]">
+                                <input type="radio" formControlName="mis" [value]="false" class="accent-[#7c3aed]" />
+                                No
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Entity -->
+                    <div>
+                        <label class="mb-3 block text-[13px] font-semibold text-[#344054]">
+                            Entity
+                        </label>
+                        <div class="flex flex-wrap items-center gap-5">
+                            <label class="flex cursor-pointer items-center gap-2 text-[13px]">
+                                <input type="radio" formControlName="entity" value="CogNet" class="accent-[#7c3aed]" />
+                                CogNet
+                            </label>
+                            <label class="flex cursor-pointer items-center gap-2 text-[13px]">
+                                <input type="radio" formControlName="entity" value="Insource"
+                                    class="accent-[#7c3aed]" />
+                                Insource
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- SPLI -->
+                    <div>
+                        <label class="mb-3 block text-[13px] font-semibold text-[#344054]">
+                            SPLI
+                        </label>
+                        <div class="flex items-center gap-6">
+                            <label class="flex cursor-pointer items-center gap-2 text-[13px]">
+                                <input type="radio" formControlName="spli" [value]="true" class="accent-[#7c3aed]" />
+                                Yes
+                            </label>
+                            <label class="flex cursor-pointer items-center gap-2 text-[13px]">
+                                <input type="radio" formControlName="spli" [value]="false" class="accent-[#7c3aed]" />
+                                No
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Role and Active -->
+
+                <div class="mt-8 grid grid-cols-1 items-center gap-6 md:grid-cols-2">
+                    <!-- Role -->
+                    <div>
+                        <label for="role" class="mb-2 block text-[13px] font-medium text-[#344054]">
+                            Role <span class="text-pink-500">*</span>
+                        </label>
+                        <p-select inputId="role" formControlName="role" [options]="roleOptions" optionLabel="label"
+                            optionValue="value" placeholder="Select user role" styleClass="!w-full !rounded-xl" />
+                        @if (getFieldError('role')) {
+                        <small class="mt-1 block text-xs text-pink-600">Role is required.</small>
+                        }
+                    </div>
+
+                    <!-- Active -->
+                    <div class="flex items-center justify-start gap-4">
+                        <label for="activeStatus" class="text-[13px] font-semibold text-[#344054]">
+                            Active
+                        </label>
+                        <p-toggleswitch inputId="activeStatus" formControlName="active" />
+                    </div>
+                </div>
+
+                }
             </div>
 
-            <!-- Footer Actions -->
-            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-[#edf0f5] bg-[#fefcff] px-5 py-3">
+            <!-- Footer Buttons -->
+            <div
+                class="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ebf7] bg-[#fefcff] px-4 py-4 sm:px-7">
+                <div>
+                    @if (currentStep() > 0) {
+                    <button type="button" (click)="previousStep()"
+                        class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e9d5ff] bg-white px-5 text-[13px] font-semibold text-[#7c3aed] hover:bg-[#faf5ff]">
+                        <i class="pi pi-arrow-left"></i>
+                        Previous
+                    </button>
+                    } @else {
+                    <button type="button" (click)="cancel()"
+                        class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-5 text-[13px] font-medium text-[#596475] hover:bg-[#f8fafc]">
+                        Cancel
+                    </button>
+                    }
+                </div>
 
-                <button type="button" (click)="cancel()"
-                    class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#d1d9e6] bg-white px-5 text-[13px] font-medium text-[#596475] hover:bg-[#f8fafc]">
-                    <i class="pi pi-times"></i>
-                    Cancel
-                </button>
-
-                <button type="submit" [disabled]="isSubmitting()"
-                    class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white transition hover:bg-[#6815a8] disabled:cursor-not-allowed disabled:opacity-60">
-                    <i class="pi pi-save"></i>
-                    {{ isEditMode() ? 'Update User' : 'Save User' }}
-                </button>
-
+                @if (currentStep() < 2) { <button type="button" (click)="nextStep()"
+                    class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border-0 bg-[linear-gradient(100deg,#7022e8,#a524c5,#ed1998)] px-6 text-[13px] font-semibold text-white shadow-[0_5px_15px_rgba(173,54,199,0.15)] hover:brightness-105">
+                    Next
+                    <i class="pi pi-arrow-right"></i>
+                    </button>
+                    } @else {
+                    <button type="submit" [disabled]="isSubmitting()"
+                        class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border-0 bg-[linear-gradient(100deg,#7022e8,#a524c5,#ed1998)] px-6 text-[13px] font-semibold text-white shadow-[0_5px_15px_rgba(173,54,199,0.15)] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60">
+                        <i class="pi pi-check"></i>
+                        {{ isEditMode() ? 'Update User' : 'Create User' }}
+                    </button>
+                    }
             </div>
-
         </form>
     </div>
 </div>
