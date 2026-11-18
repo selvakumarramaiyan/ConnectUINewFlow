@@ -4,7 +4,7 @@ import {
   provideZonelessChangeDetection
 } from '@angular/core';
 
-import { provideRouter } from '@angular/router';
+import { provideRouter, withDebugTracing } from '@angular/router';
 
 import {
   provideHttpClient,
@@ -24,6 +24,7 @@ import { definePreset } from '@primeuix/themes';
 
 import { routes } from './app.routes';
 import { loadingInterceptor } from './core/interceptors/loading.interceptor';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
 
 // ============================================
 // CONNECT CUSTOM PRIMENG THEME
@@ -74,7 +75,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
 
     // Angular Router
-    provideRouter(routes),
+    provideRouter(routes,withDebugTracing()),
 
     // Angular 21 Zoneless Change Detection
     provideZonelessChangeDetection(),
@@ -82,7 +83,7 @@ export const appConfig: ApplicationConfig = {
     // HTTP Client
     provideHttpClient(
       withFetch(),
-      withInterceptors([loadingInterceptor])
+      withInterceptors([loadingInterceptor,authInterceptor])
     ),
 
     // PrimeNG - CONNECT Custom Theme
