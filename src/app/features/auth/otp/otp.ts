@@ -353,7 +353,7 @@ export class Otp implements OnInit {
       userInput: recovery.userInput,
       newPassword: recovery.newPassword,
       confirmPassword: recovery.confirmPassword,
-      isNewLogin: false,
+      isNewLogin: recovery.isNewLogin ?? false,
       mfaChallengeId: recovery.mfaChallengeId,
       otp: Number(this.otp.value)
     };
