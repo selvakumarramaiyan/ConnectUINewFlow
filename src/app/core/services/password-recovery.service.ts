@@ -43,23 +43,36 @@ export interface PasswordRecoveryData {
 export class PasswordRecoveryStateService {
   private recoveryData: PasswordRecoveryData | null = null;
 
-  // Store recovery details after OTP is sent
   set(data: PasswordRecoveryData): void {
-    this.clear();
     this.recoveryData = { ...data };
   }
 
-  // Get recovery details on OTP screen
   get(): PasswordRecoveryData | null {
     return this.recoveryData ? { ...this.recoveryData } : null;
   }
 
-  // Check whether an OTP challenge is available
   hasPendingRecovery(): boolean {
     return this.recoveryData !== null;
   }
 
-  // Clear temporary recovery details
+  // Update challenge and expiry details after resending OTP
+  updateChallenge(data: {
+    mfaChallengeId?: string | null;
+    maskedEmail?: string | null;
+    otpExpiresAt?: string | null;
+    resendAvailableAt?: string | null;
+  }): void {
+    if (!this.recoveryData) return;
+
+    this.recoveryData = {
+      ...this.recoveryData,
+      mfaChallengeId: data.mfaChallengeId || this.recoveryData.mfaChallengeId,
+      maskedEmail: data.maskedEmail ?? this.recoveryData.maskedEmail,
+      otpExpiresAt: data.otpExpiresAt ?? this.recoveryData.otpExpiresAt,
+      resendAvailableAt: data.resendAvailableAt ?? this.recoveryData.resendAvailableAt
+    };
+  }
+
   clear(): void {
     this.recoveryData = null;
   }

@@ -169,13 +169,13 @@ export class Forgotpassword {
             severity: 'success',
             summary: 'Verification Code Sent',
             detail: response.message || 'OTP sent to your registered email.',
-            life: 3000
+            life: 2000
           });
 
           // Navigate only after API success
           setTimeout(() => {
             void this.router.navigateByUrl('/otp');
-          }, 3000);
+          }, 2000);
         },
         error: (error: HttpErrorResponse) => {
           this.showMessage(
