@@ -73,20 +73,20 @@
                         One-Time Password (OTP)
                     </label>
 
-                    <div class="flex justify-center">
+                    <div>
                         <p-inputotp formControlName="otp" [length]="6" [integerOnly]="true"
                             [disabled]="isSubmitting() || isResending() || isCompleted()" styleClass="connect-otp" />
                     </div>
 
                     @if (otp.touched && otp.invalid) {
-                    <small class="mt-2 block text-center text-xs text-pink-600">
+                    <small class="mt-2 block text-xs text-pink-600">
                         Please enter a valid 6-digit OTP.
                     </small>
                     }
                 </div>
 
                 <!-- OTP Expiry Timer -->
-                <div class="text-center">
+                <div>
                     @if (!isOtpExpired()) {
                     <p class="text-[14px] text-slate-500">
                         OTP expires in
