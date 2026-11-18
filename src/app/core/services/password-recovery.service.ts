@@ -31,6 +31,7 @@ export interface PasswordRecoveryData {
   userInput: string;
   newPassword: string;
   confirmPassword: string;
+  isNewLogin?: boolean;
   mfaChallengeId: string;
   maskedEmail: string | null;
   otpExpiresAt: string | null;

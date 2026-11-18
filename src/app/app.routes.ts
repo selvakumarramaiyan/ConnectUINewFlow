@@ -68,12 +68,12 @@ export const routes: Routes = [
       import('./features/auth/otp/otp').then(m => m.Otp)
   },
 
-  // Reset Password
+  // set Password
   {
-    path: 'reset-password',
+    path: 'set-password',
     title: 'CONNECT',
     loadComponent: () =>
-      import('./features/auth/reset-password/reset-password').then(m => m.ResetPassword)
+      import('./features/auth/setpassword/setpassword').then(m => m.Setpassword)
   },
 
   // Access Denied
