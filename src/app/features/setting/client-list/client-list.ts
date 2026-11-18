@@ -295,17 +295,13 @@ export class ClientList {
     });
   }
 
-  exportExcel(): void {
-    const rows = this.filteredClients().map(client => ({
-      'Client Name': client.clientName,
-      'Type of Client': client.clientType,
-      'Effective Date': client.effectiveDate,
-      'Created By': client.createdBy,
-      'Created Date': client.createdDate,
-      'Status': client.active ? 'Active' : 'Inactive'
-    }));
 
-    if (!rows.length) {
+
+
+  async exportExcel(): Promise<void> {
+    const clients = this.filteredClients();
+
+    if (!clients.length) {
       this.messageService.add({
         severity: 'warn',
         summary: 'No Data',
@@ -315,10 +311,272 @@ export class ClientList {
       return;
     }
 
-    //const worksheet = XLSX.utils.json_to_sheet(rows);
-    //const workbook = XLSX.utils.book_new();
+    try {
+      // Dynamically load ExcelJS
+      const ExcelJS = await import('exceljs');
 
-    //XLSX.utils.book_append_sheet(workbook, worksheet, 'Clients');
-    //XLSX.writeFile(workbook, 'CONNECT_Client_List.xlsx');
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'CONNECT';
+      workbook.created = new Date();
+
+      const worksheet = workbook.addWorksheet('Clients');
+
+      // Convert MM-DD-YYYY into a valid Date object
+      const parseDate = (value: string): Date | null => {
+        if (!value?.trim()) {
+          return null;
+        }
+
+        const match = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(value.trim());
+
+        if (!match) {
+          return null;
+        }
+
+        const month = Number(match[1]);
+        const day = Number(match[2]);
+        const year = Number(match[3]);
+
+        const result = new Date(year, month - 1, day);
+
+        // Reject invalid dates
+        if (
+          result.getFullYear() !== year ||
+          result.getMonth() !== month - 1 ||
+          result.getDate() !== day
+        ) {
+          return null;
+        }
+
+        return result;
+      };
+
+      // Define Excel columns and data types
+      worksheet.columns = [
+        {
+          header: 'Client ID',
+          key: 'id',
+          width: 15,
+          style: { numFmt: '0' }
+        },
+        {
+          header: 'Client Name',
+          key: 'clientName',
+          width: 36,
+          style: { numFmt: '@' }
+        },
+        {
+          header: 'Type of Client',
+          key: 'clientType',
+          width: 38,
+          style: { numFmt: '@' }
+        },
+        {
+          header: 'Effective Date',
+          key: 'effectiveDate',
+          width: 20,
+          style: { numFmt: 'mm/dd/yyyy' }
+        },
+        {
+          header: 'Created By',
+          key: 'createdBy',
+          width: 28,
+          style: { numFmt: '@' }
+        },
+        {
+          header: 'Created Date',
+          key: 'createdDate',
+          width: 20,
+          style: { numFmt: 'mm/dd/yyyy' }
+        },
+        {
+          header: 'Status',
+          key: 'status',
+          width: 16,
+          style: { numFmt: '@' }
+        }
+      ];
+
+      // Add client data
+      clients.forEach(client => {
+        worksheet.addRow({
+          id: client.id, // Actual Excel number
+          clientName: client.clientName ?? '',
+          clientType: client.clientType ?? '',
+          effectiveDate: parseDate(client.effectiveDate),
+          createdBy: client.createdBy ?? '',
+          createdDate: parseDate(client.createdDate),
+          status: client.active ? 'Active' : 'Inactive'
+        });
+      });
+
+      // Apply purple header styling
+      const headerRow = worksheet.getRow(1);
+      headerRow.height = 30;
+
+      headerRow.eachCell({ includeEmpty: true }, cell => {
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FF7022E8' }
+        };
+
+        cell.font = {
+          name: 'Arial',
+          size: 11,
+          bold: true,
+          color: { argb: 'FFFFFFFF' }
+        };
+
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: 'center'
+        };
+
+        cell.border = {
+          bottom: {
+            style: 'thin',
+            color: { argb: 'FFD8B4FE' }
+          }
+        };
+      });
+
+      // Style data rows
+      for (
+        let rowNumber = 2;
+        rowNumber <= worksheet.rowCount;
+        rowNumber++
+      ) {
+        const row = worksheet.getRow(rowNumber);
+        row.height = 23;
+
+        row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+          cell.font = {
+            name: 'Arial',
+            size: 10,
+            color: { argb: 'FF25314D' }
+          };
+
+          cell.border = {
+            bottom: {
+              style: 'hair',
+              color: { argb: 'FFE9E3F2' }
+            }
+          };
+
+          cell.alignment = {
+            vertical: 'middle',
+            horizontal: 'left'
+          };
+
+          // Alternating row background
+          if (rowNumber % 2 === 0) {
+            cell.fill = {
+              type: 'pattern',
+              pattern: 'solid',
+              fgColor: { argb: 'FFF9F7FF' }
+            };
+          }
+
+          // Client ID - Numeric format
+          if (colNumber === 1) {
+            cell.numFmt = '0';
+            cell.alignment = {
+              horizontal: 'center',
+              vertical: 'middle'
+            };
+          }
+
+          // Date columns - Excel Date format
+          else if (colNumber === 4 || colNumber === 6) {
+            cell.numFmt = 'mm/dd/yyyy';
+            cell.alignment = {
+              horizontal: 'center',
+              vertical: 'middle'
+            };
+          }
+
+          // Text columns
+          else {
+            cell.numFmt = '@';
+          }
+        });
+
+        // Status color
+        const statusCell = row.getCell(7);
+        const isActive = statusCell.value === 'Active';
+
+        statusCell.font = {
+          name: 'Arial',
+          size: 10,
+          bold: true,
+          color: {
+            argb: isActive ? 'FF15803D' : 'FF64748B'
+          }
+        };
+
+        statusCell.alignment = {
+          horizontal: 'center',
+          vertical: 'middle'
+        };
+      }
+
+      // Enable filters for all 7 columns
+      worksheet.autoFilter = {
+        from: 'A1',
+        to: 'G1'
+      };
+
+      // Freeze the first row
+      worksheet.views = [
+        {
+          state: 'frozen',
+          ySplit: 1
+        }
+      ];
+
+      // Generate Excel file
+      const buffer = await workbook.xlsx.writeBuffer();
+
+      const blob = new Blob(
+        [buffer as BlobPart],
+        {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        }
+      );
+
+      // Download Excel
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = 'CONNECT_Client_List.xlsx';
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Export Completed',
+        detail: 'Client list exported successfully.',
+        life: 3000
+      });
+
+    } catch (error) {
+      console.error('Excel export failed:', error);
+
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Export Failed',
+        detail: 'Unable to export the client list.',
+        life: 3000
+      });
+    }
   }
+
+
+
 }
