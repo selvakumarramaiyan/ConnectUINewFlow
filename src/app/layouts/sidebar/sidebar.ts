@@ -1,114 +1,54 @@
 
-import {
-  Component,
-  EventEmitter,
-  HostListener,
-  Input,
-  Output,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked
-} from '@angular/core';
-
+import { Component, EventEmitter, HostListener, Input, Output, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-
-import {
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  NavigationEnd
-} from '@angular/router';
-
-import {
-  CdkConnectedOverlay,
-  CdkOverlayOrigin,
-  ConnectedPosition
-} from '@angular/cdk/overlay';
-
+import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
+import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
 import { SessionStateService } from '../../core/auth/session-state.service';
-
-import {
-  getSidebarProjectsByRole
-} from '../data/sidebar-menu.data';
-
-import {
-  SidebarProject,
-  SidebarMenuItem
-} from '../models/sidebar-menu.model';
+import { getSidebarProjectsByRole } from '../data/sidebar-menu.data';
+import { SidebarProject, SidebarMenuItem } from '../models/sidebar-menu.model';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [
-    RouterLink,
-    RouterLinkActive,
-    NgTemplateOutlet,
-    CdkConnectedOverlay,
-    CdkOverlayOrigin
-  ],
+  imports: [RouterLink, RouterLinkActive, NgTemplateOutlet, CdkConnectedOverlay, CdkOverlayOrigin],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss'
 })
+
 export class Sidebar {
-
   private readonly router = inject(Router);
-
   private readonly sessionState = inject(SessionStateService);
-
-  // =====================================================
-  // SIDEBAR COLLAPSE - CONTROLLED BY MAIN LAYOUT
-  // =====================================================
-
   private _collapsed = false;
 
+  // Sidebar collapse is controlled by MainLayout
   @Input()
   set collapsed(value: boolean) {
     this._collapsed = value;
-
-    if (!value) {
-      this.closeFlyout();
-    }
+    if (!value) this.closeFlyout();
   }
 
   get collapsed(): boolean {
     return this._collapsed;
   }
 
-  @Output()
-  menuSelected = new EventEmitter<void>();
+  @Output() menuSelected = new EventEmitter<void>();
 
-  // =====================================================
-  // ROLE-BASED SIDEBAR PROJECTS
-  // =====================================================
-
+  // Role-based sidebar projects
   readonly projects = computed<SidebarProject[]>(() =>
-    getSidebarProjectsByRole(
-      this.sessionState.userRole()
-    )
+    getSidebarProjectsByRole(this.sessionState.userRole())
   );
 
-  // =====================================================
-  // ORIGINAL SIDEBAR MENU STATE
-  // =====================================================
-
+  // Sidebar menu state
   readonly activeProject = signal<string | null>(null);
-
   readonly openPath = signal<string[]>([]);
 
-  // =====================================================
-  // ORIGINAL FLOATING MENU STATE
-  // =====================================================
-
+  // Floating menu state for collapsed sidebar
   readonly flyoutProject = signal<SidebarProject | null>(null);
-
   readonly flyoutOrigin = signal<CdkOverlayOrigin | null>(null);
 
-  // Original CDK overlay positions
+  // CDK overlay positions
   readonly flyoutPositions: ConnectedPosition[] = [
     {
       originX: 'end',
@@ -128,119 +68,66 @@ export class Sidebar {
     }
   ];
 
-  // =====================================================
-  // CONSTRUCTOR
-  // =====================================================
-
   constructor() {
-
-    // Update menu when the route changes.
+    // Update menu when route changes
     this.router.events
       .pipe(
-        filter(
-          (event): event is NavigationEnd =>
-            event instanceof NavigationEnd
-        ),
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed()
       )
       .subscribe(event => {
         this.closeFlyout();
-
-        this.syncMenuWithRoute(
-          event.urlAfterRedirects
-        );
+        this.syncMenuWithRoute(event.urlAfterRedirects);
       });
 
-    // Update menu when the logged-in role changes.
+    // Update menu when logged-in role changes
     effect(() => {
-
       const availableProjects = this.projects();
 
-      // Avoid tracking the menu state Signals.
+      // Avoid tracking menu state Signals
       untracked(() => {
-
         const activeId = this.activeProject();
 
-        // Remove selection if it is no longer permitted.
-        if (
-          activeId &&
-          !availableProjects.some(
-            project => project.id === activeId
-          )
-        ) {
+        // Remove selection if no longer permitted
+        if (activeId && !availableProjects.some(project => project.id === activeId)) {
           this.activeProject.set(null);
           this.openPath.set([]);
         }
 
         const currentFlyout = this.flyoutProject();
-
-        if (
-          currentFlyout &&
-          !availableProjects.some(
-            project => project.id === currentFlyout.id
-          )
-        ) {
+        if (currentFlyout && !availableProjects.some(project => project.id === currentFlyout.id)) {
           this.closeFlyout();
         }
 
-        // Open the project matching the current route.
+        // Open project matching current route
         this.syncMenuWithRoute(this.router.url);
 
-        // Default to first permitted project.
-        if (
-          !this.activeProject() &&
-          availableProjects.length > 0
-        ) {
-          this.activeProject.set(
-            availableProjects[0].id
-          );
+        // Default to first permitted project
+        if (!this.activeProject() && availableProjects.length > 0) {
+          this.activeProject.set(availableProjects[0].id);
         }
       });
     });
   }
 
-  // =====================================================
-  // PROJECT TOGGLE - ORIGINAL FLOW
-  // =====================================================
-
-  toggleProject(
-    project: SidebarProject,
-    origin: CdkOverlayOrigin
-  ): void {
-
-    // Collapsed sidebar:
-    // Show the original CDK floating menu.
+  // Open project normally or display floating menu
+  toggleProject(project: SidebarProject, origin: CdkOverlayOrigin): void {
     if (this.collapsed) {
-
-      if (
-        this.flyoutProject()?.id === project.id
-      ) {
+      if (this.flyoutProject()?.id === project.id) {
         this.closeFlyout();
         return;
       }
 
       this.activeProject.set(project.id);
-
       this.openPath.set([]);
-
       this.flyoutOrigin.set(origin);
-
       this.flyoutProject.set(project);
-
       return;
     }
 
-    // Expanded sidebar:
-    // Open or close the selected project.
-    const isOpen =
-      this.activeProject() === project.id;
-
-    this.activeProject.set(
-      isOpen ? null : project.id
-    );
-
+    const isOpen = this.activeProject() === project.id;
+    this.activeProject.set(isOpen ? null : project.id);
     this.openPath.set([]);
-
     this.closeFlyout();
   }
 
@@ -248,33 +135,15 @@ export class Sidebar {
     return this.activeProject() === id;
   }
 
-  // =====================================================
-  // NESTED MENU TOGGLE - ORIGINAL FLOW
-  // =====================================================
-
-  toggleMenu(
-    item: SidebarMenuItem,
-    ancestors: string[]
-  ): void {
-
-    if (!item.children?.length) {
-      return;
-    }
+  // Only one nested menu path remains open
+  toggleMenu(item: SidebarMenuItem, ancestors: string[]): void {
+    if (!item.children?.length) return;
 
     const current = this.openPath();
-
     if (current.includes(item.id)) {
-
-      // Close the selected group.
       this.openPath.set([...ancestors]);
-
     } else {
-
-      // Keep only the selected nested path open.
-      this.openPath.set([
-        ...ancestors,
-        item.id
-      ]);
+      this.openPath.set([...ancestors, item.id]);
     }
   }
 
@@ -282,10 +151,7 @@ export class Sidebar {
     return this.openPath().includes(id);
   }
 
-  getChildAncestors(
-    ancestors: string[],
-    itemId: string
-  ): string[] {
+  getChildAncestors(ancestors: string[], itemId: string): string[] {
     return [...ancestors, itemId];
   }
 
@@ -293,25 +159,14 @@ export class Sidebar {
     return `submenu-${id}`;
   }
 
-  // =====================================================
-  // MENU NAVIGATION
-  // =====================================================
-
+  // Close floating menu after navigation
   onMenuSelected(): void {
-
     this.closeFlyout();
-
     this.menuSelected.emit();
   }
 
-  // =====================================================
-  // CLOSE FLOATING MENU
-  // =====================================================
-
   closeFlyout(): void {
-
     this.flyoutProject.set(null);
-
     this.flyoutOrigin.set(null);
   }
 
@@ -320,66 +175,34 @@ export class Sidebar {
     this.closeFlyout();
   }
 
-  // =====================================================
-  // SYNC ACTIVE MENU WITH CURRENT ROUTE
-  // =====================================================
-
+  // Expand parent menus for active route
   private syncMenuWithRoute(url: string): void {
-
-    const cleanUrl =
-      url.split('?')[0]
-        .split('#')[0]
-        .replace(/\/+$/, '') || '/';
+    const cleanUrl = url.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
 
     for (const project of this.projects()) {
-
-      const path = this.findMenuPath(
-        project.items,
-        cleanUrl,
-        []
-      );
-
+      const path = this.findMenuPath(project.items, cleanUrl, []);
       if (path !== null) {
-
         this.activeProject.set(project.id);
-
         this.openPath.set(path);
-
         return;
       }
     }
   }
 
-  // =====================================================
-  // FIND NESTED MENU PATH
-  // =====================================================
-
+  // Find nested menu path
   private findMenuPath(
     items: SidebarMenuItem[],
     route: string,
     ancestors: string[]
   ): string[] | null {
-
     for (const item of items) {
-
-      if (item.route === route) {
-        return ancestors;
-      }
+      if (item.route === route) return ancestors;
 
       if (item.children?.length) {
-
-        const found = this.findMenuPath(
-          item.children,
-          route,
-          [...ancestors, item.id]
-        );
-
-        if (found !== null) {
-          return found;
-        }
+        const found = this.findMenuPath(item.children, route, [...ancestors, item.id]);
+        if (found !== null) return found;
       }
     }
-
     return null;
   }
 }

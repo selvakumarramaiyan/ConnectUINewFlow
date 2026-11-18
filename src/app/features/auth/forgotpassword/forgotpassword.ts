@@ -1,68 +1,38 @@
 
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators
-} from '@angular/forms';
-
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 
-// Check whether New Password and Confirm Password match
-function passwordMatchValidator(
-  control: AbstractControl
-): ValidationErrors | null {
-
+function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
   const password = control.get('newPassword')?.value;
   const confirmPassword = control.get('confirmPassword')?.value;
-
-  if (!password || !confirmPassword) {
-    return null;
-  }
-
-  return password === confirmPassword
-    ? null
-    : { passwordMismatch: true };
+  if (!password || !confirmPassword) return null;
+  return password === confirmPassword ? null : { passwordMismatch: true };
 }
 
 @Component({
   selector: 'app-forgotpassword',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    InputTextModule,
-    ToastModule
-  ],
+  imports: [ReactiveFormsModule, RouterLink, InputTextModule, ToastModule],
   providers: [MessageService],
   templateUrl: './forgotpassword.html',
   styleUrl: './forgotpassword.scss'
 })
-export class Forgotpassword {
 
+export class Forgotpassword {
   private readonly fb = inject(FormBuilder);
   private readonly messageService = inject(MessageService);
 
   readonly isSubmitting = signal(false);
-
   readonly showNewPassword = signal(false);
   readonly showConfirmPassword = signal(false);
 
   readonly forgotForm = this.fb.nonNullable.group({
     email: ['', Validators.required],
-    newPassword: [
-      '',
-      [
-        Validators.required,
-        Validators.minLength(8)
-      ]
-    ],
+    newPassword: ['', [Validators.required, Validators.minLength(8)]],
     confirmPassword: ['', Validators.required]
   }, {
     validators: passwordMatchValidator
@@ -89,7 +59,6 @@ export class Forgotpassword {
   }
 
   submit(): void {
-
     if (this.isSubmitting()) return;
 
     this.forgotForm.markAllAsTouched();
@@ -101,19 +70,8 @@ export class Forgotpassword {
         detail: 'Please enter valid details and matching passwords.',
         life: 3000
       });
-
       return;
     }
-
-    // TODO: Integrate the password recovery API.
-    // The server must verify identity through OTP before
-    // accepting a new password.
-    //
-    // Do not place passwords in query parameters,
-    // router state, or localStorage.
-    //
-    // Only navigate to OTP after the backend has
-    // successfully initiated the recovery challenge.
 
     this.messageService.add({
       severity: 'info',

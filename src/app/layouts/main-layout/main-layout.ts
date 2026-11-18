@@ -1,39 +1,21 @@
 
-import {
-  Component,
-  HostListener,
-  computed,
-  inject,
-  signal
-} from '@angular/core';
-
-import {
-  RouterLink,
-  RouterOutlet
-} from '@angular/router';
-
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { Sidebar } from '../sidebar/sidebar';
 import { Header } from '../header/header';
 import { Footer } from '../footer/footer';
-
 import { SessionStateService } from '../../core/auth/session-state.service';
 import { UserRole } from '../../core/enums/user-role.enum';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [
-    RouterLink,
-    RouterOutlet,
-    Sidebar,
-    Header,
-    Footer
-  ],
+  imports: [RouterLink, RouterOutlet, Sidebar, Header, Footer],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss'
 })
-export class MainLayout {
 
+export class MainLayout {
   private readonly sessionState = inject(SessionStateService);
 
   // Mobile sidebar visibility
@@ -42,7 +24,7 @@ export class MainLayout {
   // Desktop sidebar: expanded by default
   readonly sidebarCollapsed = signal(false);
 
-  // Use appropriate dashboard for the logged-in role
+  // Dashboard route based on logged-in user role
   readonly logoRoute = computed(() =>
     this.sessionState.userRole() === UserRole.Client
       ? '/app/connect-portal/dashboard'
@@ -50,7 +32,6 @@ export class MainLayout {
   );
 
   toggleSidebar(): void {
-
     if (window.innerWidth >= 1024) {
       this.sidebarCollapsed.update(value => !value);
     } else {
