@@ -1,3 +1,4 @@
+import { UserRole } from "../../core/enums/user-role.enum";
 import { SidebarMenuItem, SidebarProject } from "../models/sidebar-menu.model";
 
 interface MenuDefinition {
@@ -70,6 +71,83 @@ function project(
         items: buildItems(items, [id])
     };
 }
+
+
+export function getSidebarProjectsByRole(
+  role: UserRole | null
+): SidebarProject[] {
+
+  // No authenticated role
+  if (role === null) {
+    return [];
+  }
+
+  // Super Admin: All projects and menus
+  if (role === UserRole.SuperAdmin) {
+    return SIDEBAR_PROJECTS;
+  }
+
+  // Client: Connect Portal only
+  if (role === UserRole.Client) {
+    return SIDEBAR_PROJECTS.filter(
+      project => project.id === 'connect-portal'
+    );
+  }
+
+  // User: Connect excluding Setting and Analytics,
+  // plus Learn Hub
+  if (role === UserRole.User) {
+    return SIDEBAR_PROJECTS
+      .filter(project =>
+        project.id === 'connect' ||
+        project.id === 'learn-hub'
+      )
+      .map(project => {
+
+        if (project.id !== 'connect') {
+          return project;
+        }
+
+        return {
+          ...project,
+          items: project.items.filter(
+            item =>
+              item.label !== 'Setting' &&
+              item.label !== 'Analytics'
+          )
+        };
+      });
+  }
+
+  // Manager: Connect excluding Setting,
+  // plus Learn Hub
+  if (role === UserRole.Manager) {
+    return SIDEBAR_PROJECTS
+      .filter(project =>
+        project.id === 'connect' ||
+        project.id === 'learn-hub'
+      )
+      .map(project => {
+
+        if (project.id !== 'connect') {
+          return project;
+        }
+
+        return {
+          ...project,
+          items: project.items.filter(
+            item => item.label !== 'Setting'
+          )
+        };
+      });
+  }
+
+  // Auditor and Team Lead permissions not specified
+  return [];
+}
+
+
+
 
 export const SIDEBAR_PROJECTS: SidebarProject[] = [
 
