@@ -9,6 +9,10 @@ import { InputOtpModule } from 'primeng/inputotp';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
+import { LoginApiResponse, LoginResponseDto } from '../../../core/auth/models/login.model';
+import { SessionStateService } from '../../../core/auth/session-state.service';
+import { LoginMfaStateService } from '../../../core/services/login-mfa-state.service';
+import { UserRole } from '../../../core/enums/user-role.enum';
 import { PasswordRecoveryStateService, PasswordSetRequest, PasswordSetResponse } from '../../../core/services/password-recovery.service';
 
 interface ResendOtpResponse {
@@ -24,6 +28,8 @@ interface ResendOtpResponse {
   errors: string[];
 }
 
+type OtpMode = 'login' | 'recovery';
+
 @Component({
   selector: 'app-otp',
   standalone: true,
@@ -38,13 +44,18 @@ export class Otp implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly messageService = inject(MessageService);
+  private readonly sessionState = inject(SessionStateService);
+  private readonly loginMfaState = inject(LoginMfaStateService);
   private readonly recoveryState = inject(PasswordRecoveryStateService);
 
   private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly loginVerifyUrl = `${this.baseUrl}/api/auth/mfa/verifications`;
   private readonly passwordSetUrl = `${this.baseUrl}/api/auth/passwordSet`;
-  private readonly resendOtpUrl = `${this.baseUrl}/api/auth/mfa/challenges`;
+  private readonly resendUrl = `${this.baseUrl}/api/auth/mfa/challenges`;
 
+  private mode: OtpMode | null = null;
   private timerId: ReturnType<typeof setInterval> | null = null;
+  private redirectTimer: ReturnType<typeof setTimeout> | null = null;
   private otpExpiresAt = 0;
   private resendAvailableAt = 0;
 
@@ -53,23 +64,21 @@ export class Otp implements OnInit {
   readonly isCompleted = signal(false);
   readonly otpRemainingSeconds = signal(0);
   readonly resendRemainingSeconds = signal(0);
+  readonly maskedEmail = signal<string | null>(null);
 
   readonly isOtpExpired = computed(() => this.otpRemainingSeconds() <= 0);
+  readonly isLoginMfa = computed(() => this.mode === 'login');
 
   readonly canResend = computed(() =>
     this.resendRemainingSeconds() <= 0 &&
     !this.isSubmitting() &&
     !this.isResending() &&
-    !this.isCompleted()
+    !this.isCompleted() &&
+    this.mode !== null
   );
 
-  readonly otpTimer = computed(() =>
-    this.formatTime(this.otpRemainingSeconds())
-  );
-
-  readonly resendTimer = computed(() =>
-    this.formatTime(this.resendRemainingSeconds())
-  );
+  readonly otpTimer = computed(() => this.formatTime(this.otpRemainingSeconds()));
+  readonly resendTimer = computed(() => this.formatTime(this.resendRemainingSeconds()));
 
   readonly otpForm = this.fb.nonNullable.group({
     otp: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]]
@@ -82,62 +91,78 @@ export class Otp implements OnInit {
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.stopTimer();
+
+      if (this.redirectTimer !== null) {
+        clearTimeout(this.redirectTimer);
+      }
     });
   }
 
   ngOnInit(): void {
+    const loginMfa = this.loginMfaState.get();
     const recovery = this.recoveryState.get();
 
-    if (!recovery) {
-      void this.router.navigateByUrl('/forgot-password', {
-        replaceUrl: true
-      });
-      return;
-    }
+    // Identify which flow opened the OTP screen
+    if (loginMfa) {
+      this.mode = 'login';
+      this.maskedEmail.set(loginMfa.maskedEmail);
 
-    if (!recovery.otpExpiresAt || !recovery.resendAvailableAt) {
-      this.showMessage(
-        'error',
-        'Recovery Details Missing',
-        'OTP expiry information is unavailable. Please restart recovery.'
+      this.initializeTimer(
+        loginMfa.otpExpiresAt,
+        loginMfa.resendAvailableAt
       );
-      this.recoveryState.clear();
       return;
     }
 
-    // Read timestamps returned by the first API call
-    this.startTimer(
-      recovery.otpExpiresAt,
-      recovery.resendAvailableAt
-    );
+    if (recovery) {
+      this.mode = 'recovery';
+      this.maskedEmail.set(recovery.maskedEmail);
+
+      this.initializeTimer(
+        recovery.otpExpiresAt,
+        recovery.resendAvailableAt
+      );
+      return;
+    }
+
+    // OTP page opened without an active challenge
+    void this.router.navigateByUrl('/login', {
+      replaceUrl: true
+    });
   }
 
-  // Start or restart countdowns from absolute expiry times
-  private startTimer(
-    otpExpiry: string,
-    resendAvailable: string
+  private initializeTimer(
+    otpExpiry: string | null,
+    resendAvailable: string | null
   ): void {
-    const otpTime = Date.parse(otpExpiry);
-    const resendTime = Date.parse(resendAvailable);
-
-    if (!Number.isFinite(otpTime) || !Number.isFinite(resendTime)) {
+    if (!otpExpiry || !resendAvailable) {
       this.showMessage(
         'error',
-        'Invalid Expiry Time',
+        'Missing OTP Details',
+        'OTP expiry information is unavailable.'
+      );
+      return;
+    }
+
+    const expiryTime = Date.parse(otpExpiry);
+    const resendTime = Date.parse(resendAvailable);
+
+    if (!Number.isFinite(expiryTime) || !Number.isFinite(resendTime)) {
+      this.showMessage(
+        'error',
+        'Invalid OTP Details',
         'The API returned invalid OTP expiry information.'
       );
       return;
     }
 
-    this.otpExpiresAt = otpTime;
+    this.otpExpiresAt = expiryTime;
     this.resendAvailableAt = resendTime;
 
     this.stopTimer();
     this.updateTimer();
 
-    this.timerId = setInterval(() => {
-      this.updateTimer();
-    }, 1000);
+    this.timerId = setInterval(() => this.updateTimer(), 1000);
   }
 
   private updateTimer(): void {
@@ -161,45 +186,166 @@ export class Otp implements OnInit {
 
   private formatTime(seconds: number): string {
     const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
+    const remaining = seconds % 60;
 
-    return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+    return `${String(minutes).padStart(2, '0')}:${String(remaining).padStart(2, '0')}`;
   }
 
-  // Verify OTP and update password
+  // Verify OTP for Login MFA or Forgot Password
   verifyOtp(): void {
     if (this.isSubmitting() || this.isResending() || this.isCompleted()) return;
 
     this.updateTimer();
 
     if (this.isOtpExpired()) {
-      this.showMessage(
-        'warn',
-        'OTP Expired',
-        'Your OTP has expired. Please request a new OTP.'
-      );
+      this.showMessage('warn', 'OTP Expired', 'Your OTP has expired. Please resend OTP.');
       return;
     }
 
     this.otpForm.markAllAsTouched();
 
     if (this.otpForm.invalid) {
+      this.showMessage('warn', 'Invalid OTP', 'Please enter a valid 6-digit OTP.');
+      return;
+    }
+
+    if (this.mode === 'login') {
+      this.verifyLoginOtp();
+      return;
+    }
+
+    if (this.mode === 'recovery') {
+      this.verifyPasswordRecoveryOtp();
+    }
+  }
+
+  // Login MFA verification API
+  private verifyLoginOtp(): void {
+    const loginMfa = this.loginMfaState.get();
+
+    if (!loginMfa) {
+      this.showMessage('warn', 'Session Missing', 'Please sign in again.');
+      return;
+    }
+
+    const request = {
+      mfaChallengeId: loginMfa.mfaChallengeId,
+      otp: Number(this.otp.value)
+    };
+
+    this.isSubmitting.set(true);
+
+    this.http.post<LoginApiResponse>(this.loginVerifyUrl, request)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSubmitting.set(false))
+      )
+      .subscribe({
+        next: response => {
+          if (!response.success || !response.data) {
+            this.showMessage(
+              'error',
+              'Verification Failed',
+              response.message || 'Unable to verify OTP.'
+            );
+            return;
+          }
+
+          if (
+            response.data.mfaRequired ||
+            !response.data.accessToken ||
+            !response.data.refreshToken
+          ) {
+            this.showMessage(
+              'error',
+              'Verification Incomplete',
+              'Authentication tokens were not returned.'
+            );
+            return;
+          }
+
+          void this.completeLogin(response.data);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.showMessage('error', 'Verification Failed', this.getErrorMessage(error));
+        }
+      });
+  }
+
+  // Save tokens after MFA verification and navigate to dashboard
+  private async completeLogin(response: LoginResponseDto): Promise<void> {
+    const role = Number(response.userRole);
+
+    const allowedRoles: number[] = [
+      UserRole.SuperAdmin,
+      UserRole.User,
+      UserRole.Client,
+      UserRole.Manager
+    ];
+
+    if (!allowedRoles.includes(role)) {
       this.showMessage(
         'warn',
-        'Invalid OTP',
-        'Please enter a valid 6-digit OTP.'
+        'Access Not Configured',
+        `Application permissions are not configured for role ${role}.`
       );
       return;
     }
 
+    this.isCompleted.set(true);
+    this.stopTimer();
+
+    try {
+      // Save JWT only after successful MFA verification
+      this.sessionState.setSession(response);
+      this.loginMfaState.clear();
+      this.otpForm.reset();
+
+      const dashboardUrl = role === UserRole.Client
+        ? '/app/connect-portal/dashboard'
+        : '/app/connect/dashboard';
+
+      this.showMessage(
+        'success',
+        'Login Successful',
+        'MFA verification completed successfully.'
+      );
+
+      // Show success message for 3 seconds
+      this.redirectTimer = setTimeout(async () => {
+        try {
+          const navigated = await this.router.navigateByUrl(dashboardUrl, {
+            replaceUrl: true
+          });
+
+          if (!navigated) {
+            throw new Error('Dashboard navigation was cancelled.');
+          }
+        } catch (error) {
+          console.error('Dashboard navigation error:', error);
+          this.sessionState.clearSession();
+          this.isCompleted.set(false);
+          this.showMessage(
+            'error',
+            'Navigation Failed',
+            'Unable to open the dashboard. Please sign in again.'
+          );
+        }
+      }, 3000);
+    } catch (error) {
+      this.isCompleted.set(false);
+      this.sessionState.clearSession();
+      console.error('MFA login error:', error);
+      this.showMessage('error', 'Login Failed', 'Unable to complete authentication.');
+    }
+  }
+
+  // Existing Forgot Password OTP verification
+  private verifyPasswordRecoveryOtp(): void {
     const recovery = this.recoveryState.get();
 
     if (!recovery) {
-      this.showMessage(
-        'warn',
-        'Recovery Session Missing',
-        'Please start password recovery again.'
-      );
+      this.showMessage('warn', 'Recovery Missing', 'Please restart password recovery.');
       return;
     }
 
@@ -224,8 +370,8 @@ export class Otp implements OnInit {
           if (!response.success || response.data?.passwordChanged !== true) {
             this.showMessage(
               'error',
-              'OTP Verification Failed',
-              response.message || 'Invalid OTP or password update not confirmed.'
+              'Verification Failed',
+              response.message || 'Password update was not confirmed.'
             );
             return;
           }
@@ -241,45 +387,38 @@ export class Otp implements OnInit {
             response.message || 'Your password has been changed successfully.'
           );
 
-          // Display success message for 3 seconds
-          setTimeout(() => {
+          this.redirectTimer = setTimeout(() => {
             void this.router.navigateByUrl('/login', {
               replaceUrl: true
             });
           }, 3000);
         },
         error: (error: HttpErrorResponse) => {
-          this.showMessage(
-            'error',
-            'OTP Verification Failed',
-            this.getErrorMessage(error)
-          );
+          this.showMessage('error', 'Verification Failed', this.getErrorMessage(error));
         }
       });
   }
 
-  // Resend OTP through the MFA challenge API
+  // Resend OTP for both Login MFA and Forgot Password
   resendOtp(): void {
     this.updateTimer();
 
     if (!this.canResend()) return;
 
-    const recovery = this.recoveryState.get();
+    const challengeId = this.mode === 'login'
+      ? this.loginMfaState.get()?.mfaChallengeId
+      : this.recoveryState.get()?.mfaChallengeId;
 
-    if (!recovery) {
-      this.showMessage(
-        'warn',
-        'Recovery Session Missing',
-        'Please start password recovery again.'
-      );
+    if (!challengeId) {
+      this.showMessage('warn', 'Session Missing', 'OTP challenge is unavailable.');
       return;
     }
 
     this.isResending.set(true);
 
     this.http.post<ResendOtpResponse>(
-      this.resendOtpUrl,
-      { mfaChallengeId: recovery.mfaChallengeId }
+      this.resendUrl,
+      { mfaChallengeId: challengeId }
     )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -290,50 +429,53 @@ export class Otp implements OnInit {
           if (!response.success) {
             this.showMessage(
               'error',
-              'Resend OTP Failed',
+              'Resend Failed',
               response.message || 'Unable to resend OTP.'
             );
             return;
           }
 
           const data = response.data;
-
-          // Prefer server timestamps; use configured durations only
-          // when the resend response omits those timestamps.
           const now = Date.now();
 
+          // Use backend OTP expiry when available
           const otpExpiresAt = data?.otpExpiresAt ||
             new Date(now + 5 * 60 * 1000).toISOString();
 
-          const resendAvailableAt = data?.resendAvailableAt ||
-            new Date(now + 2 * 60 * 1000).toISOString();
+          // Frontend policy: Resend enabled after 2 minutes
+          const resendAvailableAt = new Date(
+            now + 2 * 60 * 1000
+          ).toISOString();
 
-          // Update the challenge ID if the API returns a new one
-          this.recoveryState.updateChallenge({
-            mfaChallengeId: data?.mfaChallengeId,
-            maskedEmail: data?.maskedEmail,
+          const updatedChallenge = {
+            mfaChallengeId: data?.mfaChallengeId || challengeId,
+            maskedEmail: data?.maskedEmail ?? null,
             otpExpiresAt,
             resendAvailableAt
-          });
+          };
 
-          // Previous OTP is no longer displayed
+          if (this.mode === 'login') {
+            this.loginMfaState.updateChallenge(updatedChallenge);
+          } else {
+            this.recoveryState.updateChallenge(updatedChallenge);
+          }
+
+          if (data?.maskedEmail) {
+            this.maskedEmail.set(data.maskedEmail);
+          }
+
+          // Reset OTP field and restart timers
           this.otpForm.reset();
-
-          // Restart the 5-minute and 2-minute timers
-          this.startTimer(otpExpiresAt, resendAvailableAt);
+          this.initializeTimer(otpExpiresAt, resendAvailableAt);
 
           this.showMessage(
             'success',
             'OTP Resent',
-            response.message || 'A new OTP has been sent to your registered email.'
+            response.message || 'A new OTP has been sent.'
           );
         },
         error: (error: HttpErrorResponse) => {
-          this.showMessage(
-            'error',
-            'Resend OTP Failed',
-            this.getErrorMessage(error)
-          );
+          this.showMessage('error', 'Resend Failed', this.getErrorMessage(error));
         }
       });
   }
@@ -347,10 +489,10 @@ export class Otp implements OnInit {
       return 'Too many attempts. Please try again later.';
     }
 
-    const apiMessage = error.error?.message;
+    const message = error.error?.message;
 
-    return typeof apiMessage === 'string' && apiMessage.trim()
-      ? apiMessage
+    return typeof message === 'string' && message.trim()
+      ? message
       : 'Request failed. Please try again.';
   }
 

@@ -12,9 +12,11 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { environment } from '../../../../environments/environment';
 import { LoadingService } from '../../../core/services/loading.service';
 import { SessionStateService } from '../../../core/auth/session-state.service';
+import { LoginMfaStateService } from '../../../core/services/login-mfa-state.service';
 import { CryptoService } from '../../../core/security/crypto.service';
 import { LoginApiResponse, LoginResponseDto } from '../../../core/auth/models/login.model';
 import { UserRole } from '../../../core/enums/user-role.enum';
+import { PasswordRecoveryStateService } from '../../../core/services/password-recovery.service';
 
 @Component({
   selector: 'app-login',
@@ -24,7 +26,6 @@ import { UserRole } from '../../../core/enums/user-role.enum';
   templateUrl: './login.html',
   styleUrl: './login.scss'
 })
-
 export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
@@ -33,6 +34,8 @@ export class Login {
   private readonly messageService = inject(MessageService);
   private readonly loadingService = inject(LoadingService);
   private readonly sessionState = inject(SessionStateService);
+  private readonly loginMfaState = inject(LoginMfaStateService);
+  private readonly recoveryState = inject(PasswordRecoveryStateService);
   private readonly cryptoService = inject(CryptoService);
 
   readonly showPassword = signal(false);
@@ -78,15 +81,17 @@ export class Login {
       return;
     }
 
-    // Clear previous session before authentication
+    // Clear previous authentication and recovery state
     this.sessionState.clearSession();
+    this.loginMfaState.clear();
+    this.recoveryState.clear();
     this.mfaRequired.set(false);
     this.maskedEmail.set(null);
 
-    // Legacy DES encryption compatibility
     let encryptedPassword: string;
 
     try {
+      // Legacy DES encryption compatibility
       encryptedPassword = this.cryptoService.encryptPassword(formValue.password);
     } catch (error) {
       console.error('Password encryption failed:', error);
@@ -108,10 +113,7 @@ export class Login {
     )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          // Stop loading after the HTTP request finishes
-          this.stopLoading();
-        })
+        finalize(() => this.stopLoading())
       )
       .subscribe({
         next: response => {
@@ -119,6 +121,7 @@ export class Login {
             this.showMessage('error', 'Login Failed', response.message || 'Invalid login response.');
             return;
           }
+
           void this.handleLoginResponse(response.data);
         },
         error: (error: HttpErrorResponse) => {
@@ -127,26 +130,58 @@ export class Login {
       });
   }
 
-  // Handle login response
+  // Handle normal login or MFA-required login
   private async handleLoginResponse(response: LoginResponseDto): Promise<void> {
-    // MFA verification must finish before app access
     if (response.mfaRequired) {
-      this.sessionState.clearSession();
+      if (!response.mfaChallengeId) {
+        this.showMessage('error', 'MFA Failed', 'MFA challenge ID was not returned by the API.');
+        return;
+      }
+
+      if (!response.otpExpiresAt || !response.resendAvailableAt) {
+        this.showMessage('error', 'MFA Failed', 'MFA expiry details were not returned by the API.');
+        return;
+      }
+
+      // Do not store JWT until OTP verification succeeds
+      this.loginMfaState.set({
+        mfaChallengeId: response.mfaChallengeId,
+        maskedEmail: response.maskedEmail,
+        otpExpiresAt: response.otpExpiresAt,
+        resendAvailableAt: response.resendAvailableAt
+      });
+
       this.mfaRequired.set(true);
       this.maskedEmail.set(response.maskedEmail);
-      this.showMessage('info', 'MFA Verification Required', 'Please complete MFA verification.');
-      // MFA challenge/verification API integration pending
+
+      try {
+        const navigated = await this.router.navigateByUrl('/otp');
+
+        if (!navigated) {
+          this.loginMfaState.clear();
+          this.showMessage('error', 'Navigation Failed', 'Unable to open the OTP screen.');
+        }
+      } catch (error) {
+        this.loginMfaState.clear();
+        console.error('MFA navigation error:', error);
+        this.showMessage('error', 'Navigation Failed', 'Unable to open the OTP screen.');
+      }
+
       return;
     }
 
-    if (!response.accessToken) {
-      this.showMessage('error', 'Login Failed', 'Access token was not returned by the API.');
+    await this.completeLogin(response);
+  }
+
+  // Complete login when MFA is not required
+  private async completeLogin(response: LoginResponseDto): Promise<void> {
+    if (!response.accessToken || !response.refreshToken) {
+      this.showMessage('error', 'Login Failed', 'Authentication tokens were not returned by the API.');
       return;
     }
 
     const role = Number(response.userRole);
 
-    // Configured sidebar roles
     const allowedRoles: number[] = [
       UserRole.SuperAdmin,
       UserRole.User,
@@ -161,7 +196,6 @@ export class Login {
     }
 
     try {
-      // Save JWT and role before navigation
       this.sessionState.setSession(response);
 
       const dashboardUrl = role === UserRole.Client
@@ -173,7 +207,6 @@ export class Login {
       if (!navigated) {
         this.sessionState.clearSession();
         this.showMessage('error', 'Navigation Failed', 'Dashboard navigation was cancelled.');
-        return;
       }
     } catch (error) {
       this.sessionState.clearSession();
@@ -212,13 +245,11 @@ export class Login {
     this.showMessage('error', 'Login Failed', detail);
   }
 
-  // Stop loading
   private stopLoading(): void {
     this.loadingService.hide();
     this.isSubmitting.set(false);
   }
 
-  // Common toast
   private showMessage(
     severity: 'success' | 'info' | 'warn' | 'error',
     summary: string,

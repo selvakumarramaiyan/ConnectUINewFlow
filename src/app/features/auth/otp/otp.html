@@ -132,20 +132,32 @@
                 }
             </div>
 
+
             <div class="mt-6 text-center">
+                @if (isLoginMfa()) {
+                <a routerLink="/login"
+                    class="inline-flex items-center gap-2 text-[14px] font-semibold text-purple-700 no-underline hover:text-pink-600">
+                    <i class="pi pi-arrow-left text-[13px]"></i>
+                    Back to Sign In
+                </a>
+                } @else {
                 <a routerLink="/forgot-password"
                     class="inline-flex items-center gap-2 text-[14px] font-semibold text-purple-700 no-underline hover:text-pink-600">
                     <i class="pi pi-arrow-left text-[13px]"></i>
                     Back to Forgot Password
                 </a>
+                }
             </div>
 
+            @if (!isLoginMfa()) {
             <p class="mt-10 text-center text-[14px] text-[#7186a8]">
                 Remember your password?
                 <a routerLink="/login" class="ml-1 font-semibold text-[#8000f5] hover:underline">
                     Sign In
                 </a>
             </p>
+            }
+
         </div>
     </section>
 </main>
