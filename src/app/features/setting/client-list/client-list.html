@@ -16,7 +16,8 @@
     </div>
 
     <!-- Clients Table Card -->
-    <div class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white shadow-[0_8px_30px_rgba(47,20,90,0.04)] p-4">
+    <div
+        class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white shadow-[0_8px_30px_rgba(47,20,90,0.04)] p-4">
 
         <!-- Search and Actions -->
         <div class="flex flex-wrap items-center justify-between gap-3 pb-2">
@@ -37,29 +38,21 @@
                     <label for="showInactiveClients" class="cursor-pointer text-[12px] font-medium text-[#596475]">
                         Show Inactive Clients
                     </label>
-                    <p-toggleswitch inputId="showInactiveClients"
-                        [ngModel]="showInactive()"
+                    <p-toggleswitch inputId="showInactiveClients" [ngModel]="showInactive()"
                         (ngModelChange)="showInactive.set($event)" />
                 </div>
 
                 <!-- Export Excel -->
-                <p-button label="Export Excel" icon="pi pi-download"
-                    severity="success" [outlined]="true"
+                <p-button label="Export Excel" icon="pi pi-download" severity="success" [outlined]="true"
                     (onClick)="exportExcel()" />
             </div>
         </div>
 
         <!-- Clients Table -->
-        <p-table #dt [value]="filteredClients()" dataKey="id"
-            [paginator]="true" [rows]="10"
-            [rowsPerPageOptions]="[10, 25, 50]"
-            [globalFilterFields]="searchFields"
-            [showCurrentPageReport]="true"
-            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} clients"
-            [scrollable]="true"
-            [tableStyle]="{ 'min-width': '1100px' }"
-            sortField="clientName" [sortOrder]="1"
-            styleClass="p-datatable-sm">
+        <p-table #dt [value]="filteredClients()" dataKey="id" [paginator]="true" [rows]="10"
+            [rowsPerPageOptions]="[10, 25, 50]" [globalFilterFields]="searchFields" [showCurrentPageReport]="true"
+            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} clients" [scrollable]="true"
+            [tableStyle]="{ 'min-width': '1100px' }" sortField="clientName" [sortOrder]="1" styleClass="p-datatable-sm">
 
             <ng-template #header>
                 <tr class="bg-[#faf7ff]">
@@ -99,17 +92,17 @@
                             </button>
 
                             @if (client.active) {
-                                <button type="button" (click)="deleteClient(client)"
-                                    class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6]"
-                                    aria-label="Delete client">
-                                    <i class="pi pi-trash !text-[13px]"></i>
-                                </button>
+                            <button type="button" (click)="deleteClient(client)"
+                                class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6]"
+                                aria-label="Delete client">
+                                <i class="pi pi-trash !text-[13px]"></i>
+                            </button>
                             } @else {
-                                <button type="button" (click)="restoreClient(client)"
-                                    class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#ecfdf3] text-[#16a34a] hover:bg-[#dcfce7]"
-                                    aria-label="Restore client">
-                                    <i class="pi pi-refresh !text-[13px]"></i>
-                                </button>
+                            <button type="button" (click)="restoreClient(client)"
+                                class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#ecfdf3] text-[#16a34a] hover:bg-[#dcfce7]"
+                                aria-label="Restore client">
+                                <i class="pi pi-refresh !text-[13px]"></i>
+                            </button>
                             }
                         </div>
                     </td>

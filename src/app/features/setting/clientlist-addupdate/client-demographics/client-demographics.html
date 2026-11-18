@@ -1,52 +1,186 @@
-<div [formGroup]="form" class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-3">
-  <div>
-    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Client Name <span class="text-pink-500">*</span></label>
-    <input formControlName="clientName" placeholder="Enter client name" class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px] focus:border-[#a855f7]" />
-    @if (form.get('clientName')?.invalid && form.get('clientName')?.touched) {
-      <small class="text-xs text-pink-600">Client name is required.</small>
-    }
-  </div>
-  <div>
-    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Address</label>
-    <input formControlName="address" placeholder="Enter address" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
-  </div>
-  <div>
-    <label class="mb-2 block text-[13px] font-medium text-[#344054]">City</label>
-    <input formControlName="city" placeholder="Enter city" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
-  </div>
-  <div>
-    <label class="mb-2 block text-[13px] font-medium text-[#344054]">State</label>
-    <input formControlName="state" placeholder="Enter state" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
-  </div>
-  <div>
-    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Zip</label>
-    <input formControlName="zip" placeholder="Enter ZIP" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
-  </div>
-  <div>
-    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Phone</label>
-    <input formControlName="phone" placeholder="Enter phone" class="h-11 w-full rounded-xl border border-[#dbe1eb] px-4 text-[13px]" />
-  </div>
-  <div>
-    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Type of Client</label>
-    <select formControlName="clientType" class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px]">
-      <option value="">Select type</option>
-      <option value="PEO">PEO</option>
-      <option value="HRO">HRO</option>
-      <option value="Professional Employer Organization">Professional Employer Organization</option>
-      <option value="Service Provider">Service Provider</option>
-      <option value="Staffing Provider">Staffing Provider</option>
-      <option value="Other">Other</option>
-    </select>
-  </div>
-  <div>
-    <label class="mb-2 block text-[13px] font-medium text-[#344054]">Effective Date</label>
-    <input type="date" formControlName="effectiveDate" class="h-11 w-full rounded-xl border border-[#dbe1eb] bg-white px-4 text-[13px]" />
-  </div>
-  <div>
-    <label class="mb-3 block text-[13px] font-medium text-[#344054]">Status</label>
-    <label class="flex cursor-pointer items-center gap-3 text-[13px] text-[#344054]">
-      <input type="checkbox" formControlName="active" class="h-5 w-5 accent-[#7c3aed]" />
-      {{ form.get('active')?.value ? 'Active' : 'Inactive' }}
-    </label>
-  </div>
+
+<div
+    [formGroup]="form"
+    class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
+
+    <!-- Client Name -->
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label
+            for="clientName"
+            class="text-[13px] font-medium text-[#344054] sm:col-span-4">
+            Client Name <span class="text-red-500">*</span>
+        </label>
+
+        <div class="min-w-0 sm:col-span-8">
+            <input
+                id="clientName"
+                type="text"
+                formControlName="clientName"
+                placeholder="Enter client name"
+                class="h-9 w-full rounded-lg border border-[#d1d9e6] bg-white px-3 text-[13px] text-[#344054] outline-none transition-colors focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]" />
+
+            @if (form.get('clientName')?.invalid && form.get('clientName')?.touched) {
+                <small class="mt-1 block text-[11px] text-red-500">
+                    Client name is required.
+                </small>
+            }
+        </div>
+    </div>
+
+    <!-- Address -->
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label
+            for="address"
+            class="text-[13px] font-medium text-[#344054] sm:col-span-4">
+            Address
+        </label>
+
+        <div class="min-w-0 sm:col-span-8">
+            <input
+                id="address"
+                type="text"
+                formControlName="address"
+                placeholder="Enter address"
+                class="h-9 w-full rounded-lg border border-[#d1d9e6] bg-white px-3 text-[13px] text-[#344054] outline-none transition-colors focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]" />
+        </div>
+    </div>
+
+    <!-- City -->
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label
+            for="city"
+            class="text-[13px] font-medium text-[#344054] sm:col-span-4">
+            City
+        </label>
+
+        <div class="min-w-0 sm:col-span-8">
+            <input
+                id="city"
+                type="text"
+                formControlName="city"
+                placeholder="Enter city"
+                class="h-9 w-full rounded-lg border border-[#d1d9e6] bg-white px-3 text-[13px] text-[#344054] outline-none transition-colors focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]" />
+        </div>
+    </div>
+
+    <!-- State -->
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label
+            for="state"
+            class="text-[13px] font-medium text-[#344054] sm:col-span-4">
+            State
+        </label>
+
+        <div class="min-w-0 sm:col-span-8">
+            <input
+                id="state"
+                type="text"
+                formControlName="state"
+                placeholder="Enter state"
+                class="h-9 w-full rounded-lg border border-[#d1d9e6] bg-white px-3 text-[13px] text-[#344054] outline-none transition-colors focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]" />
+        </div>
+    </div>
+
+    <!-- ZIP -->
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label
+            for="zip"
+            class="text-[13px] font-medium text-[#344054] sm:col-span-4">
+            ZIP
+        </label>
+
+        <div class="min-w-0 sm:col-span-8">
+            <input
+                id="zip"
+                type="text"
+                inputmode="numeric"
+                formControlName="zip"
+                placeholder="Enter ZIP"
+                class="h-9 w-full rounded-lg border border-[#d1d9e6] bg-white px-3 text-[13px] text-[#344054] outline-none transition-colors focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]" />
+        </div>
+    </div>
+
+    <!-- Phone -->
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label
+            for="phone"
+            class="text-[13px] font-medium text-[#344054] sm:col-span-4">
+            Phone
+        </label>
+
+        <div class="min-w-0 sm:col-span-8">
+            <input
+                id="phone"
+                type="tel"
+                formControlName="phone"
+                placeholder="Enter phone"
+                class="h-9 w-full rounded-lg border border-[#d1d9e6] bg-white px-3 text-[13px] text-[#344054] outline-none transition-colors focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]" />
+        </div>
+    </div>
+
+    <!-- Type of Client -->
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label
+            for="clientType"
+            class="text-[13px] font-medium text-[#344054] sm:col-span-4">
+            Type of Client
+        </label>
+
+        <div class="min-w-0 sm:col-span-8">
+            <select
+                id="clientType"
+                formControlName="clientType"
+                class="h-9 w-full rounded-lg border border-[#d1d9e6] bg-white px-3 text-[13px] text-[#344054] outline-none transition-colors focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]">
+
+                <option value="">Select type</option>
+                <option value="PEO">PEO</option>
+                <option value="HRO">HRO</option>
+                <option value="Professional Employer Organization">
+                    Professional Employer Organization
+                </option>
+                <option value="Service Provider">Service Provider</option>
+                <option value="Staffing Provider">Staffing Provider</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Effective Date -->
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label
+            for="effectiveDate"
+            class="text-[13px] font-medium text-[#344054] sm:col-span-4">
+            Effective Date
+        </label>
+
+        <div class="min-w-0 sm:col-span-8">
+            <input
+                id="effectiveDate"
+                type="date"
+                formControlName="effectiveDate"
+                class="h-9 w-full rounded-lg border border-[#d1d9e6] bg-white px-3 text-[13px] text-[#344054] outline-none transition-colors focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]" />
+        </div>
+    </div>
+
+    <!-- Status -->
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label
+            for="active"
+            class="text-[13px] font-medium text-[#344054] sm:col-span-4">
+            Status
+        </label>
+
+        <div class="flex min-h-9 items-center gap-3 sm:col-span-8">
+            <input
+                id="active"
+                type="checkbox"
+                formControlName="active"
+                class="h-4 w-4 cursor-pointer accent-[#7c1ac5]" />
+
+            <span class="text-[13px] text-[#344054]">
+                {{ form.get('active')?.value ? 'Active' : 'Inactive' }}
+            </span>
+        </div>
+    </div>
+
 </div>
