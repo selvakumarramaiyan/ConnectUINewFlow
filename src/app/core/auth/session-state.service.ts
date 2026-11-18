@@ -1,10 +1,5 @@
 
-import {
-  Injectable,
-  computed,
-  signal
-} from '@angular/core';
-
+import { Injectable, computed, signal } from '@angular/core';
 import { LoginResponseDto } from './models/login.model';
 import { UserRole } from '../enums/user-role.enum';
 
@@ -12,59 +7,48 @@ import { UserRole } from '../enums/user-role.enum';
   providedIn: 'root'
 })
 export class SessionStateService {
-
-  // Session storage keys
+  // Local storage keys
   private readonly TOKEN_KEY = 'connect_access_token';
   private readonly USER_ID_KEY = 'connect_user_id';
   private readonly USER_ROLE_KEY = 'connect_user_role';
 
-  // Initialize Signals from sessionStorage
+  // Valid application roles
+  private readonly validRoles: number[] = [
+    UserRole.SuperAdmin,
+    UserRole.Auditor,
+    UserRole.User,
+    UserRole.Client,
+    UserRole.TeamLead,
+    UserRole.Manager
+  ];
+
+  // Initialize Signals from localStorage
   private readonly accessTokenState = signal<string | null>(
     this.getStoredValue(this.TOKEN_KEY)
   );
-
   private readonly userIdState = signal<number | string | null>(
     this.getStoredValue(this.USER_ID_KEY)
   );
-
-  private readonly userRoleState = signal<UserRole | null>(
-    this.getStoredRole()
-  );
+  private readonly userRoleState = signal<UserRole | null>(this.getStoredRole());
 
   // Public readonly Signals
   readonly accessToken = this.accessTokenState.asReadonly();
   readonly userId = this.userIdState.asReadonly();
   readonly userRole = this.userRoleState.asReadonly();
+  readonly isAuthenticated = computed(() => !!this.accessTokenState());
 
-  readonly isAuthenticated = computed(
-    () => !!this.accessTokenState()
-  );
-
-  // =====================================================
-  // SAVE SESSION AFTER LOGIN
-  // =====================================================
+  // Save session after login
   setSession(response: LoginResponseDto): void {
-
     if (response.mfaRequired || !response.accessToken) {
       throw new Error('Authentication is incomplete.');
     }
 
     const role = Number(response.userRole);
-
-    const validRoles: number[] = [
-      UserRole.SuperAdmin,
-      UserRole.Auditor,
-      UserRole.User,
-      UserRole.Client,
-      UserRole.TeamLead,
-      UserRole.Manager
-    ];
-
-    if (!validRoles.includes(role)) {
+    if (!this.validRoles.includes(role)) {
       throw new Error(`Unknown user role: ${role}`);
     }
 
-    // Store in browser sessionStorage
+    // Store in browser localStorage
     localStorage.setItem(this.TOKEN_KEY, response.accessToken);
     localStorage.setItem(this.USER_ID_KEY, String(response.userId ?? ''));
     localStorage.setItem(this.USER_ROLE_KEY, String(role));
@@ -75,11 +59,8 @@ export class SessionStateService {
     this.userRoleState.set(role as UserRole);
   }
 
-  // =====================================================
-  // CLEAR SESSION ON LOGOUT
-  // =====================================================
+  // Clear session on logout
   clearSession(): void {
-
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.USER_ID_KEY);
     localStorage.removeItem(this.USER_ROLE_KEY);
@@ -89,40 +70,18 @@ export class SessionStateService {
     this.userRoleState.set(null);
   }
 
-  // =====================================================
-  // READ SESSION STORAGE
-  // =====================================================
+  // Read localStorage
   private getStoredValue(key: string): string | null {
-    if (typeof localStorage === 'undefined') {
-      return null;
-    }
-
+    if (typeof localStorage === 'undefined') return null;
     return localStorage.getItem(key);
   }
 
+  // Read stored user role
   private getStoredRole(): UserRole | null {
-
-    const storedRole = this.getStoredValue(
-      this.USER_ROLE_KEY
-    );
-
-    if (!storedRole) {
-      return null;
-    }
+    const storedRole = this.getStoredValue(this.USER_ROLE_KEY);
+    if (!storedRole) return null;
 
     const role = Number(storedRole);
-
-    const validRoles: number[] = [
-      UserRole.SuperAdmin,
-      UserRole.Auditor,
-      UserRole.User,
-      UserRole.Client,
-      UserRole.TeamLead,
-      UserRole.Manager
-    ];
-
-    return validRoles.includes(role)
-      ? role as UserRole
-      : null;
+    return this.validRoles.includes(role) ? role as UserRole : null;
   }
 }

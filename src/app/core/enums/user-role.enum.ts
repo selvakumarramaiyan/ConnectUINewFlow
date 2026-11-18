@@ -7,4 +7,5 @@ export enum UserRole {
     Auditor = 501,
     User = 502,
     Bot = 508,
+    LMSAdmin = 507
 }
