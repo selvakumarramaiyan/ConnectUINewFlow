@@ -37,17 +37,13 @@
     <div class="pointer-events-none absolute inset-x-[-70px] bottom-0 h-[40%] overflow-hidden opacity-75"
       aria-hidden="true">
       <span
-        class="absolute -bottom-[110px] -left-[10%] h-[220px] w-[115%] -rotate-[11deg] rounded-[50%] border-2 border-[#f684f7] shadow-[0_-25px_0_-23px_#d279ff,0_-48px_0_-46px_#d279ff,0_-72px_0_-70px_#d279ff]">
-      </span>
+        class="absolute -bottom-[110px] -left-[10%] h-[220px] w-[115%] -rotate-[11deg] rounded-[50%] border-2 border-[#f684f7] shadow-[0_-25px_0_-23px_#d279ff,0_-48px_0_-46px_#d279ff,0_-72px_0_-70px_#d279ff]"></span>
       <span
-        class="absolute -bottom-[75px] -left-[10%] h-[220px] w-[115%] rotate-[10deg] rounded-[50%] border-2 border-[#b789ff] shadow-[0_-25px_0_-23px_#d279ff,0_-48px_0_-46px_#d279ff,0_-72px_0_-70px_#d279ff]">
-      </span>
+        class="absolute -bottom-[75px] -left-[10%] h-[220px] w-[115%] rotate-[10deg] rounded-[50%] border-2 border-[#b789ff] shadow-[0_-25px_0_-23px_#d279ff,0_-48px_0_-46px_#d279ff,0_-72px_0_-70px_#d279ff]"></span>
       <span
-        class="absolute -bottom-[35px] -left-[10%] h-[220px] w-[115%] -rotate-[16deg] rounded-[50%] border-2 border-[#ff64ba] shadow-[0_-25px_0_-23px_#d279ff,0_-48px_0_-46px_#d279ff,0_-72px_0_-70px_#d279ff]">
-      </span>
+        class="absolute -bottom-[35px] -left-[10%] h-[220px] w-[115%] -rotate-[16deg] rounded-[50%] border-2 border-[#ff64ba] shadow-[0_-25px_0_-23px_#d279ff,0_-48px_0_-46px_#d279ff,0_-72px_0_-70px_#d279ff]"></span>
       <span
-        class="absolute bottom-[10px] -left-[10%] h-[220px] w-[115%] rotate-[13deg] rounded-[50%] border-2 border-[#955cff] shadow-[0_-25px_0_-23px_#d279ff,0_-48px_0_-46px_#d279ff,0_-72px_0_-70px_#d279ff]">
-      </span>
+        class="absolute bottom-[10px] -left-[10%] h-[220px] w-[115%] rotate-[13deg] rounded-[50%] border-2 border-[#955cff] shadow-[0_-25px_0_-23px_#d279ff,0_-48px_0_-46px_#d279ff,0_-72px_0_-70px_#d279ff]"></span>
     </div>
   </section>
 
@@ -131,6 +127,26 @@
           <span>Sign In</span>
           <i class="pi pi-arrow-right" aria-hidden="true"></i>
         </button>
+
+        <!-- MFA Verification -->
+        @if (mfaRequired()) {
+        <div class="rounded-xl border border-purple-200 bg-purple-50 p-4">
+          <div class="flex items-start gap-3">
+            <i class="pi pi-shield text-lg text-[#7c1ac5]"></i>
+            <div>
+              <p class="text-sm font-semibold text-[#7c1ac5]">
+                Additional Verification Required
+              </p>
+              <p class="mt-1 text-xs text-slate-600">
+                Your account requires MFA verification.
+                @if (maskedEmail()) {
+                Verification email: {{ maskedEmail() }}
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+        }
       </form>
 
       <p class="mt-10 text-center text-[14px] text-[#7186a8]">

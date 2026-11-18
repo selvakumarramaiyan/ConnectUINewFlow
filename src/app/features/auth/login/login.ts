@@ -1,48 +1,44 @@
-import { Component, inject, OnDestroy, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
 
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { InputTextModule } from 'primeng/inputtext';
 import { CheckboxModule } from 'primeng/checkbox';
-import { ButtonModule } from 'primeng/button';
-
+import { environment } from '../../../../environments/environment';
 import { LoadingService } from '../../../core/services/loading.service';
+import { SessionStateService } from '../../../core/auth/session-state.service';
+import { CryptoService } from '../../../core/security/crypto.service';
+import { LoginApiResponse, LoginResponseDto } from '../../../core/auth/models/login.model';
+import { UserRole } from '../../../core/enums/user-role.enum';
 
 @Component({
   selector: 'app-login',
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    InputTextModule,
-    CheckboxModule,
-    ButtonModule,
-    ToastModule
-  ],
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink, InputTextModule, CheckboxModule, ToastModule],
   providers: [MessageService],
   templateUrl: './login.html',
   styleUrl: './login.scss'
 })
 
-export class Login implements OnDestroy {
+export class Login {
   private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly messageService = inject(MessageService);
   private readonly loadingService = inject(LoadingService);
+  private readonly sessionState = inject(SessionStateService);
+  private readonly cryptoService = inject(CryptoService);
 
   readonly showPassword = signal(false);
   readonly isSubmitting = signal(false);
-
-  private readonly demoEmail = 'test@cognethro.com';
-  private readonly demoPassword = 'Test@123';
-
-  private loaderTimer?: ReturnType<typeof setTimeout>;
-  private demoLoaderActive = false;
+  readonly mfaRequired = signal(false);
+  readonly maskedEmail = signal<string | null>(null);
 
   readonly loginForm = this.fb.nonNullable.group({
     email: ['', Validators.required],
@@ -62,89 +58,172 @@ export class Login implements OnDestroy {
     this.showPassword.update(value => !value);
   }
 
+  // Login API
   login(): void {
-
-    if (this.isSubmitting()) {
-      return;
-    }
+    if (this.isSubmitting()) return;
 
     this.loginForm.markAllAsTouched();
 
     if (this.loginForm.invalid) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Validation Required',
-        detail: 'Please enter your email and password.',
-        life: 3000
-      });
+      this.showMessage('warn', 'Validation Required', 'Please enter your username and password.');
       return;
     }
 
-    const { email, password } = this.loginForm.getRawValue();
+    const formValue = this.loginForm.getRawValue();
+    const username = formValue.email.trim();
 
-    const isValid =
-      email.trim().toLowerCase() === this.demoEmail &&
-      password === this.demoPassword;
-
-    if (!isValid) {
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Login Failed',
-        detail: 'Invalid email or password.',
-        life: 3000
-      });
+    if (!username) {
+      this.email.setErrors({ required: true });
+      this.showMessage('warn', 'Validation Required', 'Please enter your email or username.');
       return;
     }
 
-    // Show global CONNECT infinity loader
+    // Clear previous session before authentication
+    this.sessionState.clearSession();
+    this.mfaRequired.set(false);
+    this.maskedEmail.set(null);
+
+    // Legacy DES encryption compatibility
+    let encryptedPassword: string;
+
+    try {
+      encryptedPassword = this.cryptoService.encryptPassword(formValue.password);
+    } catch (error) {
+      console.error('Password encryption failed:', error);
+      this.showMessage('error', 'Encryption Failed', 'Unable to prepare the login request.');
+      return;
+    }
+
+    const request = {
+      userInput: username,
+      password: encryptedPassword
+    };
+
     this.isSubmitting.set(true);
     this.loadingService.show();
-    this.demoLoaderActive = true;
 
-    // Demo loading time: 3 seconds
-    this.loaderTimer = setTimeout(() => {
-      void this.navigateToDashboard();
-    });
+    this.http.post<LoginApiResponse>(
+      `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/auth/sessions`,
+      request
+    )
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          // Stop loading after the HTTP request finishes
+          this.stopLoading();
+        })
+      )
+      .subscribe({
+        next: response => {
+          if (!response.success || !response.data) {
+            this.showMessage('error', 'Login Failed', response.message || 'Invalid login response.');
+            return;
+          }
+          void this.handleLoginResponse(response.data);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.handleLoginError(error);
+        }
+      });
   }
 
-  private async navigateToDashboard(): Promise<void> {
+  // Handle login response
+  private async handleLoginResponse(response: LoginResponseDto): Promise<void> {
+    // MFA verification must finish before app access
+    if (response.mfaRequired) {
+      this.sessionState.clearSession();
+      this.mfaRequired.set(true);
+      this.maskedEmail.set(response.maskedEmail);
+      this.showMessage('info', 'MFA Verification Required', 'Please complete MFA verification.');
+      // MFA challenge/verification API integration pending
+      return;
+    }
+
+    if (!response.accessToken) {
+      this.showMessage('error', 'Login Failed', 'Access token was not returned by the API.');
+      return;
+    }
+
+    const role = Number(response.userRole);
+
+    // Configured sidebar roles
+    const allowedRoles: number[] = [
+      UserRole.SuperAdmin,
+      UserRole.User,
+      UserRole.Client,
+      UserRole.Manager
+    ];
+
+    if (!allowedRoles.includes(role)) {
+      this.sessionState.clearSession();
+      this.showMessage('warn', 'Access Not Configured', `Application permissions are not configured for role ${role}.`);
+      return;
+    }
+
     try {
-      const navigated = await this.router.navigateByUrl(
-        '/app/connect/dashboard'
-      );
+      // Save JWT and role before navigation
+      this.sessionState.setSession(response);
+
+      const dashboardUrl = role === UserRole.Client
+        ? '/app/connect-portal/dashboard'
+        : '/app/connect/dashboard';
+
+      const navigated = await this.router.navigateByUrl(dashboardUrl);
 
       if (!navigated) {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Navigation Failed',
-          detail: 'Unable to open the dashboard.',
-          life: 3000
-        });
+        this.sessionState.clearSession();
+        this.showMessage('error', 'Navigation Failed', 'Dashboard navigation was cancelled.');
+        return;
       }
     } catch (error) {
+      this.sessionState.clearSession();
       console.error('Dashboard navigation error:', error);
-
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Navigation Failed',
-        detail: 'Unable to open the dashboard.',
-        life: 3000
-      });
-    } finally {
-      this.hideDemoLoader();
-      this.isSubmitting.set(false);
+      this.showMessage('error', 'Navigation Failed', 'Unable to open the dashboard.');
     }
   }
 
-  private hideDemoLoader(): void {
-    if (this.demoLoaderActive) {
-      this.loadingService.hide();
-      this.demoLoaderActive = false;
+  // Handle login API errors
+  private handleLoginError(error: HttpErrorResponse): void {
+    let detail = 'Login failed. Please try again.';
+
+    switch (error.status) {
+      case 0:
+        detail = 'Unable to connect to the API. Check server availability and CORS.';
+        break;
+      case 400:
+        detail = 'Invalid login request.';
+        break;
+      case 401:
+        detail = 'Invalid username or password.';
+        break;
+      case 403:
+        detail = 'You do not have permission to log in.';
+        break;
+      case 429:
+        detail = 'Too many login attempts. Please try again later.';
+        break;
+      default:
+        if (error.status >= 500) {
+          detail = 'Server error. Please try again later.';
+        }
+        break;
     }
+
+    this.showMessage('error', 'Login Failed', detail);
   }
 
-  ngOnDestroy(): void {
-    clearTimeout(this.loaderTimer);
-    this.hideDemoLoader();
+  // Stop loading
+  private stopLoading(): void {
+    this.loadingService.hide();
+    this.isSubmitting.set(false);
+  }
+
+  // Common toast
+  private showMessage(
+    severity: 'success' | 'info' | 'warn' | 'error',
+    summary: string,
+    detail: string
+  ): void {
+    this.messageService.add({ severity, summary, detail, life: 3500 });
   }
 }

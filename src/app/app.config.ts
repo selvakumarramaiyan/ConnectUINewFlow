@@ -1,34 +1,16 @@
 
-import {
-  ApplicationConfig,
-  provideZonelessChangeDetection
-} from '@angular/core';
-
+import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
-
-import {
-  provideHttpClient,
-  withFetch,
-  withInterceptors
-} from '@angular/common/http';
-
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { providePrimeNG } from 'primeng/config';
-
-import {
-  MessageService,
-  ConfirmationService
-} from 'primeng/api';
-
+import { MessageService, ConfirmationService } from 'primeng/api';
 import Aura from '@primeuix/themes/aura';
 import { definePreset } from '@primeuix/themes';
-
 import { routes } from './app.routes';
 import { loadingInterceptor } from './core/interceptors/loading.interceptor';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
 
-// ============================================
-// CONNECT CUSTOM PRIMENG THEME
-// ============================================
-
+// CONNECT Custom PrimeNG Theme
 const ConnectPreset = definePreset(Aura, {
   semantic: {
     primary: {
@@ -44,7 +26,6 @@ const ConnectPreset = definePreset(Aura, {
       900: '#2b105e',
       950: '#1b093c'
     },
-
     colorScheme: {
       light: {
         primary: {
@@ -66,13 +47,9 @@ const ConnectPreset = definePreset(Aura, {
   }
 });
 
-// ============================================
-// ANGULAR APPLICATION CONFIGURATION
-// ============================================
-
+// Angular Application Configuration
 export const appConfig: ApplicationConfig = {
   providers: [
-
     // Angular Router
     provideRouter(routes),
 
@@ -82,10 +59,10 @@ export const appConfig: ApplicationConfig = {
     // HTTP Client
     provideHttpClient(
       withFetch(),
-      withInterceptors([loadingInterceptor])
+      withInterceptors([loadingInterceptor, authInterceptor])
     ),
 
-    // PrimeNG - CONNECT Custom Theme
+    // PrimeNG Custom Theme
     providePrimeNG({
       theme: {
         preset: ConnectPreset,

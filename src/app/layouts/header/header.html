@@ -1,7 +1,6 @@
 <header
     class="fixed top-0 right-0 left-0 z-50 flex h-[60px] items-center border-b border-[#edf0f7] bg-white shadow-[0_2px_20px_#24214c06] transition-[left] duration-[250ms] ease-in-out lg:left-[250px]"
     [class.lg:!left-[100px]]="sidebarCollapsed">
-
     <!-- Mobile Menu Button -->
     <button type="button"
         class="ml-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent text-[#151d46] hover:bg-[#f5f0ff] lg:hidden"
@@ -36,7 +35,6 @@
             @if (profileOpen()) {
             <div id="connect-profile-menu"
                 class="absolute top-[48px] right-0 z-[100] w-[290px] max-w-[calc(100vw-32px)] overflow-hidden rounded-[16px] border border-[#eee3fa] bg-white shadow-[0_18px_50px_rgba(47,20,90,0.18)]">
-
                 <!-- Profile Information -->
                 <div
                     class="bg-[linear-gradient(120deg,#7022e8_0%,#a524c5_52%,#ed1998_100%)] px-[22px] pt-[22px] pb-[20px] text-white">
@@ -50,7 +48,7 @@
                                 Veera Manikandan
                             </h3>
                             <p class="mt-1 text-[12px] text-white/90">
-                                Super Admin - C1526
+                                {{ userRoleName() }}
                             </p>
                         </div>
                     </div>
@@ -97,11 +95,11 @@
 
                 <!-- Logout -->
                 <div class="mx-3 border-t border-[#eee6f5] px-0 pt-3 pb-3">
-                    <a routerLink="/login" (click)="closeProfile()"
-                        class="flex h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(100deg,#7022e8_0%,#a524c5_48%,#ed1998_100%)] text-[14px] font-semibold text-white no-underline shadow-[0_6px_15px_rgba(173,54,199,0.15)] transition-[filter] duration-200 hover:brightness-110">
+                    <button type="button" (click)="logout()"
+                        class="flex h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-[linear-gradient(100deg,#7022e8_0%,#a524c5_48%,#ed1998_100%)] text-[14px] font-semibold text-white shadow-[0_6px_15px_rgba(173,54,199,0.15)] transition-[filter] duration-200 hover:brightness-110">
                         <i class="pi pi-power-off !text-[17px]"></i>
                         <span>Logout</span>
-                    </a>
+                    </button>
                 </div>
             </div>
             }
