@@ -69,18 +69,15 @@
 
             <form [formGroup]="otpForm" (ngSubmit)="verifyOtp()" novalidate class="space-y-6">
                 <div>
-                    <label for="otp" class="mb-2 block text-[14px] font-medium text-[#162342]">
+                    <label for="otp" class="mb-3 block text-[14px] font-medium text-[#162342]">
                         One-Time Password (OTP)
                     </label>
-                    <div
-                        class="flex h-[56px] items-center gap-4 rounded-[13px] border border-[#cbd6e7] px-5 shadow-[0_2px_4px_rgba(15,23,42,0.08)] transition-colors duration-200 focus-within:border-[#8951ed] focus-within:ring-2 focus-within:ring-purple-200">
-                        <i class="pi pi-shield text-[18px] text-[#8fa5c6]" aria-hidden="true"></i>
-                        <input pInputText id="otp" type="text" inputmode="numeric" maxlength="6" formControlName="otp"
-                            placeholder="Enter 6-digit OTP" autocomplete="one-time-code" (input)="onOtpInput()"
-                            [attr.aria-invalid]="otp.touched && otp.invalid"
-                            [attr.aria-describedby]="otp.touched && otp.invalid ? 'otp-error' : null"
-                            class="auth-input h-full min-w-0 flex-1 border-0 bg-transparent text-center text-[18px] font-semibold tracking-[0.4em] text-[#14213e] outline-none placeholder:text-left placeholder:text-[14px] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#94a3b8]" />
+
+                    <div>
+                        <p-inputotp formControlName="otp" [length]="6" [integerOnly]="true" [disabled]="isSubmitting()"
+                            [autofocus]="true" styleClass="connect-otp" />
                     </div>
+
                     @if (otp.touched && otp.invalid) {
                     <small id="otp-error" class="mt-2 block text-xs text-pink-600">
                         Please enter a valid 6-digit OTP.
