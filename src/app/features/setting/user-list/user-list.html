@@ -4,7 +4,7 @@
 <div class="space-y-2">
     <!-- Page Header -->
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-[22px] font-bold text-[#0a102b]">
+        <h1 class="text-[22px] font-medium text-[#7c1ac5]">
             Users List
         </h1>
 
@@ -15,116 +15,21 @@
         </button>
     </div>
 
-    <!-- Users Table Card -->
-    <div
-        class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white shadow-[0_8px_30px_rgba(47,20,90,0.04)] p-4">
-        <div class="flex flex-wrap items-center justify-between pb-2">
-            <div class="relative w-full max-w-[360px]">
-                <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
-                <input #search pInputText type="text" placeholder="Search users..."
-                    (input)="dt.filterGlobal(search.value, 'contains')"
-                    class="w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] pr-4 pl-11 text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
-            </div>
-            <p-button label="Export Excel" icon="pi pi-download" severity="success" [outlined]="true"
-                (onClick)="dt.exportCSV()" />
-            <!-- <span class="rounded-full bg-[#f3e8ff] px-3 py-1.5 text-[12px] font-semibold text-[#7c3aed]">
-                {{ store.users().length }} Users
-            </span> -->
-        </div>
+    <!-- Global API Table -->
+    <app-global-table
+        [endpoint]="endpoint"
+        [pageSize]="10"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        searchPlaceholder="Search users..."
+        exportFileName="CONNECT_Users.xlsx"
+        (actionClick)="onAction($event)">
 
-        <p-table #dt [value]="store.users()" dataKey="id" [paginator]="true" [rows]="10"
-            [rowsPerPageOptions]="[10, 25, 50]" [globalFilterFields]="searchFields" [showCurrentPageReport]="true"
-            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} users" [scrollable]="true"
-            [tableStyle]="{ 'min-width': '1200px' }" sortField="firstName" [sortOrder]="1" styleClass="p-datatable-sm">
+        <p-button gridToolbar
+            label="Export Excel"
+            icon="pi pi-download"
+            severity="success"
+            [outlined]="true"
+            (onClick)="exportExcel()" />
 
-            <ng-template #header>
-                <tr class="bg-[#faf7ff]">
-                    <th class="min-w-[95px] !bg-[#faf7ff] !text-[12px] !text-[#596475]">
-                        Actions
-                    </th>
-                    <th pSortableColumn="id" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
-                        ID
-                    </th>
-                    <th pSortableColumn="userId" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
-                        User Name
-                    </th>
-                    <!-- <th pSortableColumn="employeeId" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
-                            Emp ID
-                        </th> -->
-                    <th pSortableColumn="firstName" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
-                        <div class="flex items-center gap-1">
-                            First Name
-                        </div>
-                    </th>
-                    <th pSortableColumn="lastName" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
-                        <div class="flex items-center gap-1">
-                            Last Name
-                        </div>
-                    </th>
-                    <th pSortableColumn="designation" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
-                        Title
-                    </th>
-                    <th pSortableColumn="email" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
-                        Email
-                    </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Phone</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Reporting Manager</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Is Manager</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Location</th>
-                    <th pSortableColumn="role" class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
-                        <div class="flex items-center gap-1">
-                            Role
-                        </div>
-                    </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Status</th>
-                </tr>
-            </ng-template>
-
-            <ng-template #body let-user>
-                <tr class="transition-colors hover:!bg-[#fcfaff]">
-                    <td>
-                        <div class="flex items-center gap-1">
-                            <button type="button" (click)="editUser(user)"
-                                class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]"
-                                aria-label="Edit user">
-                                <i class="pi pi-pencil !text-[13px]"></i>
-                            </button>
-                            <button type="button" (click)="deleteUser(user)"
-                                class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6]"
-                                aria-label="Delete user">
-                                <i class="pi pi-trash !text-[13px]"></i>
-                            </button>
-                        </div>
-                    </td>
-                    <td class="!text-[12px]">{{ user.id }}</td>
-                    <td class="!text-[12px]">{{ user.userId }}</td>
-                    <!-- <td class="!text-[12px]">{{ user.employeeId }}</td> -->
-                    <td class="!text-[12px]">{{ user.firstName }}</td>
-                    <td class="!text-[12px]">{{ user.lastName }}</td>
-                    <td class="!text-[12px]">{{ user.designation }}</td>
-                    <td class="!text-[12px]">{{ user.email }}</td>
-                    <td class="!text-[12px]">{{ user.phone }}</td>
-                    <td class="!text-[12px]">{{ user.reportingManager || '-' }}</td>
-                    <td class="!text-[12px]">{{ user.isManager ? 'Yes' : 'No' }}</td>
-                    <td class="!text-[12px]">{{ user.location || '-' }}</td>
-                    <td class="!text-[12px]">{{ user.role }}</td>
-                    <td>
-                        <p-tag [value]="user.active ? 'Active' : 'Inactive'"
-                            [severity]="user.active ? 'success' : 'secondary'" />
-                    </td>
-                </tr>
-            </ng-template>
-
-            <ng-template #emptymessage>
-                <tr>
-                    <td colspan="14">
-                        <div class="flex flex-col items-center justify-center gap-3 py-14 text-[#7a83a0]">
-                            <i class="pi pi-users !text-[30px]"></i>
-                            <span class="text-[14px]">No users found.</span>
-                        </div>
-                    </td>
-                </tr>
-            </ng-template>
-        </p-table>
-    </div>
+    </app-global-table>
 </div>
