@@ -18,7 +18,7 @@ import {
   throwError
 } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { SessionStateService } from '../auth/session-state.service';
+import { SessionStateService } from '../services/session-state.service';
 import { LoginApiResponse } from '../auth/models/login.model';
 
 let refreshInFlight$: Observable<string> | null = null;

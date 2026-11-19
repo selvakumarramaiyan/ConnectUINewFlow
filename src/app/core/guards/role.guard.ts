@@ -1,7 +1,7 @@
 
 import { inject } from '@angular/core';
 import { CanActivateChildFn, Router } from '@angular/router';
-import { SessionStateService } from '../auth/session-state.service';
+import { SessionStateService } from '../services/session-state.service';
 import { UserRole } from '../enums/user-role.enum';
 import { getSidebarProjectsByRole } from '../../layouts/data/sidebar-menu.data';
 import { SidebarMenuItem } from '../../layouts/models/sidebar-menu.model';

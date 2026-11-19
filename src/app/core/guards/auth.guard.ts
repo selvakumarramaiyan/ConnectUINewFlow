@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { SessionStateService } from '../auth/session-state.service';
+import { SessionStateService } from '../services/session-state.service';
 
 export const authGuard: CanActivateFn = () => {
   const session = inject(SessionStateService);

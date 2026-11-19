@@ -10,7 +10,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { LoginApiResponse, LoginResponseDto } from '../../../core/auth/models/login.model';
-import { SessionStateService } from '../../../core/auth/session-state.service';
+import { SessionStateService } from '../../../core/services/session-state.service';
 import { LoginMfaStateService } from '../../../core/services/login-mfa-state.service';
 import { UserRole } from '../../../core/enums/user-role.enum';
 import { PasswordRecoveryStateService, PasswordSetRequest, PasswordSetResponse } from '../../../core/services/password-recovery.service';

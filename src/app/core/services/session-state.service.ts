@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { LoginResponseDto } from './models/login.model';
+import { LoginResponseDto } from '../auth/models/login.model';
 import { UserRole } from '../enums/user-role.enum';
 
 @Injectable({

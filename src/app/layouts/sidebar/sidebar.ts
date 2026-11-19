@@ -5,7 +5,7 @@ import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/ro
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { SessionStateService } from '../../core/auth/session-state.service';
+import { SessionStateService } from '../../core/services/session-state.service';
 import { getSidebarProjectsByRole } from '../data/sidebar-menu.data';
 import { SidebarProject, SidebarMenuItem } from '../models/sidebar-menu.model';
 
