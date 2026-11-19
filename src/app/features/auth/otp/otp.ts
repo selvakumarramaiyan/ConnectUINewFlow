@@ -1,5 +1,5 @@
 
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -89,6 +89,20 @@ export class Otp implements OnInit {
   }
 
   constructor() {
+    effect(() => {
+      const shouldDisable =
+        this.isSubmitting() ||
+        this.isResending() ||
+        this.isCompleted() ||
+        this.isOtpExpired();
+
+      if (shouldDisable && this.otp.enabled) {
+        this.otp.disable({ emitEvent: false });
+      } else if (!shouldDisable && this.otp.disabled) {
+        this.otp.enable({ emitEvent: false });
+      }
+    });
+
     this.destroyRef.onDestroy(() => {
       this.stopTimer();
 
