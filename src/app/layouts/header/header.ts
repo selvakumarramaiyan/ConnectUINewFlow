@@ -3,6 +3,9 @@ import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewC
 import { Router, RouterLink } from '@angular/router';
 import { SessionStateService } from '../../core/services/session-state.service';
 import { UserRole } from '../../core/enums/user-role.enum';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-header',
@@ -20,7 +23,9 @@ export class Header {
 
   private readonly router = inject(Router);
   private readonly sessionState = inject(SessionStateService);
+  private readonly http = inject(HttpClient);
 
+  readonly isLoggingOut = signal(false);
   readonly profileOpen = signal(false);
 
   // Dynamic role from authenticated session
@@ -52,11 +57,52 @@ export class Header {
   }
 
   // Clear authenticated session and redirect to Login
-  async logout(): Promise<void> {
-    this.closeProfile();
-    this.sessionState.clearSession();
-    await this.router.navigateByUrl('/login', { replaceUrl: true });
+
+  logout(): void {
+    if (this.isLoggingOut()) return;
+
+    const refreshToken = this.sessionState.refreshToken();
+
+    // If refresh token is unavailable, clear local session
+    if (!refreshToken) {
+      this.completeLogout();
+      return;
+    }
+
+    this.isLoggingOut.set(true);
+
+    this.http.delete(
+      `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/auth/sessions/current`,
+      {
+        body: { refreshToken }
+      }
+    )
+      .pipe(
+        finalize(() => this.isLoggingOut.set(false))
+      )
+      .subscribe({
+        next: () => {
+          this.completeLogout();
+        },
+        error: error => {
+          console.error('Logout API failed:', error);
+
+          // Clear local credentials even if server logout fails
+          this.completeLogout();
+        }
+      });
   }
+
+  // Clear authentication details and navigate to Login
+  private completeLogout(): void {
+    this.sessionState.clearSession();
+    this.profileOpen.set(false);
+
+    void this.router.navigateByUrl('/login', {
+      replaceUrl: true
+    });
+  }
+
 
   // Close profile dropdown when clicking outside
   @HostListener('document:click', ['$event'])
