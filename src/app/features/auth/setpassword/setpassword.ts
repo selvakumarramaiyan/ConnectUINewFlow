@@ -60,6 +60,7 @@ export class Setpassword implements OnInit {
   readonly isActivated = signal(false);
   readonly isSubmitting = signal(false);
   readonly isCompleted = signal(false);
+  readonly activationError = signal<string | null>(null);
 
   readonly resetForm = this.fb.nonNullable.group({
     userInput: ['', Validators.required],
@@ -98,30 +99,34 @@ export class Setpassword implements OnInit {
     const emailAddress = this.route.snapshot.queryParamMap.get('emailAddress');
     const username = this.route.snapshot.queryParamMap.get('userInput');
 
-    // Prepopulate username/email from URL
+    // Populate username/email from URL
     this.userInput.setValue(username || emailAddress || '');
 
+    // Validate activation URL parameters
     if (!userId || !emailAddress?.trim()) {
-      this.showMessage(
-        'error',
-        'Invalid Activation Link',
-        'User ID or email address is missing from the link.'
+      this.isActivated.set(false);
+      this.activationError.set(
+        'Invalid activation link. User ID or email address is missing.'
       );
       return;
     }
 
+    // Call activation API only when URL parameters are valid
     this.activateUser(userId, emailAddress.trim());
   }
 
   // Activate user using URL query parameters
+
   private activateUser(userId: string, emailAddress: string): void {
     const params = new HttpParams()
       .set('userId', userId)
       .set('emailAddress', emailAddress);
 
     this.isActivating.set(true);
+    this.isActivated.set(false);
+    this.activationError.set(null);
 
-    this.http.put<ActivationResponse | null>(
+    this.http.put<ActivationResponse>(
       this.activationUrl,
       null,
       { params }
@@ -132,29 +137,26 @@ export class Setpassword implements OnInit {
       )
       .subscribe({
         next: response => {
-          if (response?.success === false || response?.data === false) {
+          if (response?.success === true && response?.data === true) {
+            this.isActivated.set(true);
+            this.activationError.set(null);
+
             this.showMessage(
-              'error',
-              'Activation Failed',
-              response.message || 'Unable to activate your account.'
+              'success',
+              'Account Activated',
+              response.message || 'User activated successfully.'
             );
             return;
           }
 
-          this.isActivated.set(true);
-
-          this.showMessage(
-            'success',
-            'Account Activated',
-            response?.message || 'User activated successfully.'
+          this.isActivated.set(false);
+          this.activationError.set(
+            response?.message || 'Unable to activate your account.'
           );
         },
         error: (error: HttpErrorResponse) => {
-          this.showMessage(
-            'error',
-            'Activation Failed',
-            this.getErrorMessage(error)
-          );
+          this.isActivated.set(false);
+          this.activationError.set(this.getErrorMessage(error));
         }
       });
   }
@@ -326,16 +328,16 @@ export class Setpassword implements OnInit {
       : 'Unable to process your request. Please try again.';
   }
 
-private showMessage(
-  severity: 'success' | 'info' | 'warn' | 'error',
-  summary: string,
-  detail: string
-): void {
-  this.messageService.add({
-    severity,
-    summary,
-    detail,
-    life: 3000
-  });
-}
+  private showMessage(
+    severity: 'success' | 'info' | 'warn' | 'error',
+    summary: string,
+    detail: string
+  ): void {
+    this.messageService.add({
+      severity,
+      summary,
+      detail,
+      life: 3000
+    });
+  }
 }
