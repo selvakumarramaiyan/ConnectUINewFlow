@@ -220,12 +220,14 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     const key = column.sortKey || column.field;
 
-    if (this.sortBy() === key) {
-      this.sortDirection.set(
-        this.sortDirection() === 'asc' ? 'desc' : 'asc'
-      );
-    } else {
+    if (this.sortBy() !== key) {
       this.sortBy.set(key);
+      this.sortDirection.set('asc');
+    } else if (this.sortDirection() === 'asc') {
+      this.sortDirection.set('desc');
+    } else {
+      // Third click: remove sorting
+      this.sortBy.set('');
       this.sortDirection.set('asc');
     }
 
@@ -314,6 +316,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         return value === true ? 'Yes' : value === false ? 'No' : String(value);
 
       case 'number':
+        if (column.field.replace(/_/g, '').toLowerCase() === 'userid') {
+          return String(value);
+        }
+
         return typeof value === 'number'
           ? value.toLocaleString('en-IN')
           : String(value);

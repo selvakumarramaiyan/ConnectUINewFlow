@@ -35,8 +35,11 @@
 
                         @if (column.sortable) {
                         <i [class]="isSorted(column)
-                            ? (sortDirection() === 'asc' ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down')
-                            : 'pi pi-sort-alt'" class="text-[11px] text-[#9b86be]"></i>
+      ? (sortDirection() === 'asc'
+          ? 'pi pi-sort-amount-up-alt'
+          : 'pi pi-sort-amount-down')
+      : 'pi pi-sort-alt'" class="text-[11px] text-[#9b86be]">
+                        </i>
                         }
                     </div>
                 </th>
