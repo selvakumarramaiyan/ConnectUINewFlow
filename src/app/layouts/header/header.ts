@@ -1,7 +1,7 @@
 
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { SessionStateService } from '../../core/auth/session-state.service';
+import { SessionStateService } from '../../core/services/session-state.service';
 import { UserRole } from '../../core/enums/user-role.enum';
 
 @Component({

@@ -4,7 +4,7 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 import { Sidebar } from '../sidebar/sidebar';
 import { Header } from '../header/header';
 import { Footer } from '../footer/footer';
-import { SessionStateService } from '../../core/auth/session-state.service';
+import { SessionStateService } from '../../core/services/session-state.service';
 import { UserRole } from '../../core/enums/user-role.enum';
 
 @Component({

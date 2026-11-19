@@ -11,7 +11,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { CheckboxModule } from 'primeng/checkbox';
 import { environment } from '../../../../environments/environment';
 import { LoadingService } from '../../../core/services/loading.service';
-import { SessionStateService } from '../../../core/auth/session-state.service';
+import { SessionStateService } from '../../../core/services/session-state.service';
 import { LoginMfaStateService } from '../../../core/services/login-mfa-state.service';
 import { CryptoService } from '../../../core/security/crypto.service';
 import { LoginApiResponse, LoginResponseDto } from '../../../core/auth/models/login.model';
