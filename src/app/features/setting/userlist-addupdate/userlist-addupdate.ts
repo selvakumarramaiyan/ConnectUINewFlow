@@ -13,6 +13,7 @@ import { MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { Location } from '@angular/common';
 import { InputMaskModule } from 'primeng/inputmask';
+import { removePhoneFormat } from '../../../shared/validators/phone.validator';
 
 interface DropdownOption {
   label: string;
@@ -340,7 +341,7 @@ export class UserlistAddupdate implements OnInit {
     append('LastName', values.lastName.trim());
     append('Email', values.email.trim());
     append('CountryCode', values.countryCode);
-    append('Phone', values.phone);
+    append('Phone', removePhoneFormat(values.phone));
     append('Designation', values.designation);
     append('Location', values.location);
     append('ReportingManagerId', values.reportingManager);
