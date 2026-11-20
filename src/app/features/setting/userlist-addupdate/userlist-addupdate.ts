@@ -12,6 +12,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { Location } from '@angular/common';
+import { InputMaskModule } from 'primeng/inputmask';
 
 interface DropdownOption {
   label: string;
@@ -29,7 +30,7 @@ interface ApiResponse<T> {
 @Component({
   selector: 'app-userlist-addupdate',
   standalone: true,
-  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule],
+  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule, InputMaskModule],
   providers: [MessageService],
   templateUrl: './userlist-addupdate.html',
   styleUrl: './userlist-addupdate.scss'
@@ -58,7 +59,7 @@ export class UserlistAddupdate implements OnInit {
   readonly userLoaded = signal(false);
   readonly photoFileName = signal('');
   readonly existingPhotoName = signal('');
-
+  readonly countryCodes = [{ label: 'IND (+91)', value: '+91' }];
   readonly managerOptions = signal<DropdownOption[]>([]);
   readonly practiceOptions = signal<DropdownOption[]>([]);
   readonly shiftOptions = signal<DropdownOption[]>([]);
@@ -72,7 +73,7 @@ export class UserlistAddupdate implements OnInit {
     firstName: this.fb.nonNullable.control('', Validators.required),
     lastName: this.fb.nonNullable.control('', Validators.required),
     email: this.fb.nonNullable.control('', [Validators.required, Validators.email]),
-    countryCode: this.fb.nonNullable.control(''),
+    countryCode: this.fb.nonNullable.control('+91'),
     phone: this.fb.nonNullable.control(''),
     designation: this.fb.nonNullable.control('', Validators.required),
     location: this.fb.nonNullable.control(''),
@@ -267,7 +268,7 @@ export class UserlistAddupdate implements OnInit {
       firstName: String(this.pick(user, 'first_Name', 'firstName') ?? ''),
       lastName: String(this.pick(user, 'last_Name', 'lastName') ?? ''),
       email: String(this.pick(user, 'email') ?? ''),
-      countryCode: String(this.pick(user, 'countryCode') ?? ''),
+      countryCode: String(this.pick(user, 'countryCode') ?? '+91'),
       phone: String(this.pick(user, 'phone') ?? ''),
       designation: String(this.pick(user, 'title', 'designation') ?? ''),
       location: String(this.pick(user, 'location') ?? ''),

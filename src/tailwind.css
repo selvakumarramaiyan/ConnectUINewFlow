@@ -67,3 +67,87 @@ button.connect-excel-button .p-button-icon {
   color: #596475 !important;
   border: 1px solid #ded5eb !important;
 }
+
+/* CONNECT | Global PrimeNG 21 single-line form controls */
+:root {
+  --connect-control-height: 36px;
+  --connect-control-font-size: 14px;
+  --connect-control-radius: 8px;
+  --connect-control-border: #d1d9e6;
+}
+
+/* InputText, InputMask, InputNumber and DatePicker text input */
+input.p-inputtext:not(.p-inputotp-input):not(.p-select-filter),
+input.p-inputmask,
+.p-inputnumber-input {
+  box-sizing: border-box;
+  height: var(--connect-control-height);
+  min-height: var(--connect-control-height);
+  border-radius: var(--connect-control-radius);
+  border-color: var(--connect-control-border);
+  font-size: var(--connect-control-font-size);
+}
+
+/* Padding for regular form inputs. Exclude embedded inputs where PrimeNG controls padding. */
+input.p-inputtext:not(.p-inputotp-input):not(.p-select-filter):not(.p-inputnumber-input) {
+  padding-inline: 12px;
+}
+
+/* Select and MultiSelect root elements */
+.p-select,
+.p-multiselect {
+  box-sizing: border-box;
+  height: var(--connect-control-height);
+  min-height: var(--connect-control-height);
+  border-radius: var(--connect-control-radius);
+  border-color: var(--connect-control-border);
+}
+
+.p-select .p-select-label,
+.p-multiselect .p-multiselect-label {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding-block: 0;
+  font-size: var(--connect-control-font-size);
+}
+
+/* Make PrimeNG InputMask fill the remaining phone-row width */
+.connect-phone-input {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+/* Match text size on DatePicker text inputs */
+.p-datepicker .p-datepicker-input {
+  height: var(--connect-control-height);
+  font-size: var(--connect-control-font-size);
+}
+
+/* Intentionally not styling: OTP boxes, multiline textarea, radio/toggle,
+   file pickers, dialog buttons and multiline/select chip layouts. */
+
+/* Full-width controls in standard form layouts */
+input.p-inputtext:not(.p-inputotp-input):not(.p-select-filter),
+.p-select,
+.p-multiselect,
+.p-datepicker,
+.p-inputnumber {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Standard field labels (not radio, upload or button labels) */
+label {
+  font-size: 14px;
+  /* font-weight: 500; */
+  color: #344054;
+}
+
+/* Country code has a compact width even with global full-width controls */
+.p-select.connect-country-code {
+  width: 123px;
+  min-width: 123px;
+}
+
+
