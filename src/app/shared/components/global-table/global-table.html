@@ -19,7 +19,7 @@
         <ng-template pTemplate="header">
             <tr class="bg-[#faf7ff]">
                 @if (actions().length) {
-                <th class="min-w-[105px] !bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
                     Actions
                 </th>
                 }
@@ -28,7 +28,7 @@
                 <th [style.width]="column.width"
                     [attr.aria-sort]="isSorted(column) ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : null"
                     (click)="onSort(column)" [class.cursor-pointer]="column.sortable"
-                    class="min-w-[110px] !bg-[#faf7ff] !text-[12px] !text-[#596475]">
+                    class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">
 
                     <div class="flex items-center gap-2">
                         <span>{{ column.header }}</span>
