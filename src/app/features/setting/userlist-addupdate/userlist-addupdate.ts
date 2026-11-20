@@ -12,6 +12,8 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { Location } from '@angular/common';
+import { InputMaskModule } from 'primeng/inputmask';
+import { removePhoneFormat } from '../../../shared/validators/phone.validator';
 
 interface DropdownOption {
   label: string;
@@ -29,7 +31,7 @@ interface ApiResponse<T> {
 @Component({
   selector: 'app-userlist-addupdate',
   standalone: true,
-  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule],
+  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule, InputMaskModule],
   providers: [MessageService],
   templateUrl: './userlist-addupdate.html',
   styleUrl: './userlist-addupdate.scss'
@@ -58,7 +60,7 @@ export class UserlistAddupdate implements OnInit {
   readonly userLoaded = signal(false);
   readonly photoFileName = signal('');
   readonly existingPhotoName = signal('');
-
+  readonly countryCodes = [{ label: 'IND (+91)', value: '+91' }];
   readonly managerOptions = signal<DropdownOption[]>([]);
   readonly practiceOptions = signal<DropdownOption[]>([]);
   readonly shiftOptions = signal<DropdownOption[]>([]);
@@ -72,7 +74,7 @@ export class UserlistAddupdate implements OnInit {
     firstName: this.fb.nonNullable.control('', Validators.required),
     lastName: this.fb.nonNullable.control('', Validators.required),
     email: this.fb.nonNullable.control('', [Validators.required, Validators.email]),
-    countryCode: this.fb.nonNullable.control(''),
+    countryCode: this.fb.nonNullable.control('+91'),
     phone: this.fb.nonNullable.control(''),
     designation: this.fb.nonNullable.control('', Validators.required),
     location: this.fb.nonNullable.control(''),
@@ -81,12 +83,11 @@ export class UserlistAddupdate implements OnInit {
     practiceArea: this.fb.control<string | number | null>(null),
     dateOfJoining: this.fb.control<Date | null>(null),
     shiftType: this.fb.control<string | number | null>(null),
-    isManager: this.fb.nonNullable.control(false),
     mis: this.fb.nonNullable.control(false),
     spli: this.fb.nonNullable.control(false),
-    isMFA: this.fb.nonNullable.control(false),
+    isMFA: this.fb.nonNullable.control(false, Validators.requiredTrue),
     emailNotify: this.fb.nonNullable.control(false),
-    entity: this.fb.nonNullable.control('CogNet', Validators.required),
+    entity: this.fb.nonNullable.control('CogNet'),
     role: this.fb.control<string | number | null>(null, Validators.required),
     active: this.fb.nonNullable.control(true)
   });
@@ -97,11 +98,15 @@ export class UserlistAddupdate implements OnInit {
         this.userForm.disable({ emitEvent: false });
       } else if (!this.isLoading() && (!this.isEditMode() || this.userLoaded())) {
         this.userForm.enable({ emitEvent: false });
+        this.syncEmailNotify();
       }
     });
   }
 
   ngOnInit(): void {
+    this.userForm.controls.isMFA.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.syncEmailNotify());
     const idParam = this.route.snapshot.paramMap.get('id');
 
     // Add User
@@ -162,6 +167,7 @@ export class UserlistAddupdate implements OnInit {
 
           if (!this.isViewMode()) {
             this.userForm.enable({ emitEvent: false });
+            this.syncEmailNotify();
           }
         },
         error: (error: HttpErrorResponse) => {
@@ -267,7 +273,7 @@ export class UserlistAddupdate implements OnInit {
       firstName: String(this.pick(user, 'first_Name', 'firstName') ?? ''),
       lastName: String(this.pick(user, 'last_Name', 'lastName') ?? ''),
       email: String(this.pick(user, 'email') ?? ''),
-      countryCode: String(this.pick(user, 'countryCode') ?? ''),
+      countryCode: String(this.pick(user, 'countryCode') ?? '+91'),
       phone: String(this.pick(user, 'phone') ?? ''),
       designation: String(this.pick(user, 'title', 'designation') ?? ''),
       location: String(this.pick(user, 'location') ?? ''),
@@ -288,7 +294,7 @@ export class UserlistAddupdate implements OnInit {
         this.pick(user, 'shiftType'),
         this.shiftOptions()
       ),
-      isManager: this.bool(this.pick(user, 'is_Manager', 'isManager')),
+
       mis: this.bool(this.pick(user, 'isMIS', 'mis')),
       spli: this.bool(this.pick(user, 'isSPLI', 'spli')),
       isMFA: this.bool(this.pick(user, 'isMFA')),
@@ -297,9 +303,22 @@ export class UserlistAddupdate implements OnInit {
       role: this.selectValue(roleId ?? roleName, this.roleOptions()),
       active: this.bool(this.pick(user, 'active'))
     }, { emitEvent: false });
-
+    this.syncEmailNotify();
     this.existingPhotoName.set(String(this.pick(user, 'photo', 'photoName') ?? ''));
     this.userForm.markAsPristine();
+  }
+
+  private isManagerRole(role: string | number | null): boolean {
+    // API role IDs: Manager = 505, Practice Lead = 511.
+    return role !== null && ['505', '511'].includes(String(role));
+  }
+
+  private syncEmailNotify(): void {
+    // MFA requires Email Notify to be selected, but keep the control enabled.
+    // The ToggleSwitch readonly input prevents user changes while MFA is ON.
+    if (this.userForm.controls.isMFA.value) {
+      this.userForm.controls.emailNotify.setValue(true, { emitEvent: false });
+    }
   }
 
   getFieldError(field: string): boolean {
@@ -339,7 +358,7 @@ export class UserlistAddupdate implements OnInit {
     append('LastName', values.lastName.trim());
     append('Email', values.email.trim());
     append('CountryCode', values.countryCode);
-    append('Phone', values.phone);
+    append('Phone', removePhoneFormat(values.phone));
     append('Designation', values.designation);
     append('Location', values.location);
     append('ReportingManagerId', values.reportingManager);
@@ -350,11 +369,11 @@ export class UserlistAddupdate implements OnInit {
       append('DateOfJoining', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
     }
     append('ShiftType', values.shiftType);
-    append('IsManager', values.isManager);
+    append('IsManager', this.isManagerRole(values.role));
     append('IsMis', values.mis);
     append('IsSpli', values.spli);
     append('IsMFA', values.isMFA);
-    append('EmailNotify', values.emailNotify);
+    append('EmailNotify', values.isMFA ? true : values.emailNotify);
     append('Entity', values.entity);
     append('RoleId', values.role);
     const selectedRole = this.roleOptions().find(r => String(r.value) === String(values.role));
