@@ -150,4 +150,9 @@ label {
   min-width: 123px;
 }
 
+.p-select-option,
+.p-multiselect-option {
+  font-size: var(--connect-control-font-size);
+  padding: 8px 12px;
+}
 
