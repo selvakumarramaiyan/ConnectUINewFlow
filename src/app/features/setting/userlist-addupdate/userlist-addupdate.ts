@@ -1,35 +1,35 @@
-
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, forkJoin, map, of, finalize } from 'rxjs';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import { UserDataStore, UserRecord } from '../user-data.store';
+import { environment } from '../../../../environments/environment';
+import { Location } from '@angular/common';
 
 interface DropdownOption {
   label: string;
-  value: string;
+  value: string | number;
+}
+
+type ApiItem = Record<string, unknown>;
+interface ApiResponse<T> {
+  data?: T;
+  success?: boolean;
+  message?: string;
+  errors?: string[];
 }
 
 @Component({
   selector: 'app-userlist-addupdate',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    InputTextModule,
-    SelectModule,
-    DatePickerModule,
-    ToggleSwitchModule,
-    ToastModule
-  ],
+  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule],
   providers: [MessageService],
   templateUrl: './userlist-addupdate.html',
   styleUrl: './userlist-addupdate.scss'
@@ -37,217 +37,362 @@ interface DropdownOption {
 
 export class UserlistAddupdate implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly messageService = inject(MessageService);
-  private readonly store = inject(UserDataStore);
+  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly usersUrl = `${this.baseUrl}/api/users`;
+  private readonly location = inject(Location);
 
+  private readonly viewMode = toSignal(
+    this.route.queryParamMap.pipe(map(params => params.get('mode') === 'view')),
+    { initialValue: this.route.snapshot.queryParamMap.get('mode') === 'view' }
+  );
+
+  readonly isViewMode = computed(() => this.viewMode());
   readonly isEditMode = signal(false);
   readonly isSubmitting = signal(false);
+  readonly isLoading = signal(false);
+  readonly userLoaded = signal(false);
   readonly photoFileName = signal('');
   readonly existingPhotoName = signal('');
+  readonly managerOptions = signal<DropdownOption[]>([]);
+  readonly practiceOptions = signal<DropdownOption[]>([]);
+  readonly shiftOptions = signal<DropdownOption[]>([]);
+  readonly roleOptions = signal<DropdownOption[]>([]);
 
   private editingId = 0;
+  private photoFile: File | null = null;
 
-  readonly managerOptions: DropdownOption[] = [
-    { label: 'Demo Manager', value: 'Demo Manager' },
-    { label: 'Operations Manager', value: 'Operations Manager' },
-    { label: 'Team Lead', value: 'Team Lead' }
-  ];
-
-  readonly practiceOptions: DropdownOption[] = [
-    { label: 'Operations', value: 'Operations' },
-    { label: 'Production', value: 'Production' },
-    { label: 'Finance', value: 'Finance' },
-    { label: 'Benefits', value: 'Benefits' },
-    { label: 'Technology', value: 'Technology' },
-    { label: 'Human Resources', value: 'Human Resources' }
-  ];
-
-  readonly shiftOptions: DropdownOption[] = [
-    { label: 'General', value: 'General' },
-    { label: 'Morning', value: 'Morning' },
-    { label: 'Evening', value: 'Evening' },
-    { label: 'Night', value: 'Night' }
-  ];
-
-  readonly roleOptions: DropdownOption[] = [
-    { label: 'Super Admin', value: 'Super Admin' },
-    { label: 'Admin', value: 'Admin' },
-    { label: 'Manager', value: 'Manager' },
-    { label: 'Client', value: 'Client' },
-    { label: 'User', value: 'User' }
-  ];
-
-  readonly userForm = this.fb.nonNullable.group({
-    userId: ['', Validators.required],
-    firstName: ['', Validators.required],
-    lastName: ['', Validators.required],
-    phone: [''],
-    location: [''],
-    designation: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
-    reportingManager: [''],
-    superManager: [''],
-    practiceArea: [''],
+  readonly userForm = this.fb.group({
+    userId: this.fb.nonNullable.control('', Validators.required),
+    firstName: this.fb.nonNullable.control('', Validators.required),
+    lastName: this.fb.nonNullable.control('', Validators.required),
+    email: this.fb.nonNullable.control('', [Validators.required, Validators.email]),
+    countryCode: this.fb.nonNullable.control(''),
+    phone: this.fb.nonNullable.control(''),
+    designation: this.fb.nonNullable.control('', Validators.required),
+    location: this.fb.nonNullable.control(''),
+    reportingManager: this.fb.control<string | number | null>(null),
+    superManager: this.fb.control<string | number | null>(null),
+    practiceArea: this.fb.control<string | number | null>(null),
     dateOfJoining: this.fb.control<Date | null>(null),
-    shiftType: [''],
-    isManager: [false],
-    mis: [false],
-    entity: ['CogNet', Validators.required],
-    spli: [false],
-    role: ['', Validators.required],
-    active: [true]
+    shiftType: this.fb.control<string | number | null>(null),
+    isManager: this.fb.nonNullable.control(false),
+    mis: this.fb.nonNullable.control(false),
+    spli: this.fb.nonNullable.control(false),
+    isMFA: this.fb.nonNullable.control(false),
+    emailNotify: this.fb.nonNullable.control(false),
+    entity: this.fb.nonNullable.control('CogNet', Validators.required),
+    role: this.fb.control<string | number | null>(null, Validators.required),
+    active: this.fb.nonNullable.control(true)
   });
+
+  constructor() {
+    effect(() => {
+      if (this.isViewMode()) {
+        this.userForm.disable({ emitEvent: false });
+      } else if (!this.isLoading() && (!this.isEditMode() || this.userLoaded())) {
+        this.userForm.enable({ emitEvent: false });
+      }
+    });
+  }
 
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
 
-    if (!idParam) return;
+    // Add User
+    if (!idParam) {
+      this.loadOptions();
+      return;
+    }
 
     const id = Number(idParam);
 
-    if (!Number.isInteger(id) || id <= 0) {
-      this.showUserNotFound();
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      this.showError('Invalid user ID.');
+      this.userForm.disable({ emitEvent: false });
       return;
     }
 
-    const user = this.store.getById(id);
-
-    if (!user) {
-      this.showUserNotFound();
-      return;
-    }
-
-    this.isEditMode.set(true);
     this.editingId = id;
-    this.existingPhotoName.set(user.photoName);
+    this.isEditMode.set(true);
+
+    // Get selected row passed from UserList
+    const navigationState = this.location.getState() as {
+      user?: ApiItem;
+    };
+
+    const user = navigationState.user;
+
+    if (!user || Number(this.pick(user, 'user_ID', 'userId', 'id')) !== id) {
+      this.showError('User details are unavailable. Please return to the Users List.');
+      this.userForm.disable({ emitEvent: false });
+      return;
+    }
+
+    this.loadOptionsAndUser(user);
+  }
+
+  private loadOptions(): void {
+    this.loadLookups().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(options => this.setOptions(options));
+  }
+
+  private loadOptionsAndUser(user: ApiItem): void {
+  this.isLoading.set(true);
+  this.userForm.disable({ emitEvent: false });
+
+  this.loadLookups()
+    .pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isLoading.set(false))
+    )
+    .subscribe({
+      next: options => {
+        // Load all dropdown values
+        this.setOptions(options);
+
+        // Bind selected row to the form
+        this.patchUser(user);
+
+        this.userLoaded.set(true);
+
+        if (!this.isViewMode()) {
+          this.userForm.enable({ emitEvent: false });
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        this.showError(
+          this.apiErrorMessage(error, 'Unable to load dropdown data.')
+        );
+      }
+    });
+}
+
+  private loadLookups() {
+    return forkJoin({
+      managers: this.fetchOptions(`${this.baseUrl}/api/users/managers`, ['userId'], ['fullName']),
+      practices: this.fetchOptions(`${this.baseUrl}/api/process?includeInactive=false`, ['id'], ['processName']),
+      shifts: this.fetchOptions(`${this.baseUrl}/api/miscellaneous?masterType=User_Shift_Type&includeInactive=false`, ['masterCode'], ['masterName']),
+      roles: this.fetchOptions(`${this.baseUrl}/api/roles`, ['roleId'], ['roleName'])
+    });
+  }
+
+  private fetchOptions(url: string, idKeys: string[], labelKeys: string[]) {
+    return this.http.get<unknown>(url).pipe(
+      map(result => this.toOptions(result, idKeys, labelKeys)),
+      catchError(error => {
+        console.warn('Lookup API failed:', url, error);
+        return of([] as DropdownOption[]);
+      })
+    );
+  }
+
+  private toOptions(response: unknown, idKeys: string[], labelKeys: string[]): DropdownOption[] {
+    const root = response as any;
+    const data = root?.data ?? root;
+    const list: unknown = Array.isArray(data) ? data : (data?.items ?? data?.records ?? data?.results ?? data?.data ?? []);
+    if (!Array.isArray(list)) return [];
+
+    return list.flatMap((item: unknown) => {
+      if (typeof item === 'string' || typeof item === 'number') {
+        return [{ label: String(item), value: item }];
+      }
+      if (!item || typeof item !== 'object') return [];
+      const record = item as ApiItem;
+      const id = this.pick(record, ...idKeys);
+      let label = this.pick(record, ...labelKeys);
+      if (label == null && this.pick(record, 'first_Name', 'firstName')) {
+        label = [this.pick(record, 'first_Name', 'firstName'), this.pick(record, 'last_Name', 'lastName')]
+          .filter(Boolean).join(' ');
+      }
+      const value = id ?? label;
+      if (value === null || value === undefined || value === '') return [];
+      return [{ label: String(label ?? value), value: value as string | number }];
+    });
+  }
+
+  private setOptions(options: {
+    managers: DropdownOption[];
+    practices: DropdownOption[];
+    shifts: DropdownOption[];
+    roles: DropdownOption[];
+  }): void {
+    this.managerOptions.set(options.managers);
+    this.practiceOptions.set(options.practices);
+    this.shiftOptions.set(options.shifts);
+    this.roleOptions.set(options.roles);
+  }
+
+  private pick(data: ApiItem, ...keys: string[]): unknown {
+    for (const key of keys) {
+      if (data[key] !== null && data[key] !== undefined) return data[key];
+      const actual = Object.keys(data).find(k => k.replace(/_/g, '').toLowerCase() === key.replace(/_/g, '').toLowerCase());
+      if (actual && data[actual] != null) return data[actual];
+    }
+    return null;
+  }
+
+  private selectValue(value: unknown, options: DropdownOption[]): string | number | null {
+    if (value === null || value === undefined || value === '' || value === '0') return null;
+    const option = options.find(o => String(o.value).toLowerCase() === String(value).toLowerCase() || o.label.toLowerCase() === String(value).toLowerCase());
+    return option?.value ?? (typeof value === 'string' || typeof value === 'number' ? value : null);
+  }
+
+  private bool(value: unknown): boolean {
+    return value === true || value === 1 || String(value).toLowerCase() === 'true' || String(value).toLowerCase() === 'yes';
+  }
+
+  private patchUser(user: ApiItem): void {
+    const joining = this.pick(user, 'dateOfJoining', 'doj');
+    const parsedDate = joining ? new Date(String(joining)) : null;
+    const roleId = this.pick(user, 'roleId', 'role_Id', 'role');
+    const roleName = this.pick(user, 'roleName');
 
     this.userForm.patchValue({
-      userId: user.userId,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      phone: user.phone,
-      location: user.location,
-      designation: user.designation,
-      email: user.email,
-      reportingManager: user.reportingManager,
-      superManager: user.superManager,
-      practiceArea: user.practiceArea,
-      dateOfJoining: user.dateOfJoining,
-      shiftType: user.shiftType,
-      isManager: user.isManager,
-      mis: user.mis,
-      entity: user.entity,
-      spli: user.spli,
-      role: user.role,
-      active: user.active
-    });
-  }
+      userId: String(this.pick(user, 'username', 'userId') ?? ''),
+      firstName: String(this.pick(user, 'first_Name', 'firstName') ?? ''),
+      lastName: String(this.pick(user, 'last_Name', 'lastName') ?? ''),
+      email: String(this.pick(user, 'email') ?? ''),
+      countryCode: String(this.pick(user, 'countryCode') ?? ''),
+      phone: String(this.pick(user, 'phone') ?? ''),
+      designation: String(this.pick(user, 'title', 'designation') ?? ''),
+      location: String(this.pick(user, 'location') ?? ''),
+      reportingManager: this.selectValue(
+        this.pick(user, 'reporting_manager', 'reportingManager', 'reportingManagerId'),
+        this.managerOptions()
+      ),
+      superManager: this.selectValue(
+        this.pick(user, 'superManager', 'superManagerId'),
+        this.managerOptions()
+      ),
+      practiceArea: this.selectValue(
+        this.pick(user, 'pa', 'practiceAreaId', 'practiceArea'),
+        this.practiceOptions()
+      ),
+      dateOfJoining: parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null,
+      shiftType: this.selectValue(
+        this.pick(user, 'shiftType'),
+        this.shiftOptions()
+      ),
+      isManager: this.bool(this.pick(user, 'is_Manager', 'isManager')),
+      mis: this.bool(this.pick(user, 'isMIS', 'mis')),
+      spli: this.bool(this.pick(user, 'isSPLI', 'spli')),
+      isMFA: this.bool(this.pick(user, 'isMFA')),
+      emailNotify: this.bool(this.pick(user, 'emailNotify', 'notification_Email')),
+      entity: String(this.pick(user, 'entity') ?? ''),
+      role: this.selectValue(roleId ?? roleName, this.roleOptions()),
+      active: this.bool(this.pick(user, 'active'))
+    }, { emitEvent: false });
 
-  private showUserNotFound(): void {
-    this.messageService.add({
-      severity: 'error',
-      summary: 'User Not Found',
-      detail: 'The selected user could not be found.',
-      life: 3000
-    });
-
-    this.userForm.disable();
-  }
-
-  onPhotoSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-
-    if (!file) return;
-
-    const allowedTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ];
-
-    if (
-      !allowedTypes.includes(file.type) ||
-      file.size > 2 * 1024 * 1024
-    ) {
-      input.value = '';
-
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Invalid Photo',
-        detail: 'Choose a JPG, PNG or WebP image up to 2 MB.',
-        life: 3000
-      });
-
-      return;
-    }
-
-    // Demo storage keeps the filename only.
-    this.photoFileName.set(file.name);
+    this.existingPhotoName.set(String(this.pick(user, 'photo', 'photoName') ?? ''));
+    this.userForm.markAsPristine();
   }
 
   getFieldError(field: string): boolean {
     const control = this.userForm.get(field);
-
-    return !!control &&
-      control.invalid &&
-      (control.touched || control.dirty);
+    return !!control && control.invalid && (control.touched || control.dirty) && !this.isViewMode();
   }
 
-  async saveUser(): Promise<void> {
-    if (this.isSubmitting() || this.userForm.disabled) return;
+  onPhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (this.isViewMode() || this.isSubmitting()) { input.value = ''; return; }
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      input.value = '';
+      this.showMessage('warn', 'Invalid Photo', 'Choose a JPG, PNG or WebP image up to 2 MB.');
+      return;
+    }
+    this.photoFile = file;
+    this.photoFileName.set(file.name);
+  }
 
+  saveUser(): void {
+    if (this.isViewMode() || this.isSubmitting() || this.isLoading() || this.userForm.disabled) return;
     this.userForm.markAllAsTouched();
-
     if (this.userForm.invalid) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Validation Required',
-        detail: 'Please complete the required fields.',
-        life: 3000
-      });
-
+      this.showMessage('warn', 'Validation Required', 'Please complete the required fields.');
       return;
     }
 
-    this.isSubmitting.set(true);
-
-    try {
-      const value = this.userForm.getRawValue();
-
-      const user: UserRecord = {
-        id: this.editingId,
-        ...value,
-        photoName: this.photoFileName() || this.existingPhotoName()
-      };
-
-      this.store.save(user);
-
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Success',
-        detail: this.isEditMode()
-          ? 'User updated successfully in demo data.'
-          : 'User created successfully in demo data.',
-        life: 3000
-      });
-
-      await this.router.navigateByUrl('/app/connect/setting/user-management');
-    } catch (error) {
-      console.error('Save user error:', error);
-
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Error',
-        detail: 'Unable to save user.',
-        life: 3000
-      });
-
-    } finally {
-      this.isSubmitting.set(false);
+    const values = this.userForm.getRawValue();
+    const body = new FormData();
+    const append = (key: string, value: unknown): void => {
+      if (value !== null && value !== undefined && value !== '') body.append(key, String(value));
+    };
+    if (!this.isEditMode()) append('Username', values.userId.trim());
+    append('FirstName', values.firstName.trim());
+    append('LastName', values.lastName.trim());
+    append('Email', values.email.trim());
+    append('CountryCode', values.countryCode);
+    append('Phone', values.phone);
+    append('Designation', values.designation);
+    append('Location', values.location);
+    append('ReportingManagerId', values.reportingManager);
+    append('SuperManagerId', values.superManager);
+    append('PracticeAreaId', values.practiceArea);
+    if (values.dateOfJoining) {
+      const d = values.dateOfJoining;
+      append('DateOfJoining', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
     }
+    append('ShiftType', values.shiftType);
+    append('IsManager', values.isManager);
+    append('IsMis', values.mis);
+    append('IsSpli', values.spli);
+    append('IsMFA', values.isMFA);
+    append('EmailNotify', values.emailNotify);
+    append('Entity', values.entity);
+    append('RoleId', values.role);
+    const selectedRole = this.roleOptions().find(r => String(r.value) === String(values.role));
+    append('RoleName', selectedRole?.label ?? '');
+    if (this.photoFile) body.append('photo', this.photoFile, this.photoFile.name);
+
+    this.isSubmitting.set(true);
+    const request$ = this.isEditMode()
+      ? this.http.put<ApiResponse<unknown> | null>(`${this.usersUrl}/${this.editingId}`, body)
+      : this.http.post<ApiResponse<unknown> | null>(this.usersUrl, body);
+
+    request$.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isSubmitting.set(false))
+    ).subscribe({
+      next: response => {
+        if (response?.success === false || (response?.data === false)) {
+          this.showError(response.message || 'Unable to save user.');
+          return;
+        }
+        this.showMessage('success', 'Success', response?.message || (this.isEditMode() ? 'User updated successfully.' : 'User created successfully.'));
+        // Navigate after the request succeeds; the list reloads from its API.
+        void this.router.navigateByUrl('/app/connect/setting/user-management');
+      },
+      error: (error: HttpErrorResponse) => {
+        const message = this.apiErrorMessage(error, 'Unable to save user.');
+
+        if (error.status === 409) {
+          this.showMessage('warn', 'Duplicate Record', message);
+          return;
+        }
+
+        this.showError(message);
+      }
+    });
+  }
+
+  private apiErrorMessage(error: HttpErrorResponse, fallback: string): string {
+    const detail = error.error?.message ?? error.error?.title;
+    if (typeof detail === 'string' && detail.trim()) return detail;
+    return error.status === 0 ? 'Unable to connect to the API.' : fallback;
+  }
+
+  private showError(detail: string): void {
+    this.showMessage('error', 'Error', detail);
+  }
+
+  private showMessage(severity: 'success' | 'warn' | 'error', summary: string, detail: string): void {
+    this.messageService.add({ severity, summary, detail, life: 3000 });
   }
 
   cancel(): void {
