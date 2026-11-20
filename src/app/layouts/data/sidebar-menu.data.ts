@@ -1,3 +1,4 @@
+import { UserRole } from "../../core/enums/user-role.enum";
 import { SidebarMenuItem, SidebarProject } from "../models/sidebar-menu.model";
 
 interface MenuDefinition {
@@ -7,19 +8,12 @@ interface MenuDefinition {
 }
 
 // Leaf menu (navigates to a page)
-function page(
-    label: string,
-    icon = 'pi pi-circle'
-): MenuDefinition {
+function page(label: string, icon = 'pi pi-circle'): MenuDefinition {
     return { label, icon };
 }
 
 // Parent menu (expands/collapses)
-function group(
-    label: string,
-    children: MenuDefinition[],
-    icon = 'pi pi-folder'
-): MenuDefinition {
+function group(label: string, children: MenuDefinition[], icon = 'pi pi-folder'): MenuDefinition {
     return { label, icon, children };
 }
 
@@ -31,10 +25,7 @@ function slug(value: string): string {
         .replace(/^-|-$/g, '');
 }
 
-function buildItems(
-    items: MenuDefinition[],
-    path: string[]
-): SidebarMenuItem[] {
+function buildItems(items: MenuDefinition[], path: string[]): SidebarMenuItem[] {
     return items.map(item => {
         const currentPath = [...path, slug(item.label)];
         const hasChildren = !!item.children?.length;
@@ -44,25 +35,13 @@ function buildItems(
             label: item.label,
             icon: item.icon,
             ...(hasChildren
-                ? {
-                    children: buildItems(
-                        item.children!,
-                        currentPath
-                    )
-                }
-                : {
-                    route: '/app/' + currentPath.join('/')
-                })
+                ? { children: buildItems(item.children!, currentPath) }
+                : { route: '/app/' + currentPath.join('/') })
         };
     });
 }
 
-function project(
-    id: string,
-    label: string,
-    icon: string,
-    items: MenuDefinition[]
-): SidebarProject {
+function project(id: string, label: string, icon: string, items: MenuDefinition[]): SidebarProject {
     return {
         id,
         label,
@@ -71,11 +50,79 @@ function project(
     };
 }
 
-export const SIDEBAR_PROJECTS: SidebarProject[] = [
+export function getSidebarProjectsByRole(role: UserRole | null): SidebarProject[] {
 
-    // ====================================================
+    // No authenticated role
+    if (role === null) {
+        return [];
+    }
+
+    // Super Admin: All projects and menus
+    if (role === UserRole.SuperAdmin) {
+        return SIDEBAR_PROJECTS;
+    }
+
+    // Client: Connect Portal only
+    if (role === UserRole.Client) {
+        return SIDEBAR_PROJECTS.filter(
+            project => project.id === 'connect-portal'
+        );
+    }
+
+    // User: Connect excluding Setting and Analytics,
+    // plus Learn Hub
+    if (role === UserRole.User) {
+        return SIDEBAR_PROJECTS
+            .filter(project =>
+                project.id === 'connect' ||
+                project.id === 'learn-hub'
+            )
+            .map(project => {
+
+                if (project.id !== 'connect') {
+                    return project;
+                }
+
+                return {
+                    ...project,
+                    items: project.items.filter(
+                        item =>
+                            item.label !== 'Setting' &&
+                            item.label !== 'Analytics'
+                    )
+                };
+            });
+    }
+
+    // Manager: Connect excluding Setting,
+    // plus Learn Hub
+    if (role === UserRole.Manager) {
+        return SIDEBAR_PROJECTS
+            .filter(project =>
+                project.id === 'connect' ||
+                project.id === 'learn-hub'
+            )
+            .map(project => {
+
+                if (project.id !== 'connect') {
+                    return project;
+                }
+
+                return {
+                    ...project,
+                    items: project.items.filter(
+                        item => item.label !== 'Setting'
+                    )
+                };
+            });
+    }
+
+    // Auditor and Team Lead permissions not specified
+    return [];
+}
+
+export const SIDEBAR_PROJECTS: SidebarProject[] = [
     // 1. CONNECT
-    // ====================================================
     project('connect', 'Connect', 'pi pi-desktop', [
         page('Dashboard', 'pi pi-home'),
         page('Production', 'pi pi-chart-bar'),
@@ -91,8 +138,8 @@ export const SIDEBAR_PROJECTS: SidebarProject[] = [
         page('Reports', 'pi pi-file'),
 
         group('Setting', [
-            page('Users List'),
-            page('Client List'),
+            page('User Management'),
+            page('Client Management'),
             page('Add SOP'),
             group('SPLI', [
                 page('BDM'),
@@ -107,10 +154,7 @@ export const SIDEBAR_PROJECTS: SidebarProject[] = [
         ], 'pi pi-user')
     ]),
 
-
-    // ====================================================
     // 2. CONNECT PORTAL
-    // ====================================================
     project('connect-portal', 'Connect Portal', 'pi pi-sitemap', [
         page('Dashboard', 'pi pi-home'),
         page('Home', 'pi pi-home'),
@@ -128,13 +172,9 @@ export const SIDEBAR_PROJECTS: SidebarProject[] = [
         page('Performer Score By Practice', 'pi pi-chart-line')
     ]),
 
-    // ====================================================
     // 3. LEARN HUB
-    // ====================================================
     project('learn-hub', 'Learn Hub', 'pi pi-book', [
-        // -----------------------------------------------
         // SOFT SKILLS
-        // -----------------------------------------------
         group('Soft Skills', [
             group('Home', [
                 page('Dashboard'),
@@ -157,9 +197,7 @@ export const SIDEBAR_PROJECTS: SidebarProject[] = [
             ])
         ], 'pi pi-users'),
 
-        // -----------------------------------------------
         // TECHNICAL SKILLS
-        // -----------------------------------------------
         group('Technical Skills', [
             group('Home', [
                 page('Dashboard'),
@@ -201,9 +239,7 @@ export const SIDEBAR_PROJECTS: SidebarProject[] = [
             ])
         ], 'pi pi-desktop'),
 
-        // -----------------------------------------------
         // SECURITY PROTOCOLS
-        // -----------------------------------------------
         group('Security Protocols', [
             group('Home', [
                 page('Dashboard'),
@@ -234,9 +270,7 @@ export const SIDEBAR_PROJECTS: SidebarProject[] = [
             ], 'pi pi-bell')
         ], 'pi pi-shield'),
 
-        // -----------------------------------------------
         // SKILL CHECK
-        // -----------------------------------------------
         group('Skill Check', [
             group('Home', [
                 page('Dashboard')
