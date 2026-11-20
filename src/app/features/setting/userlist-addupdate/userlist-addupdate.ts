@@ -58,6 +58,7 @@ export class UserlistAddupdate implements OnInit {
   readonly userLoaded = signal(false);
   readonly photoFileName = signal('');
   readonly existingPhotoName = signal('');
+
   readonly managerOptions = signal<DropdownOption[]>([]);
   readonly practiceOptions = signal<DropdownOption[]>([]);
   readonly shiftOptions = signal<DropdownOption[]>([]);
@@ -141,35 +142,35 @@ export class UserlistAddupdate implements OnInit {
   }
 
   private loadOptionsAndUser(user: ApiItem): void {
-  this.isLoading.set(true);
-  this.userForm.disable({ emitEvent: false });
+    this.isLoading.set(true);
+    this.userForm.disable({ emitEvent: false });
 
-  this.loadLookups()
-    .pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.isLoading.set(false))
-    )
-    .subscribe({
-      next: options => {
-        // Load all dropdown values
-        this.setOptions(options);
+    this.loadLookups()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoading.set(false))
+      )
+      .subscribe({
+        next: options => {
+          // Load all dropdown values
+          this.setOptions(options);
 
-        // Bind selected row to the form
-        this.patchUser(user);
+          // Bind selected row to the form
+          this.patchUser(user);
 
-        this.userLoaded.set(true);
+          this.userLoaded.set(true);
 
-        if (!this.isViewMode()) {
-          this.userForm.enable({ emitEvent: false });
+          if (!this.isViewMode()) {
+            this.userForm.enable({ emitEvent: false });
+          }
+        },
+        error: (error: HttpErrorResponse) => {
+          this.showError(
+            this.apiErrorMessage(error, 'Unable to load dropdown data.')
+          );
         }
-      },
-      error: (error: HttpErrorResponse) => {
-        this.showError(
-          this.apiErrorMessage(error, 'Unable to load dropdown data.')
-        );
-      }
-    });
-}
+      });
+  }
 
   private loadLookups() {
     return forkJoin({
@@ -235,10 +236,20 @@ export class UserlistAddupdate implements OnInit {
     return null;
   }
 
-  private selectValue(value: unknown, options: DropdownOption[]): string | number | null {
-    if (value === null || value === undefined || value === '' || value === '0') return null;
-    const option = options.find(o => String(o.value).toLowerCase() === String(value).toLowerCase() || o.label.toLowerCase() === String(value).toLowerCase());
-    return option?.value ?? (typeof value === 'string' || typeof value === 'number' ? value : null);
+  private selectValue(
+    value: unknown,
+    options: DropdownOption[]
+  ): string | number | null {
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+
+    const option = options.find(o =>
+      String(o.value).toLowerCase() === String(value).toLowerCase() ||
+      o.label.toLowerCase() === String(value).toLowerCase()
+    );
+
+    return option?.value ?? null;
   }
 
   private bool(value: unknown): boolean {
