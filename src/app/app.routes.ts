@@ -22,7 +22,7 @@ function createMenuRoutes(items: SidebarMenuItem[]): Routes {
 
     routes.push({
       path: routePath,
-      title: 'CONNECT',
+      
       data: { pageTitle: item.label },
       loadComponent: () =>
         import('./features/placeholder/placeholder').then(m => m.Placeholder)
@@ -47,7 +47,7 @@ export const routes: Routes = [
   // Login
   {
     path: 'login',
-    title: 'CONNECT',
+    
     loadComponent: () =>
       import('./features/auth/login/login').then(m => m.Login)
   },
@@ -55,7 +55,7 @@ export const routes: Routes = [
   // Forgot Password
   {
     path: 'forgot-password',
-    title: 'CONNECT',
+    
     loadComponent: () =>
       import('./features/auth/forgotpassword/forgotpassword').then(m => m.Forgotpassword)
   },
@@ -63,7 +63,7 @@ export const routes: Routes = [
   // OTP
   {
     path: 'otp',
-    title: 'CONNECT',
+    
     loadComponent: () =>
       import('./features/auth/otp/otp').then(m => m.Otp)
   },
@@ -71,7 +71,7 @@ export const routes: Routes = [
   // set Password
   {
     path: 'set-password',
-    title: 'CONNECT',
+    
     loadComponent: () =>
       import('./features/auth/setpassword/setpassword').then(m => m.Setpassword)
   },
@@ -88,21 +88,21 @@ export const routes: Routes = [
   // Existing profile routes outside main layout
   {
     path: 'connect/my-profile',
-    title: 'CONNECT',
+    
     canActivate: [authGuard],
     loadComponent: () =>
       import('./shared/components/userprofile/my-profile/my-profile').then(m => m.MyProfile)
   },
   {
     path: 'connect/change-password',
-    title: 'CONNECT',
+    
     canActivate: [authGuard],
     loadComponent: () =>
       import('./shared/components/userprofile/change-password/change-password').then(m => m.ChangePassword)
   },
   {
     path: 'connect/login-history',
-    title: 'CONNECT',
+    
     canActivate: [authGuard],
     loadComponent: () =>
       import('./shared/components/userprofile/login-history/login-history').then(m => m.LoginHistory)
@@ -123,7 +123,6 @@ export const routes: Routes = [
       },
       {
         path: 'connect/dashboard',
-        title: 'Dashboard | CONNECT',
         loadComponent: () =>
           import('./features/dashboard/dashboard').then(m => m.Dashboard)
       },
@@ -131,7 +130,7 @@ export const routes: Routes = [
       // Production
       {
         path: 'connect/production',
-        title: 'CONNECT',
+        
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -139,7 +138,7 @@ export const routes: Routes = [
       // View SOP
       {
         path: 'connect/view-sop',
-        title: 'CONNECT',
+        
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -147,7 +146,6 @@ export const routes: Routes = [
       // CAPA Tracker
       {
         path: 'connect/capa-tracker',
-        title: 'CONNECT',
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -155,7 +153,7 @@ export const routes: Routes = [
       // Analytics - By Client
       {
         path: 'connect/analytics/by-client',
-        title: 'CONNECT',
+        
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -163,7 +161,7 @@ export const routes: Routes = [
       // Analytics - By Processor
       {
         path: 'connect/analytics/by-processor',
-        title: 'CONNECT',
+        
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -171,7 +169,7 @@ export const routes: Routes = [
       // Analytics - Employee Monitor
       {
         path: 'connect/analytics/employee-monitor',
-        title: 'CONNECT',
+        
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -179,7 +177,7 @@ export const routes: Routes = [
       // Reports
       {
         path: 'connect/reports',
-        title: 'CONNECT',
+        
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -235,7 +233,7 @@ export const routes: Routes = [
       // Add SOP
       {
         path: 'connect/setting/add-sop',
-        title: 'CONNECT',
+        
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -243,7 +241,7 @@ export const routes: Routes = [
       // SPLI - BDM
       {
         path: 'connect/setting/spli/bdm',
-        title: 'CONNECT',
+        
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -251,7 +249,7 @@ export const routes: Routes = [
       // SPLI - Agency
       {
         path: 'connect/setting/spli/agency',
-        title: 'CONNECT',
+        
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
