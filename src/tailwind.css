@@ -30,6 +30,40 @@ body {
   caret-color: #14213e;
 }
 
+/* Excel button */
 button.connect-excel-button .p-button-icon {
   font-size: 22px !important;
+}
+
+/* CONNECT Confirmation Dialog */
+.connect-confirm-dialog {
+  border-radius: 16px !important;
+  overflow: hidden;
+}
+
+.connect-confirm-dialog .p-dialog-header {
+  background: #faf7ff !important;
+  border-bottom: 1px solid #eee5fa;
+  padding: 8px 16px;
+}
+
+.connect-confirm-dialog .p-dialog-title,
+.connect-confirm-dialog .p-confirmdialog-icon {
+  color: #7c1ac5 !important;
+}
+
+.connect-confirm-dialog .p-dialog-content {
+  align-items: center !important;
+  padding-top: 20px;
+}
+
+.connect-confirm-dialog .connect-dialog-delete {
+  background: #7c1ac5 !important;
+  border-color: #7c1ac5 !important;
+}
+
+.connect-confirm-dialog .connect-dialog-cancel {
+  background: #ffffff !important;
+  color: #596475 !important;
+  border: 1px solid #ded5eb !important;
 }

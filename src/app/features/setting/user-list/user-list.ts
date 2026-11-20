@@ -36,7 +36,7 @@ export interface UserRecord {
     ButtonModule,
     ToastModule,
     ConfirmDialogModule,
-    TooltipModule 
+    TooltipModule
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './user-list.html',
@@ -122,7 +122,8 @@ export class UserList {
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Delete',
       rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-danger',
+      acceptButtonStyleClass: 'connect-dialog-delete',
+      rejectButtonStyleClass: 'connect-dialog-cancel',
       accept: () => {
         this.isDeleting.set(true);
 
