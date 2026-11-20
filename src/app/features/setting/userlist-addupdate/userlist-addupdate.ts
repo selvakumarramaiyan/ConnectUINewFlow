@@ -88,7 +88,7 @@ export class UserlistAddupdate implements OnInit {
     spli: this.fb.nonNullable.control(false),
     isMFA: this.fb.nonNullable.control(false),
     emailNotify: this.fb.nonNullable.control(false),
-    entity: this.fb.nonNullable.control('CogNet', Validators.required),
+    entity: this.fb.nonNullable.control('CogNet'),
     role: this.fb.control<string | number | null>(null, Validators.required),
     active: this.fb.nonNullable.control(true)
   });
