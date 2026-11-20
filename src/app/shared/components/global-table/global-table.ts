@@ -350,51 +350,6 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     return row['user_ID'] ?? row['id'] ?? index;
   }
 
-  // Export only the current page returned by the API
-  async exportExcel(): Promise<void> {
-    if (!this.rows().length) return;
-
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Data');
-
-    worksheet.columns = this.columns().map(column => ({
-      header: column.header,
-      key: column.field,
-      width: 22
-    }));
-
-    for (const row of this.rows()) {
-      const values: Record<string, string | number | boolean | null> = {};
-
-      for (const column of this.columns()) {
-        const value = this.getValue(row, column.field);
-        values[column.field] = value instanceof Date
-          ? value.toISOString()
-          : value == null ? null : typeof value === 'object'
-            ? JSON.stringify(value)
-            : value;
-      }
-
-      worksheet.addRow(values);
-    }
-
-    worksheet.getRow(1).font = { bold: true };
-
-    const buffer = await workbook.xlsx.writeBuffer();
-
-    const blob = new Blob(
-      [new Uint8Array(buffer)],
-      { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
-    );
-
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = this.exportFileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  }
-
   private buildParams(): HttpParams {
     let params = new HttpParams()
       .set('page', String(this.page()))
@@ -417,5 +372,176 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     }
 
     return params;
+  }
+
+  // Export only the current page returned by the API
+  async exportExcel(): Promise<void> {
+    if (!this.rows().length || !this.columns().length) return;
+
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Data');
+    const columns = this.columns();
+
+    // Excel columns
+    worksheet.columns = columns.map(column => ({
+      header: column.header,
+      key: column.field,
+      width: 22
+    }));
+
+    // CONNECT dark purple header
+    const headerRow = worksheet.getRow(1);
+    headerRow.height = 20;
+
+    headerRow.eachCell(cell => {
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF54258B' }
+      };
+
+      cell.font = {
+        name: 'Calibri',
+        size: 10,
+        bold: true,
+        color: { argb: 'FFFFFFFF' }
+      };
+
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: 'center'
+      };
+    });
+
+    // Export rows with correct Excel data types
+    for (const row of this.rows()) {
+      const excelRow = worksheet.addRow([]);
+
+      columns.forEach((column, index) => {
+        const cell = excelRow.getCell(index + 1);
+        const value = this.getValue(row, column.field);
+        const fieldName = column.field.toLowerCase();
+
+        // Phone - remove formatting and preserve leading zeros
+        if (fieldName === 'phone' || fieldName === 'phonenumber') {
+          cell.value = value == null || value === ''
+            ? null
+            : String(value).replace(/\D/g, '');
+
+          cell.numFmt = '@';
+        }
+
+        // Empty values
+        else if (value === null || value === undefined || value === '') {
+          cell.value = null;
+        }
+
+        // Number columns
+        else if (column.type === 'number') {
+          const numberValue = typeof value === 'number'
+            ? value
+            : Number(String(value).replace(/,/g, '').trim());
+
+          if (Number.isFinite(numberValue)) {
+            cell.value = numberValue;
+
+            // Integer: 201, Decimal: 1250.50
+            cell.numFmt = Number.isInteger(numberValue)
+              ? '0'
+              : '#,##0.00';
+          } else {
+            cell.value = String(value);
+          }
+        }
+
+        // Date columns
+        else if (column.type === 'date') {
+          const dateValue = this.toExcelDate(value);
+
+          if (dateValue) {
+            cell.value = dateValue;
+            cell.numFmt = 'dd/mm/yyyy';
+          } else {
+            cell.value = String(value);
+          }
+        }
+
+        // Other columns
+        else {
+          cell.value = value instanceof Date
+            ? value.toISOString()
+            : typeof value === 'object'
+              ? JSON.stringify(value)
+              : value as string | number | boolean;
+        }
+
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: column.type === 'number' ? 'right' : 'left'
+        };
+      });
+    }
+
+    // Freeze the header row (no filters)
+    worksheet.views = [
+      { state: 'frozen', ySplit: 1 }
+    ];
+
+    // Generate Excel file
+    const buffer = await workbook.xlsx.writeBuffer();
+
+    const blob = new Blob(
+      [new Uint8Array(buffer)],
+      {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+
+    anchor.href = url;
+    anchor.download = this.exportFileName;
+    anchor.click();
+
+    URL.revokeObjectURL(url);
+  }
+
+  // Convert API dates into Excel date values
+  private toExcelDate(value: unknown): Date | null {
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? null : value;
+    }
+
+    if (typeof value !== 'string') return null;
+
+    const text = value.trim();
+
+    // ISO date: yyyy-MM-dd or yyyy-MM-ddTHH:mm:ss
+    const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/.exec(text);
+
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+
+      const date = new Date(year, month - 1, day);
+
+      if (
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+      ) {
+        return date;
+      }
+
+      return null;
+    }
+
+    const timestamp = Date.parse(text);
+
+    return Number.isNaN(timestamp)
+      ? null
+      : new Date(timestamp);
   }
 }
