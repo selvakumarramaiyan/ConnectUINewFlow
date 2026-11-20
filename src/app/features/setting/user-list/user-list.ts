@@ -9,6 +9,7 @@ import { GlobalTable, GridActionEvent } from '../../../shared/components/global-
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
+import { TooltipModule } from 'primeng/tooltip';
 
 export interface UserRecord {
   user_ID: number;
@@ -34,7 +35,8 @@ export interface UserRecord {
     GlobalTable,
     ButtonModule,
     ToastModule,
-    ConfirmDialogModule
+    ConfirmDialogModule,
+    TooltipModule
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './user-list.html',
@@ -120,7 +122,8 @@ export class UserList {
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Delete',
       rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-danger',
+      acceptButtonStyleClass: 'connect-dialog-delete',
+      rejectButtonStyleClass: 'connect-dialog-cancel',
       accept: () => {
         this.isDeleting.set(true);
 
