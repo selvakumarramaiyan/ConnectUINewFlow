@@ -208,23 +208,6 @@
                     </div>
                 </div>
 
-                <!-- Manager -->
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label class="sm:col-span-4">
-                        Manager
-                    </label>
-                    <div class="flex min-h-9 items-center gap-6 sm:col-span-8">
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="isManager" [value]="true" class="accent-[#7c1ac5]" />
-                            Yes
-                        </label>
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="isManager" [value]="false" class="accent-[#7c1ac5]" />
-                            No
-                        </label>
-                    </div>
-                </div>
-
                 <!-- MIS -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label class="sm:col-span-4">
@@ -244,18 +227,24 @@
 
                 <!-- MFA -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="isMFA" class="sm:col-span-4">MFA</label>
+                    <label for="isMFA" class="sm:col-span-4">MFA <span class="text-red-500">*</span></label>
                     <div class="flex min-h-9 items-center sm:col-span-8">
                         <p-toggleswitch inputId="isMFA" formControlName="isMFA" />
+                        @if (getFieldError('isMFA')) {
+                        <small class="ml-3 text-[11px] text-red-500">MFA is required.</small>
+                        }
                     </div>
                 </div>
 
                 <!-- Email Notify -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="emailNotify" class="sm:col-span-4">Email
-                        Notify</label>
+                    <label for="emailNotify" class="sm:col-span-4">
+                        Email Notify
+                    </label>
+
                     <div class="flex min-h-9 items-center sm:col-span-8">
-                        <p-toggleswitch inputId="emailNotify" formControlName="emailNotify" />
+                        <p-toggleswitch inputId="emailNotify" formControlName="emailNotify"
+                            [readonly]="userForm.controls.isMFA.value" />
                     </div>
                 </div>
 

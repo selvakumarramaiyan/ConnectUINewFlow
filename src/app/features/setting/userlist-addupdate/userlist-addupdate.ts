@@ -83,10 +83,9 @@ export class UserlistAddupdate implements OnInit {
     practiceArea: this.fb.control<string | number | null>(null),
     dateOfJoining: this.fb.control<Date | null>(null),
     shiftType: this.fb.control<string | number | null>(null),
-    isManager: this.fb.nonNullable.control(false),
     mis: this.fb.nonNullable.control(false),
     spli: this.fb.nonNullable.control(false),
-    isMFA: this.fb.nonNullable.control(false),
+    isMFA: this.fb.nonNullable.control(false, Validators.requiredTrue),
     emailNotify: this.fb.nonNullable.control(false),
     entity: this.fb.nonNullable.control('CogNet'),
     role: this.fb.control<string | number | null>(null, Validators.required),
@@ -99,11 +98,15 @@ export class UserlistAddupdate implements OnInit {
         this.userForm.disable({ emitEvent: false });
       } else if (!this.isLoading() && (!this.isEditMode() || this.userLoaded())) {
         this.userForm.enable({ emitEvent: false });
+        this.syncEmailNotify();
       }
     });
   }
 
   ngOnInit(): void {
+    this.userForm.controls.isMFA.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.syncEmailNotify());
     const idParam = this.route.snapshot.paramMap.get('id');
 
     // Add User
@@ -164,6 +167,7 @@ export class UserlistAddupdate implements OnInit {
 
           if (!this.isViewMode()) {
             this.userForm.enable({ emitEvent: false });
+            this.syncEmailNotify();
           }
         },
         error: (error: HttpErrorResponse) => {
@@ -290,7 +294,7 @@ export class UserlistAddupdate implements OnInit {
         this.pick(user, 'shiftType'),
         this.shiftOptions()
       ),
-      isManager: this.bool(this.pick(user, 'is_Manager', 'isManager')),
+
       mis: this.bool(this.pick(user, 'isMIS', 'mis')),
       spli: this.bool(this.pick(user, 'isSPLI', 'spli')),
       isMFA: this.bool(this.pick(user, 'isMFA')),
@@ -299,9 +303,22 @@ export class UserlistAddupdate implements OnInit {
       role: this.selectValue(roleId ?? roleName, this.roleOptions()),
       active: this.bool(this.pick(user, 'active'))
     }, { emitEvent: false });
-
+    this.syncEmailNotify();
     this.existingPhotoName.set(String(this.pick(user, 'photo', 'photoName') ?? ''));
     this.userForm.markAsPristine();
+  }
+
+  private isManagerRole(role: string | number | null): boolean {
+    // API role IDs: Manager = 505, Practice Lead = 511.
+    return role !== null && ['505', '511'].includes(String(role));
+  }
+
+  private syncEmailNotify(): void {
+    // MFA requires Email Notify to be selected, but keep the control enabled.
+    // The ToggleSwitch readonly input prevents user changes while MFA is ON.
+    if (this.userForm.controls.isMFA.value) {
+      this.userForm.controls.emailNotify.setValue(true, { emitEvent: false });
+    }
   }
 
   getFieldError(field: string): boolean {
@@ -352,11 +369,11 @@ export class UserlistAddupdate implements OnInit {
       append('DateOfJoining', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
     }
     append('ShiftType', values.shiftType);
-    append('IsManager', values.isManager);
+    append('IsManager', this.isManagerRole(values.role));
     append('IsMis', values.mis);
     append('IsSpli', values.spli);
     append('IsMFA', values.isMFA);
-    append('EmailNotify', values.emailNotify);
+    append('EmailNotify', values.isMFA ? true : values.emailNotify);
     append('Entity', values.entity);
     append('RoleId', values.role);
     const selectedRole = this.roleOptions().find(r => String(r.value) === String(values.role));
