@@ -8,6 +8,56 @@
                 [placeholder]="searchPlaceholder"
                 class="w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] py-2.5 pr-4 pl-11 text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
         </div>
+        <!-- Grid filters from API -->
+            @for (filter of visibleFilters(); track filter.field) {
+            <div class="flex flex-col gap-1">
+
+                @if (filter.inputType.toLowerCase() !== 'checkbox') {
+                <label class="text-[11px] font-semibold text-[#596475]">
+                    {{ filter.label }}
+                    @if (filter.isRequired) { <span class="text-red-500">*</span> }
+                </label>
+                }
+
+                @switch (filter.inputType.toLowerCase()) {
+
+                @case ('dropdown') {
+                <p-select [options]="dropdownOptions()[filter.dropdownFunction ?? ''] ?? []" optionLabel="label"
+                    optionValue="value" [ngModel]="filterValues()[filter.field]"
+                    (ngModelChange)="onFilterChange(filter, $event)" [showClear]="!filter.isRequired"
+                    [placeholder]="filter.isRequired ? 'Select' : 'All'" appendTo="body" size="small"
+                    class="w-[150px] !text-[12px]" />
+                }
+
+                @case ('date') {
+                <p-datepicker [ngModel]="filterValues()[filter.field]"
+                    (ngModelChange)="onFilterChange(filter, $event)" [view]="datePickerView(filter)"
+                    [dateFormat]="datePickerFormat(filter)" [showClear]="!filter.isRequired" appendTo="body"
+                    size="small" class="w-[100px] !text-[12px]" />
+                }
+
+                @case ('number') {
+                <input type="number" [ngModel]="filterValues()[filter.field]"
+                    (ngModelChange)="onFilterChange(filter, $event)" [placeholder]="filter.label"
+                    class="w-[130px] rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 py-2 text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
+                }
+
+                @case ('checkbox') {
+                <label class="flex h-[38px] cursor-pointer items-center gap-2 text-[13px] text-[#334155]">
+                    <input type="checkbox" [ngModel]="filterValues()[filter.field]"
+                        (ngModelChange)="onFilterChange(filter, $event)" class="h-4 w-4 accent-[#7c1ac5]" />
+                    {{ filter.label }}
+                </label>
+                }
+
+                @default {
+                <input type="text" [ngModel]="filterValues()[filter.field]"
+                    (ngModelChange)="onFilterChange(filter, $event)" [placeholder]="filter.label"
+                    class="w-[150px] rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 py-2 text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
+                }
+                }
+            </div>
+            }
         <div class="flex items-center gap-2">
             <ng-content select="[gridToolbar]" />
         </div>
