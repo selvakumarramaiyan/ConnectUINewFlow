@@ -52,6 +52,11 @@ interface ProcessOption {
   value: number;
 }
 
+interface ProcessMaster {
+  id: number;
+  processName: string;
+}
+
 @Component({
   selector: 'app-client-processes',
   standalone: true,
@@ -97,13 +102,17 @@ export class ClientProcesses implements OnInit, OnChanges {
   readonly processSearch = signal('');
   readonly subprocessSearch = signal('');
 
+  readonly processOptions = signal<ProcessOption[]>([]);
+  readonly loadingProcessOptions = signal(false);
+
   private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
   private readonly processEndpoint = `${this.baseUrl}/api/Clients/processes`;
   private readonly subprocessEndpoint = `${this.baseUrl}/api/Clients/subprocesses`;
+  private readonly processMasterEndpoint = `${this.baseUrl}/api/process?includeInactive=false`;
   private requestVersion = 0;
 
   readonly processForm = this.fb.nonNullable.group({
-    process: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]],
+    processId: [0, [Validators.required, Validators.min(1)]],
     fte: this.fb.control<number | null>(null, Validators.min(0)),
     effDate: this.fb.control<Date | null>(null, Validators.required),
     active: [true],
@@ -112,20 +121,15 @@ export class ClientProcesses implements OnInit, OnChanges {
 
   readonly subprocessForm = this.fb.nonNullable.group({
     parentId: [0, [Validators.required, Validators.min(1)]],
-    subProcess: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]],
+    subProcess: ['', [
+      Validators.required,
+      Validators.pattern(/\S/),
+      Validators.maxLength(500)
+    ]],
     effDate: this.fb.control<Date | null>(null, Validators.required),
     active: [true],
     terminationDate: this.fb.control<Date | null>(null)
   });
-
-  readonly processOptions = computed<ProcessOption[]>(() =>
-    this.processes()
-      .filter(item => item.psid > 0)
-      .map(item => ({
-        label: item.process,
-        value: item.psid
-      }))
-  );
 
   readonly processNames = computed(() =>
     new Map(this.processes().map(item => [item.psid, item.process]))
@@ -161,6 +165,7 @@ export class ClientProcesses implements OnInit, OnChanges {
 
   ngOnInit(): void {
     // Process: Require Termination Date when Status is Inactive.
+    this.loadProcessOptions();
     this.processForm.controls.active.valueChanges
       .pipe(
         startWith(this.processForm.controls.active.value),
@@ -403,9 +408,13 @@ export class ClientProcesses implements OnInit, OnChanges {
             return;
           }
 
-          this.editingProcessId.set(data.compiledId);
+          const selectedProcess = this.processOptions().find(
+            item => item.label.trim().toLowerCase() ===
+              (data.process ?? '').trim().toLowerCase()
+          );
+
           this.processForm.patchValue({
-            process: data.process ?? '',
+            processId: selectedProcess?.value ?? 0,
             fte: data.fte ?? null,
             effDate: parseDate(data.effDate),
             active: data.active === 1,
@@ -438,10 +447,19 @@ export class ClientProcesses implements OnInit, OnChanges {
     const clientId = this.clientId;
     const version = this.requestVersion;
 
+    const selectedProcess = this.processOptions().find(
+      item => item.value === values.processId
+    );
+
+    if (!selectedProcess) {
+      showMessage(this.messages, 'warn', 'Invalid Process', 'Please select a valid process.');
+      return;
+    }
+
     const payload = {
       compiledId: this.editingProcessId() ?? 0,
-      clientId,
-      process: values.process.trim(),
+      clientId: this.clientId,
+      process: selectedProcess.label,
       effDate: formatDate(values.effDate),
       fte: values.fte
     };
@@ -609,7 +627,7 @@ export class ClientProcesses implements OnInit, OnChanges {
 
     const payload = {
       compiledId: this.editingSubprocessId() ?? 0,
-      clientId,
+      clientId: this.clientId,
       parentId: values.parentId,
       subProcess: values.subProcess.trim(),
       active: values.active ? 1 : 0,
@@ -714,7 +732,7 @@ export class ClientProcesses implements OnInit, OnChanges {
   cancelProcessEdit(): void {
     this.editingProcessId.set(null);
     this.processForm.reset({
-      process: '',
+      processId: 0,
       fte: null,
       effDate: null,
       active: true,
@@ -800,5 +818,42 @@ export class ClientProcesses implements OnInit, OnChanges {
       console.error('Subprocess Excel export failed:', error);
       showMessage(this.messages, 'error', 'Export Failed', 'Unable to export subprocesses.');
     }
+  }
+
+  loadProcessOptions(): void {
+    this.loadingProcessOptions.set(true);
+
+    this.http.get<ApiResponse<ProcessMaster[]>>(this.processMasterEndpoint)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loadingProcessOptions.set(false))
+      )
+      .subscribe({
+        next: response => {
+          if (response.success && Array.isArray(response.data)) {
+            this.processOptions.set(
+              response.data.map(item => ({
+                label: item.processName,
+                value: item.id
+              }))
+            );
+          } else {
+            showMessage(
+              this.messages,
+              'error',
+              'Load Failed',
+              response.message || 'Unable to load process options.'
+            );
+          }
+        },
+        error: (error: HttpErrorResponse) => {
+          showMessage(
+            this.messages,
+            'error',
+            'Load Failed',
+            error.error?.message || 'Unable to load process options.'
+          );
+        }
+      });
   }
 }

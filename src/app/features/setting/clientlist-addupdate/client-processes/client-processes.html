@@ -14,10 +14,14 @@
                         Process <span class="text-red-500">*</span>
                     </label>
                     <div class="min-w-0 sm:col-span-8">
-                        <input pInputText id="processName" formControlName="process" maxlength="500"
-                            placeholder="Enter process name" />
-                        @if (getFieldError('process', 'process')) {
-                        <small class="mt-1 block text-[11px] text-red-500">Process name is required.</small>
+                        <p-select inputId="processName" formControlName="processId" [options]="processOptions()"
+                            optionLabel="label" optionValue="value" placeholder="Select process" [filter]="true"
+                            [showClear]="true" [loading]="loadingProcessOptions()" appendTo="body" size="small"
+                            [fluid]="true" />
+                        @if (getFieldError('process', 'processId')) {
+                        <small class="mt-1 block text-[11px] text-red-500">
+                            Process is required.
+                        </small>
                         }
                     </div>
                 </div>
@@ -193,9 +197,12 @@
                     <div class="min-w-0 sm:col-span-8">
                         <p-select inputId="subprocessParent" formControlName="parentId" [options]="processOptions()"
                             optionLabel="label" optionValue="value" placeholder="Select process" [filter]="true"
-                            [showClear]="true" appendTo="body" size="small" [fluid]="true" />
+                            [showClear]="true" [loading]="loadingProcessOptions()" appendTo="body" size="small"
+                            [fluid]="true" />
                         @if (getFieldError('subprocess', 'parentId')) {
-                        <small class="mt-1 block text-[11px] text-red-500">Please select a process.</small>
+                        <small class="mt-1 block text-[11px] text-red-500">
+                            Process is required.
+                        </small>
                         }
                     </div>
                 </div>
