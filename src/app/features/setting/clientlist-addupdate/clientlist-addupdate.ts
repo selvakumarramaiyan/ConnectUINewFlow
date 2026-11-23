@@ -32,6 +32,7 @@ import {
   providers: [MessageService],
   templateUrl: './clientlist-addupdate.html'
 })
+
 export class ClientlistAddupdate implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -123,35 +124,46 @@ export class ClientlistAddupdate implements OnInit {
     this.currentStep.set(step);
   }
 
-  async saveClient(): Promise<void> {
-    if (this.isSubmitting() || this.isViewMode() || !this.validateStep(0)) return;
 
-    if (this.isEditMode()) {
-      this.showMessage('warn', 'Update Pending', 'Client update API is not configured.');
-      return;
-    }
+  async saveClient(): Promise<void> {
+    if (this.isViewMode() || this.isSubmitting() || !this.validateStep(0)) return;
 
     const child = this.demographicsComponent;
     if (!child) return;
 
     this.isSubmitting.set(true);
+
     try {
       const saved = await child.saveClient();
+
       if (saved) {
-        await this.router.navigateByUrl('/app/connect/setting/client-management');
+        await this.router.navigateByUrl(
+          '/app/connect/setting/client-management'
+        );
       }
-    } catch (error) {
-      console.error('Client save failed:', error);
-      this.showMessage('error', 'Save Failed', 'Unable to save client.');
     } finally {
       this.isSubmitting.set(false);
     }
   }
 
-  updateDemographics(): void {
+
+
+  async updateDemographics(): Promise<void> {
     if (!this.isEditMode() || this.isViewMode() || this.isSubmitting()) return;
-    this.showMessage('warn', 'Update Pending', 'Client update API is not configured.');
+    if (!this.validateStep(0)) return;
+
+    const child = this.demographicsComponent;
+    if (!child) return;
+
+    this.isSubmitting.set(true);
+
+    try {
+      await child.saveClient();
+    } finally {
+      this.isSubmitting.set(false);
+    }
   }
+
 
   cancel(): void {
     if (this.isSubmitting()) return;

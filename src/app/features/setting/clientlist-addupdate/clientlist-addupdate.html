@@ -4,6 +4,9 @@
         <h1 class="text-[22px] font-medium text-[#7c1ac5]">
             {{ isViewMode() ? 'View Client Details' : isEditMode() ? 'Update Client Details' : 'Create Client Details'
             }}
+            @if (isEditMode() && clientName()) {
+            - {{ clientName() }}
+            }
         </h1>
 
         <button type="button" (click)="cancel()" [disabled]="isSubmitting()" class="flex h-10 cursor-pointer items-center gap-2 rounded-xl
@@ -64,7 +67,8 @@
         </div>
         <div class="p-4 sm:p-7">
             <div [hidden]="currentStep() !== 0">
-                <app-client-demographics [clientId]="editingId" [readOnly]="isViewMode()" />
+                <app-client-demographics [clientId]="editingId" [readOnly]="isViewMode()"
+                    (clientNameChange)="clientName.set($event)" />
             </div>
 
             @switch (currentStep()) {

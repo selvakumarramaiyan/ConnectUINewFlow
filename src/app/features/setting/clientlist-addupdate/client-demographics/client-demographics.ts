@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, output, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -66,6 +66,7 @@ export class ClientDemographics implements OnInit, OnChanges {
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly messages = inject(MessageService);
+  readonly clientNameChange = output<string>();
 
   @Input() clientId = 0;
   @Input() readOnly = false;
@@ -255,6 +256,8 @@ export class ClientDemographics implements OnInit, OnChanges {
             terminationDate: active ? null : parseDate(data.endDate)
           }, { emitEvent: false });
 
+          this.clientNameChange.emit(data.clientName ?? '');
+          
           this.updateTerminationValidation(active);
           this.ensureSelectedClientType();
           this.demographicsForm.markAsPristine();
@@ -271,6 +274,7 @@ export class ClientDemographics implements OnInit, OnChanges {
       });
   }
 
+
   async saveClient(): Promise<boolean> {
     if (this.readOnly || this.isSaving() || this.isLoading()) return false;
 
@@ -286,20 +290,11 @@ export class ClientDemographics implements OnInit, OnChanges {
       return false;
     }
 
-    if (this.clientId > 0) {
-      showMessage(
-        this.messages,
-        'warn',
-        'Update Pending',
-        'Client update API is not configured.'
-      );
-      return false;
-    }
-
     const values = this.demographicsForm.getRawValue();
+    const isUpdate = this.clientId > 0;
 
     const payload = {
-      clientId: 0,
+      clientId: isUpdate ? this.clientId : 0,
       clientName: values.clientName.trim(),
       industry: null,
       address: values.address.trim(),
@@ -324,33 +319,40 @@ export class ClientDemographics implements OnInit, OnChanges {
         showMessage(
           this.messages,
           'error',
-          'Save Failed',
-          response.message || 'Unable to create client.'
+          isUpdate ? 'Update Failed' : 'Save Failed',
+          response.message || 'Unable to save client details.'
         );
         return false;
       }
 
       this.demographicsForm.markAsPristine();
+
       showMessage(
         this.messages,
         'success',
-        'Client Created',
-        response.message || 'Client created successfully.'
+        isUpdate ? 'Client Updated' : 'Client Created',
+        response.message || (isUpdate
+          ? 'Client updated successfully.'
+          : 'Client created successfully.')
       );
+
       return true;
     } catch (error) {
       const httpError = error as HttpErrorResponse;
+
       showMessage(
         this.messages,
         'error',
-        'Save Failed',
-        httpError.error?.message || 'Unable to create client.'
+        isUpdate ? 'Update Failed' : 'Save Failed',
+        httpError.error?.message || 'Unable to save client details.'
       );
+
       return false;
     } finally {
       this.isSaving.set(false);
     }
   }
+
 
   getFieldError(field: string): boolean {
     const control = this.demographicsForm.get(field);
