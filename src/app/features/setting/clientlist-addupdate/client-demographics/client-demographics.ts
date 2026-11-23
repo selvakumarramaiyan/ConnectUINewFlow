@@ -82,7 +82,7 @@ export class ClientDemographics implements OnInit, OnChanges {
     city: ['', [Validators.required, Validators.pattern(/\S/)]],
     state: ['', [Validators.required, Validators.pattern(/\S/)]],
     zip: ['', [Validators.required, Validators.pattern(/^\d{5}(-\d{4})?$/)]],
-    phone: [''],
+    phone: ['', [Validators.pattern(/^\d{10}$/)]],
     clientType: ['', Validators.required],
     effectiveDate: this.fb.control<Date | null>(null, Validators.required),
     active: [true],

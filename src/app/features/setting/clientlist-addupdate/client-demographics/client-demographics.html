@@ -65,7 +65,13 @@
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
         <label for="phone" class="sm:col-span-4">Phone Number</label>
         <div class="min-w-0 sm:col-span-8">
-            <input pInputText id="phone" type="tel" formControlName="phone" placeholder="Enter phone number" />
+            <p-inputmask inputId="phone" formControlName="phone" mask="(999) 999-9999" placeholder="(123) 456-7890"
+                [autoClear]="false" [unmask]="true" [fluid]="true" />
+            @if (getFieldError('phone')) {
+            <small class="mt-1 block text-[11px] text-red-500">
+                Please enter a valid 10-digit phone number.
+            </small>
+            }
         </div>
     </div>
 
