@@ -378,7 +378,12 @@ export class ClientContacts implements OnChanges {
         this.isDeleting.set(true);
 
         this.http.delete<ApiResponse<unknown> | null>(
-          `${this.contactsEndpoint}/${ccid}`
+          `${this.contactsEndpoint}/${ccid}`,
+          {
+            params: {
+              clientId: String(clientId)
+            }
+          }
         )
           .pipe(
             takeUntilDestroyed(this.destroyRef),
