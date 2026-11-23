@@ -1,4 +1,3 @@
-
 import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,6 +10,8 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { MessageService } from 'primeng/api';
 import { environment } from '../../../../../environments/environment';
+import { formatDate, parseDate } from '../../../../shared/utils/date.utils';
+import { showMessage } from '../../../../shared/utils/notification.utils';
 
 interface ClientTypeMaster {
   miscellaneousId: number;
@@ -59,6 +60,7 @@ interface ApiResponse<T> {
   ],
   templateUrl: './client-demographics.html'
 })
+
 export class ClientDemographics implements OnInit, OnChanges {
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
@@ -154,11 +156,21 @@ export class ClientDemographics implements OnInit, OnChanges {
           if (response.success && Array.isArray(response.data)) {
             this.setClientTypes(response.data);
           } else {
-            this.showMessage('error', 'Load Failed', response.message || 'Unable to load client types.');
+            showMessage(
+              this.messages,
+              'error',
+              'Load Failed',
+              response.message || 'Unable to load client types.'
+            );
           }
         },
         error: (error: HttpErrorResponse) => {
-          this.showMessage('error', 'Load Failed', error.error?.message || 'Unable to load client types.');
+          showMessage(
+            this.messages,
+            'error',
+            'Load Failed',
+            error.error?.message || 'Unable to load client types.'
+          );
         }
       });
   }
@@ -186,32 +198,6 @@ export class ClientDemographics implements OnInit, OnChanges {
     ]);
   }
 
-  private parseDate(value: string | null | undefined): Date | null {
-    if (!value) return null;
-
-    const datePart = value.slice(0, 10);
-    const [year, month, day] = datePart.split('-').map(Number);
-    if (!year || !month || !day) return null;
-
-    const date = new Date(year, month - 1, day);
-
-    return date.getFullYear() === year &&
-      date.getMonth() === month - 1 &&
-      date.getDate() === day
-      ? date
-      : null;
-  }
-
-  private formatDate(value: Date | null): string | null {
-    if (!value) return null;
-
-    const year = value.getFullYear();
-    const month = String(value.getMonth() + 1).padStart(2, '0');
-    const day = String(value.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
-
   loadClient(): void {
     if (this.clientId <= 0) return;
 
@@ -235,11 +221,21 @@ export class ClientDemographics implements OnInit, OnChanges {
           if (types.success && Array.isArray(types.data)) {
             this.setClientTypes(types.data);
           } else {
-            this.showMessage('warn', 'Client Types', types.message || 'Unable to load client types.');
+            showMessage(
+              this.messages,
+              'error',
+              'Load Failed',
+              types.message || 'Unable to load client types.'
+            );
           }
 
           if (!client.success || !client.data) {
-            this.showMessage('error', 'Load Failed', client.message || 'Unable to load client details.');
+            showMessage(
+              this.messages,
+              'error',
+              'Load Failed',
+              'Unable to load client details.'
+            );
             return;
           }
 
@@ -254,9 +250,9 @@ export class ClientDemographics implements OnInit, OnChanges {
             zip: data.zip ?? '',
             phone: data.phoneNo ?? '',
             clientType: data.typeOfClient ?? '',
-            effectiveDate: this.parseDate(data.startDate),
+            effectiveDate: parseDate(data.startDate),
             active,
-            terminationDate: active ? null : this.parseDate(data.endDate)
+            terminationDate: active ? null : parseDate(data.endDate)
           }, { emitEvent: false });
 
           this.updateTerminationValidation(active);
@@ -265,7 +261,12 @@ export class ClientDemographics implements OnInit, OnChanges {
           this.applyReadOnly();
         },
         error: (error: HttpErrorResponse) => {
-          this.showMessage('error', 'Load Failed', error.error?.message || 'Unable to load client details.');
+          showMessage(
+            this.messages,
+            'error',
+            'Load Failed',
+            error.error?.message || 'Unable to load client details.'
+          );
         }
       });
   }
@@ -276,7 +277,8 @@ export class ClientDemographics implements OnInit, OnChanges {
     this.demographicsForm.markAllAsTouched();
 
     if (this.demographicsForm.invalid) {
-      this.showMessage(
+      showMessage(
+        this.messages,
         'warn',
         'Validation Required',
         'Please complete all required client demographics fields.'
@@ -285,7 +287,12 @@ export class ClientDemographics implements OnInit, OnChanges {
     }
 
     if (this.clientId > 0) {
-      this.showMessage('warn', 'Update Pending', 'Client update API is not configured.');
+      showMessage(
+        this.messages,
+        'warn',
+        'Update Pending',
+        'Client update API is not configured.'
+      );
       return false;
     }
 
@@ -301,7 +308,7 @@ export class ClientDemographics implements OnInit, OnChanges {
       zip: values.zip.trim(),
       phoneNo: values.phone.trim() || null,
       logos: null,
-      startDate: this.formatDate(values.effectiveDate),
+      startDate: formatDate(values.effectiveDate),
       typeOfClient: values.clientType
     };
 
@@ -314,16 +321,31 @@ export class ClientDemographics implements OnInit, OnChanges {
       );
 
       if (!response.success) {
-        this.showMessage('error', 'Save Failed', response.message || 'Unable to create client.');
+        showMessage(
+          this.messages,
+          'error',
+          'Save Failed',
+          response.message || 'Unable to create client.'
+        );
         return false;
       }
 
       this.demographicsForm.markAsPristine();
-      this.showMessage('success', 'Client Created', response.message || 'Client created successfully.');
+      showMessage(
+        this.messages,
+        'success',
+        'Client Created',
+        response.message || 'Client created successfully.'
+      );
       return true;
     } catch (error) {
       const httpError = error as HttpErrorResponse;
-      this.showMessage('error', 'Save Failed', httpError.error?.message || 'Unable to create client.');
+      showMessage(
+        this.messages,
+        'error',
+        'Save Failed',
+        httpError.error?.message || 'Unable to create client.'
+      );
       return false;
     } finally {
       this.isSaving.set(false);
@@ -333,13 +355,5 @@ export class ClientDemographics implements OnInit, OnChanges {
   getFieldError(field: string): boolean {
     const control = this.demographicsForm.get(field);
     return !!control && control.invalid && (control.touched || control.dirty);
-  }
-
-  private showMessage(
-    severity: 'success' | 'warn' | 'error',
-    summary: string,
-    detail: string
-  ): void {
-    this.messages.add({ severity, summary, detail, life: 3000 });
   }
 }
