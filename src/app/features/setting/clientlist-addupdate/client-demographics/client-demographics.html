@@ -1,4 +1,3 @@
-
 <div [formGroup]="demographicsForm" class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
         <label for="clientName" class="sm:col-span-4">
@@ -9,13 +8,6 @@
             @if (getFieldError('clientName')) {
             <small class="mt-1 block text-[11px] text-red-500">Client name is required.</small>
             }
-        </div>
-    </div>
-
-    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-        <label for="industry" class="sm:col-span-4">Industry</label>
-        <div class="min-w-0 sm:col-span-8">
-            <input pInputText id="industry" formControlName="industry" placeholder="Enter industry" />
         </div>
     </div>
 
@@ -60,9 +52,12 @@
             ZIP <span class="text-red-500">*</span>
         </label>
         <div class="min-w-0 sm:col-span-8">
-            <input pInputText id="zip" formControlName="zip" inputmode="numeric" placeholder="Enter ZIP" />
+            <p-inputmask inputId="zip" formControlName="zip" mask="99999?-9999" placeholder="00000-0000"
+                [autoClear]="false" [unmask]="false" [fluid]="true" />
             @if (getFieldError('zip')) {
-            <small class="mt-1 block text-[11px] text-red-500">ZIP is required.</small>
+            <small class="mt-1 block text-[11px] text-red-500">
+                Please enter a valid ZIP code (00000 or 00000-0000).
+            </small>
             }
         </div>
     </div>
@@ -80,9 +75,8 @@
         </label>
         <div class="min-w-0 sm:col-span-8">
             <p-select inputId="clientType" formControlName="clientType" [options]="clientTypeOptions()"
-                optionLabel="label" optionValue="value" placeholder="Select type of client"
-                [filter]="true" [showClear]="true" [loading]="isLoading()"
-                appendTo="body" size="small" />
+                optionLabel="label" optionValue="value" placeholder="Select type of client" [filter]="true"
+                [showClear]="true" [loading]="isLoading()" appendTo="body" size="small" />
             @if (getFieldError('clientType')) {
             <small class="mt-1 block text-[11px] text-red-500">Type of Client is required.</small>
             }
@@ -94,7 +88,9 @@
             Effective Date <span class="text-red-500">*</span>
         </label>
         <div class="min-w-0 sm:col-span-8">
-            <input pInputText id="effectiveDate" type="date" formControlName="effectiveDate" />
+            <p-datepicker inputId="effectiveDate" formControlName="effectiveDate" [showIcon]="true" iconDisplay="input"
+                dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true" placeholder="Select effective date"
+                [fluid]="true" />
             @if (getFieldError('effectiveDate')) {
             <small class="mt-1 block text-[11px] text-red-500">Effective Date is required.</small>
             }
@@ -110,4 +106,20 @@
             </span>
         </div>
     </div>
+
+    @if (!demographicsForm.controls.active.value) {
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label for="terminationDate" class="sm:col-span-4">
+            Termination Date <span class="text-red-500">*</span>
+        </label>
+        <div class="min-w-0 sm:col-span-8">
+            <p-datepicker inputId="terminationDate" formControlName="terminationDate" [showIcon]="true"
+                iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
+                placeholder="Select termination date" [fluid]="true" />
+            @if (getFieldError('terminationDate')) {
+            <small class="mt-1 block text-[11px] text-red-500">Termination Date is required.</small>
+            }
+        </div>
+    </div>
+    }
 </div>

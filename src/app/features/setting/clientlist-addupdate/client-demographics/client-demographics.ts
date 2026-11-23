@@ -3,9 +3,11 @@ import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject,
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { finalize, firstValueFrom, forkJoin } from 'rxjs';
 import { InputTextModule } from 'primeng/inputtext';
+import { InputMaskModule } from 'primeng/inputmask';
 import { SelectModule } from 'primeng/select';
+import { DatePickerModule } from 'primeng/datepicker';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { MessageService } from 'primeng/api';
 import { environment } from '../../../../../environments/environment';
@@ -25,14 +27,13 @@ interface ClientTypeOption {
 interface ClientDetails {
   clientId: number;
   clientName: string | null;
-  industry: string | null;
   address: string | null;
   city: string | null;
   state: string | null;
   zip: string | null;
   phoneNo: string | null;
-  logos: string | null;
   startDate: string | null;
+  endDate: string | null;
   typeOfClient: string | null;
   active: number | boolean;
 }
@@ -51,7 +52,9 @@ interface ApiResponse<T> {
   imports: [
     ReactiveFormsModule,
     InputTextModule,
+    InputMaskModule,
     SelectModule,
+    DatePickerModule,
     ToggleSwitchModule
   ],
   templateUrl: './client-demographics.html'
@@ -74,19 +77,24 @@ export class ClientDemographics implements OnInit, OnChanges {
   private readonly miscellaneousEndpoint = `${this.baseUrl}/api/miscellaneous`;
 
   readonly demographicsForm = this.fb.nonNullable.group({
-    clientName: ['', Validators.required],
-    industry: [''],
-    address: ['', Validators.required],
-    city: ['', Validators.required],
-    state: ['', Validators.required],
-    zip: ['', Validators.required],
+    clientName: ['', [Validators.required, Validators.pattern(/\S/)]],
+    address: ['', [Validators.required, Validators.pattern(/\S/)]],
+    city: ['', [Validators.required, Validators.pattern(/\S/)]],
+    state: ['', [Validators.required, Validators.pattern(/\S/)]],
+    zip: ['', [Validators.required, Validators.pattern(/^\d{5}(-\d{4})?$/)]],
     phone: [''],
     clientType: ['', Validators.required],
-    effectiveDate: ['', Validators.required],
-    active: [true]
+    effectiveDate: this.fb.control<Date | null>(null, Validators.required),
+    active: [true],
+    terminationDate: this.fb.control<Date | null>(null)
   });
 
   ngOnInit(): void {
+    this.demographicsForm.controls.active.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(active => this.updateTerminationValidation(active));
+
+    this.updateTerminationValidation(this.demographicsForm.controls.active.value);
     this.applyReadOnly();
 
     if (this.clientId > 0) {
@@ -110,6 +118,20 @@ export class ClientDemographics implements OnInit, OnChanges {
     }
   }
 
+  private updateTerminationValidation(active: boolean): void {
+    const control = this.demographicsForm.controls.terminationDate;
+
+    if (active) {
+      control.clearValidators();
+      control.setValue(null, { emitEvent: false });
+      control.markAsUntouched();
+    } else {
+      control.setValidators(Validators.required);
+    }
+
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
   private getClientTypeParams(): HttpParams {
     return new HttpParams()
       .set('masterType', 'Type_of_Client')
@@ -123,7 +145,10 @@ export class ClientDemographics implements OnInit, OnChanges {
       this.miscellaneousEndpoint,
       { params: this.getClientTypeParams() }
     )
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoading.set(false))
+      )
       .subscribe({
         next: response => {
           if (response.success && Array.isArray(response.data)) {
@@ -131,11 +156,9 @@ export class ClientDemographics implements OnInit, OnChanges {
           } else {
             this.showMessage('error', 'Load Failed', response.message || 'Unable to load client types.');
           }
-          this.isLoading.set(false);
         },
         error: (error: HttpErrorResponse) => {
           this.showMessage('error', 'Load Failed', error.error?.message || 'Unable to load client types.');
-          this.isLoading.set(false);
         }
       });
   }
@@ -154,12 +177,39 @@ export class ClientDemographics implements OnInit, OnChanges {
 
   private ensureSelectedClientType(): void {
     const selected = this.demographicsForm.controls.clientType.value;
+
     if (!selected || this.clientTypeOptions().some(option => option.value === selected)) return;
 
     this.clientTypeOptions.update(options => [
       ...options,
       { label: selected, value: selected }
     ]);
+  }
+
+  private parseDate(value: string | null | undefined): Date | null {
+    if (!value) return null;
+
+    const datePart = value.slice(0, 10);
+    const [year, month, day] = datePart.split('-').map(Number);
+    if (!year || !month || !day) return null;
+
+    const date = new Date(year, month - 1, day);
+
+    return date.getFullYear() === year &&
+      date.getMonth() === month - 1 &&
+      date.getDate() === day
+      ? date
+      : null;
+  }
+
+  private formatDate(value: Date | null): string | null {
+    if (!value) return null;
+
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
   }
 
   loadClient(): void {
@@ -176,7 +226,10 @@ export class ClientDemographics implements OnInit, OnChanges {
         { params: this.getClientTypeParams() }
       )
     })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoading.set(false))
+      )
       .subscribe({
         next: ({ client, types }) => {
           if (types.success && Array.isArray(types.data)) {
@@ -187,37 +240,35 @@ export class ClientDemographics implements OnInit, OnChanges {
 
           if (!client.success || !client.data) {
             this.showMessage('error', 'Load Failed', client.message || 'Unable to load client details.');
-            this.isLoading.set(false);
             return;
           }
 
           const data = client.data;
+          const active = data.active === true || data.active === 1;
 
           this.demographicsForm.patchValue({
             clientName: data.clientName ?? '',
-            industry: data.industry ?? '',
             address: data.address ?? '',
             city: data.city ?? '',
             state: data.state ?? '',
             zip: data.zip ?? '',
             phone: data.phoneNo ?? '',
             clientType: data.typeOfClient ?? '',
-            effectiveDate: data.startDate?.slice(0, 10) ?? '',
-            active: data.active === true || data.active === 1
+            effectiveDate: this.parseDate(data.startDate),
+            active,
+            terminationDate: active ? null : this.parseDate(data.endDate)
           }, { emitEvent: false });
 
+          this.updateTerminationValidation(active);
           this.ensureSelectedClientType();
           this.demographicsForm.markAsPristine();
           this.applyReadOnly();
-          this.isLoading.set(false);
         },
         error: (error: HttpErrorResponse) => {
           this.showMessage('error', 'Load Failed', error.error?.message || 'Unable to load client details.');
-          this.isLoading.set(false);
         }
       });
   }
-
 
   async saveClient(): Promise<boolean> {
     if (this.readOnly || this.isSaving() || this.isLoading()) return false;
@@ -234,11 +285,7 @@ export class ClientDemographics implements OnInit, OnChanges {
     }
 
     if (this.clientId > 0) {
-      this.showMessage(
-        'warn',
-        'Update Pending',
-        'Client update API is not configured.'
-      );
+      this.showMessage('warn', 'Update Pending', 'Client update API is not configured.');
       return false;
     }
 
@@ -247,14 +294,14 @@ export class ClientDemographics implements OnInit, OnChanges {
     const payload = {
       clientId: 0,
       clientName: values.clientName.trim(),
-      industry: values.industry.trim() || null,
+      industry: null,
       address: values.address.trim(),
       city: values.city.trim(),
       state: values.state.trim(),
       zip: values.zip.trim(),
       phoneNo: values.phone.trim() || null,
       logos: null,
-      startDate: values.effectiveDate || null,
+      startDate: this.formatDate(values.effectiveDate),
       typeOfClient: values.clientType
     };
 
@@ -267,38 +314,21 @@ export class ClientDemographics implements OnInit, OnChanges {
       );
 
       if (!response.success) {
-        this.showMessage(
-          'error',
-          'Save Failed',
-          response.message || 'Unable to create client.'
-        );
+        this.showMessage('error', 'Save Failed', response.message || 'Unable to create client.');
         return false;
       }
 
       this.demographicsForm.markAsPristine();
-
-      this.showMessage(
-        'success',
-        'Client Created',
-        response.message || 'Client created successfully.'
-      );
-
+      this.showMessage('success', 'Client Created', response.message || 'Client created successfully.');
       return true;
     } catch (error) {
       const httpError = error as HttpErrorResponse;
-
-      this.showMessage(
-        'error',
-        'Save Failed',
-        httpError.error?.message || 'Unable to create client.'
-      );
-
+      this.showMessage('error', 'Save Failed', httpError.error?.message || 'Unable to create client.');
       return false;
     } finally {
       this.isSaving.set(false);
     }
   }
-
 
   getFieldError(field: string): boolean {
     const control = this.demographicsForm.get(field);
