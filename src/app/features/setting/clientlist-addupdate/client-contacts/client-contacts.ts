@@ -1,4 +1,3 @@
-
 import { Component, DestroyRef, Input, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,6 +11,9 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../../environments/environment';
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { computed } from '@angular/core';
+import * as ExcelJS from 'exceljs';
+import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
 
 
 interface ClientContact {
@@ -69,6 +71,29 @@ export class ClientContacts implements OnChanges {
 
   private readonly confirmationService = inject(ConfirmationService);
   readonly isDeleting = signal(false);
+  readonly search = signal('');
+  private readonly excelExport = inject(ExcelExportService);
+
+  readonly filteredContacts = computed(() => {
+    const keyword = this.search().trim().toLowerCase();
+
+    if (!keyword) return this.contacts();
+
+    return this.contacts().filter(contact =>
+      [
+        contact.contactName,
+        contact.designation,
+        contact.contactNumber,
+        contact.emailId
+      ].some(value =>
+        String(value ?? '').toLowerCase().includes(keyword)
+      )
+    );
+  });
+
+  onSearchChange(value: string): void {
+    this.search.set(value);
+  }
 
   readonly contactForm = this.fb.nonNullable.group({
     contactName: ['', [
@@ -401,10 +426,41 @@ export class ClientContacts implements OnChanges {
     });
   }
 
-
   cancelEdit(): void {
     this.editingId.set(null);
     this.contactForm.reset();
     this.applyReadOnly();
+  }
+
+  async exportExcel(): Promise<void> {
+    const records = this.filteredContacts();
+
+    if (!records.length) {
+      showMessage(this.messages, 'warn', 'No Data', 'No contacts available to export.');
+      return;
+    }
+
+    try {
+      await this.excelExport.export({
+        fileName: `CONNECT_Client_Contacts_${this.clientId}.xlsx`,
+        sheetName: 'Client Contacts',
+        columns: [
+          { header: 'Contact Name', key: 'contactName', width: 30 },
+          { header: 'Designation', key: 'designation', width: 30 },
+          { header: 'Contact Number', key: 'contactNumber', width: 20, type: 'phone' },
+          { header: 'Email ID', key: 'emailId', width: 40 }
+        ],
+        data: records
+      });
+    } catch (error) {
+      console.error('Client contacts Excel export failed:', error);
+
+      showMessage(
+        this.messages,
+        'error',
+        'Export Failed',
+        'Unable to export contacts.'
+      );
+    }
   }
 }
