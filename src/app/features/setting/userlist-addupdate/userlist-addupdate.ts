@@ -182,7 +182,7 @@ export class UserlistAddupdate implements OnInit {
     return forkJoin({
       managers: this.fetchOptions(`${this.baseUrl}/api/users/managers`, ['userId'], ['fullName']),
       practices: this.fetchOptions(`${this.baseUrl}/api/process?includeInactive=false`, ['id'], ['processName']),
-      shifts: this.fetchOptions(`${this.baseUrl}/api/miscellaneous?masterType=User_Shift_Type&includeInactive=false`, ['masterCode'], ['masterName']),
+      shifts: this.fetchOptions(`${this.baseUrl}/api/miscellaneous?masterType=User_Shift_Type&includeInactive=false`, ['masterName'], ['masterName']),
       roles: this.fetchOptions(`${this.baseUrl}/api/roles`, ['roleId'], ['roleName'])
     });
   }
