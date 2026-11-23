@@ -1,9 +1,10 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
 <div class="space-y-2">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-[22px] font-bold text-[#0a102b]">
+        <h1 class="text-[22px] font-medium text-[#7c1ac5]">
             {{ isEditMode() ? 'Update Client Details' : 'Create Client Details' }}
         </h1>
+
         <button type="button" (click)="cancel()" [disabled]="isSubmitting()" class="flex h-10 cursor-pointer items-center gap-2 rounded-xl
                    border border-[#e9e3f2] bg-white px-4 text-[13px]
                    font-medium text-[#596475] transition-colors
