@@ -73,7 +73,7 @@
 
             @switch (currentStep()) {
             @case (1) {
-            <app-client-contacts [(contacts)]="contacts" />
+            <app-client-contacts [clientId]="editingId" [readOnly]="isViewMode()" />
             }
             @case (2) {
             <app-client-processes [(processes)]="processes" [(subprocesses)]="subprocesses" />
