@@ -173,3 +173,7 @@ label {
 .p-datatable .p-datatable-tbody > tr > td {
   padding: 4px 10px;
 }
+
+.p-tag {
+  font-weight: normal;
+}
