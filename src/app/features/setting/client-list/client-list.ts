@@ -2,11 +2,12 @@ import {
   Component,
   DestroyRef,
   ViewChild,
-  inject
+  inject,
+  signal
 } from '@angular/core';
 
 import { Router } from '@angular/router';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
@@ -19,6 +20,8 @@ import {
   GlobalTable,
   GridActionEvent
 } from '../../../shared/components/global-table/global-table';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 
 export interface ClientRecord {
   id?: number;
@@ -54,6 +57,10 @@ export class ClientList {
   private readonly router = inject(Router);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
+  private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly isDeleting = signal(false);
 
   @ViewChild(GlobalTable)
   grid?: GlobalTable<ClientRecord>;
@@ -146,9 +153,11 @@ export class ClientList {
 
   // Delete / Deactivate Client
   deleteClient(client: ClientRecord): void {
-    const id = this.getClientId(client);
+    if (this.isDeleting()) return;
 
-    if (id === null) {
+    const clientId = this.getClientId(client);
+
+    if (clientId === null) {
       this.showError('Client ID is missing.');
       return;
     }
@@ -163,14 +172,54 @@ export class ClientList {
       rejectButtonStyleClass: 'connect-dialog-cancel',
 
       accept: () => {
-        // Client DELETE endpoint has not been confirmed.
-        // Connect the API here once its contract is available.
-        this.messageService.add({
-          severity: 'info',
-          summary: 'Delete Not Configured',
-          detail: 'Client delete API integration is pending.',
-          life: 3000
-        });
+        if (this.isDeleting()) return;
+
+        this.isDeleting.set(true);
+
+        this.http.delete<{
+          success?: boolean;
+          message?: string;
+        } | null>(
+          `${this.endpoint}/${encodeURIComponent(String(clientId))}`
+        )
+          .pipe(
+            takeUntilDestroyed(this.destroyRef),
+            finalize(() => this.isDeleting.set(false))
+          )
+          .subscribe({
+            next: response => {
+              // Supports 204 No Content and standard API response
+              if (response?.success === false) {
+                this.messageService.add({
+                  severity: 'error',
+                  summary: 'Delete Failed',
+                  detail: response.message || 'Unable to delete client.',
+                  life: 3000
+                });
+                return;
+              }
+
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Client Deleted',
+                detail: response?.message || 'Client deleted successfully.',
+                life: 3000
+              });
+
+              // Refresh GlobalTable using the API
+              this.grid?.reload();
+            },
+
+            error: (error: HttpErrorResponse) => {
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Delete Failed',
+                detail: error.error?.message ||
+                  'Unable to delete client. Please try again.',
+                life: 3000
+              });
+            }
+          });
       }
     });
   }
