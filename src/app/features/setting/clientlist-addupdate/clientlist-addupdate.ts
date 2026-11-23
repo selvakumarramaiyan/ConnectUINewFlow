@@ -57,7 +57,6 @@ export class ClientlistAddupdate implements OnInit {
     { label: 'Workforce', icon: 'pi pi-users' }
   ];
 
-  readonly contacts = signal<ClientContact[]>([]);
   readonly processes = signal<ClientProcess[]>([]);
   readonly subprocesses = signal<ClientSubprocess[]>([]);
   readonly activities = signal<ClientActivity[]>([]);
