@@ -76,13 +76,13 @@ export class ClientDemographics implements OnInit, OnChanges {
   readonly demographicsForm = this.fb.nonNullable.group({
     clientName: ['', Validators.required],
     industry: [''],
-    address: [''],
-    city: [''],
-    state: [''],
-    zip: [''],
+    address: ['', Validators.required],
+    city: ['', Validators.required],
+    state: ['', Validators.required],
+    zip: ['', Validators.required],
     phone: [''],
-    clientType: [''],
-    effectiveDate: [''],
+    clientType: ['', Validators.required],
+    effectiveDate: ['', Validators.required],
     active: [true]
   });
 
@@ -218,17 +218,27 @@ export class ClientDemographics implements OnInit, OnChanges {
       });
   }
 
+
   async saveClient(): Promise<boolean> {
     if (this.readOnly || this.isSaving() || this.isLoading()) return false;
 
     this.demographicsForm.markAllAsTouched();
+
     if (this.demographicsForm.invalid) {
-      this.showMessage('warn', 'Validation Required', 'Please enter Client Name.');
+      this.showMessage(
+        'warn',
+        'Validation Required',
+        'Please complete all required client demographics fields.'
+      );
       return false;
     }
 
     if (this.clientId > 0) {
-      this.showMessage('warn', 'Update Pending', 'Client update API is not configured.');
+      this.showMessage(
+        'warn',
+        'Update Pending',
+        'Client update API is not configured.'
+      );
       return false;
     }
 
@@ -257,21 +267,38 @@ export class ClientDemographics implements OnInit, OnChanges {
       );
 
       if (!response.success) {
-        this.showMessage('error', 'Save Failed', response.message || 'Unable to create client.');
+        this.showMessage(
+          'error',
+          'Save Failed',
+          response.message || 'Unable to create client.'
+        );
         return false;
       }
 
       this.demographicsForm.markAsPristine();
-      this.showMessage('success', 'Client Created', response.message || 'Client created successfully.');
+
+      this.showMessage(
+        'success',
+        'Client Created',
+        response.message || 'Client created successfully.'
+      );
+
       return true;
     } catch (error) {
       const httpError = error as HttpErrorResponse;
-      this.showMessage('error', 'Save Failed', httpError.error?.message || 'Unable to create client.');
+
+      this.showMessage(
+        'error',
+        'Save Failed',
+        httpError.error?.message || 'Unable to create client.'
+      );
+
       return false;
     } finally {
       this.isSaving.set(false);
     }
   }
+
 
   getFieldError(field: string): boolean {
     const control = this.demographicsForm.get(field);

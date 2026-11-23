@@ -20,30 +20,50 @@
     </div>
 
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-        <label for="address" class="sm:col-span-4">Address</label>
+        <label for="address" class="sm:col-span-4">
+            Address <span class="text-red-500">*</span>
+        </label>
         <div class="min-w-0 sm:col-span-8">
             <input pInputText id="address" formControlName="address" placeholder="Enter address" />
+            @if (getFieldError('address')) {
+            <small class="mt-1 block text-[11px] text-red-500">Address is required.</small>
+            }
         </div>
     </div>
 
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-        <label for="city" class="sm:col-span-4">City</label>
+        <label for="city" class="sm:col-span-4">
+            City <span class="text-red-500">*</span>
+        </label>
         <div class="min-w-0 sm:col-span-8">
             <input pInputText id="city" formControlName="city" placeholder="Enter city" />
+            @if (getFieldError('city')) {
+            <small class="mt-1 block text-[11px] text-red-500">City is required.</small>
+            }
         </div>
     </div>
 
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-        <label for="state" class="sm:col-span-4">State</label>
+        <label for="state" class="sm:col-span-4">
+            State <span class="text-red-500">*</span>
+        </label>
         <div class="min-w-0 sm:col-span-8">
             <input pInputText id="state" formControlName="state" placeholder="Enter state" />
+            @if (getFieldError('state')) {
+            <small class="mt-1 block text-[11px] text-red-500">State is required.</small>
+            }
         </div>
     </div>
 
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-        <label for="zip" class="sm:col-span-4">ZIP</label>
+        <label for="zip" class="sm:col-span-4">
+            ZIP <span class="text-red-500">*</span>
+        </label>
         <div class="min-w-0 sm:col-span-8">
             <input pInputText id="zip" formControlName="zip" inputmode="numeric" placeholder="Enter ZIP" />
+            @if (getFieldError('zip')) {
+            <small class="mt-1 block text-[11px] text-red-500">ZIP is required.</small>
+            }
         </div>
     </div>
 
@@ -55,19 +75,29 @@
     </div>
 
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-        <label for="clientType" class="sm:col-span-4">Type of Client</label>
+        <label for="clientType" class="sm:col-span-4">
+            Type of Client <span class="text-red-500">*</span>
+        </label>
         <div class="min-w-0 sm:col-span-8">
-            <p-select inputId="clientType" formControlName="clientType"
-                [options]="clientTypeOptions()" optionLabel="label" optionValue="value"
-                placeholder="Select type of client" [filter]="true" [showClear]="true"
-                [loading]="isLoading()" appendTo="body" size="small" />
+            <p-select inputId="clientType" formControlName="clientType" [options]="clientTypeOptions()"
+                optionLabel="label" optionValue="value" placeholder="Select type of client"
+                [filter]="true" [showClear]="true" [loading]="isLoading()"
+                appendTo="body" size="small" />
+            @if (getFieldError('clientType')) {
+            <small class="mt-1 block text-[11px] text-red-500">Type of Client is required.</small>
+            }
         </div>
     </div>
 
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-        <label for="effectiveDate" class="sm:col-span-4">Effective Date</label>
+        <label for="effectiveDate" class="sm:col-span-4">
+            Effective Date <span class="text-red-500">*</span>
+        </label>
         <div class="min-w-0 sm:col-span-8">
             <input pInputText id="effectiveDate" type="date" formControlName="effectiveDate" />
+            @if (getFieldError('effectiveDate')) {
+            <small class="mt-1 block text-[11px] text-red-500">Effective Date is required.</small>
+            }
         </div>
     </div>
 

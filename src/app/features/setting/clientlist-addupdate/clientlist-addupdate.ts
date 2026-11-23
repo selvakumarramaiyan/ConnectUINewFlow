@@ -79,22 +79,31 @@ export class ClientlistAddupdate implements OnInit {
     this.isEditMode.set(true);
   }
 
+
   private validateStep(step: number): boolean {
     if (this.isViewMode() || step !== 0) return true;
 
-    const form = this.demographicsComponent?.demographicsForm;
-    if (!form) return false;
+    const child = this.demographicsComponent;
 
+    if (!child || child.isLoading()) return false;
+
+    const form = child.demographicsForm;
     form.markAllAsTouched();
 
     if (form.invalid) {
-      this.showMessage('warn', 'Validation Required', 'Please enter Client Name.');
+      this.showMessage(
+        'warn',
+        'Validation Required',
+        'Please complete all required client demographics fields.'
+      );
       return false;
     }
 
-    this.clientName.set(form.getRawValue().clientName);
+    this.clientName.set(form.getRawValue().clientName.trim());
+
     return true;
   }
+
 
   nextStep(): void {
     if (this.isSubmitting() || !this.validateStep(this.currentStep())) return;
