@@ -147,7 +147,7 @@ export const routes: Routes = [
       {
         path: 'connect/capa-tracker',
         loadComponent: () =>
-          import('./features/placeholder/placeholder').then(m => m.Placeholder)
+          import('./features/connect/capa-tracker/capa-tracker').then(m => m.CapaTracker)
       },
 
       // Analytics - By Client
