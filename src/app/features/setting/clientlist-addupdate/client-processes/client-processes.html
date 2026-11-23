@@ -34,13 +34,47 @@
                 </div>
 
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="processEffectiveDate" class="sm:col-span-4">Effective Date</label>
+                    <label for="processEffectiveDate" class="sm:col-span-4">
+                        Effective Date <span class="text-red-500">*</span>
+                    </label>
                     <div class="min-w-0 sm:col-span-8">
                         <p-datepicker inputId="processEffectiveDate" formControlName="effDate" [showIcon]="true"
                             iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
                             placeholder="Select effective date" [fluid]="true" />
+                        @if (getFieldError('process', 'effDate')) {
+                        <small class="mt-1 block text-[11px] text-red-500">
+                            Effective Date is required.
+                        </small>
+                        }
                     </div>
                 </div>
+                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+                    <label for="processActive" class="sm:col-span-4">Status</label>
+                    <div class="flex min-h-9 items-center gap-3 sm:col-span-8">
+                        <p-toggleswitch inputId="processActive" formControlName="active" />
+                        <span class="text-[13px] text-[#344054]">
+                            {{ processForm.controls.active.value ? 'Active' : 'Inactive' }}
+                        </span>
+                    </div>
+                </div>
+
+                @if (!processForm.controls.active.value) {
+                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+                    <label for="processTerminationDate" class="sm:col-span-4">
+                        Termination Date <span class="text-red-500">*</span>
+                    </label>
+                    <div class="min-w-0 sm:col-span-8">
+                        <p-datepicker inputId="processTerminationDate" formControlName="terminationDate"
+                            [showIcon]="true" iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true"
+                            [readonlyInput]="true" placeholder="Select termination date" [fluid]="true" />
+                        @if (getFieldError('process', 'terminationDate')) {
+                        <small class="mt-1 block text-[11px] text-red-500">
+                            Termination Date is required.
+                        </small>
+                        }
+                    </div>
+                </div>
+                }
             </div>
 
             @if (!readOnly) {
@@ -180,11 +214,18 @@
                 </div>
 
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="subprocessEffectiveDate" class="sm:col-span-4">Effective Date</label>
+                    <label for="subprocessEffectiveDate" class="sm:col-span-4">
+                        Effective Date <span class="text-red-500">*</span>
+                    </label>
                     <div class="min-w-0 sm:col-span-8">
                         <p-datepicker inputId="subprocessEffectiveDate" formControlName="effDate" [showIcon]="true"
                             iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
                             placeholder="Select effective date" [fluid]="true" />
+                        @if (getFieldError('subprocess', 'effDate')) {
+                        <small class="mt-1 block text-[11px] text-red-500">
+                            Effective Date is required.
+                        </small>
+                        }
                     </div>
                 </div>
 
@@ -197,6 +238,23 @@
                         </span>
                     </div>
                 </div>
+                @if (!subprocessForm.controls.active.value) {
+                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+                    <label for="subprocessTerminationDate" class="sm:col-span-4">
+                        Termination Date <span class="text-red-500">*</span>
+                    </label>
+                    <div class="min-w-0 sm:col-span-8">
+                        <p-datepicker inputId="subprocessTerminationDate" formControlName="terminationDate"
+                            [showIcon]="true" iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true"
+                            [readonlyInput]="true" placeholder="Select termination date" [fluid]="true" />
+                        @if (getFieldError('subprocess', 'terminationDate')) {
+                        <small class="mt-1 block text-[11px] text-red-500">
+                            Termination Date is required.
+                        </small>
+                        }
+                    </div>
+                </div>
+                }
             </div>
 
             @if (!readOnly) {
@@ -224,7 +282,7 @@
 
         @if (clientId > 0) {
         <p-table [value]="filteredSubprocesses()" [scrollable]="true" showGridlines [loading]="loadingSubprocesses()"
-            [tableStyle]="{ 'min-width': '850px' }" size="small" styleClass="connect-compact-table">
+            [tableStyle]="{ 'min-width': '850px' }" size="small" class="connect-compact-table">
 
             <ng-template #caption>
                 <div class="flex flex-wrap items-center justify-between gap-2">

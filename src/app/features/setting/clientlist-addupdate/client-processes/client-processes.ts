@@ -1,5 +1,4 @@
-
-import { Component, DestroyRef, Input, OnChanges, SimpleChanges, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,6 +18,7 @@ import { ExcelExportService } from '../../../../core/downloads/excel-export.serv
 import { parseDate, formatDate } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { CommonModule } from '@angular/common';
+import { startWith } from 'rxjs';
 
 interface ApiResponse<T> {
   data: T;
@@ -71,7 +71,8 @@ interface ProcessOption {
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-processes.html'
 })
-export class ClientProcesses implements OnChanges {
+
+export class ClientProcesses implements OnInit, OnChanges {
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
@@ -104,14 +105,17 @@ export class ClientProcesses implements OnChanges {
   readonly processForm = this.fb.nonNullable.group({
     process: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]],
     fte: this.fb.control<number | null>(null, Validators.min(0)),
-    effDate: this.fb.control<Date | null>(null)
+    effDate: this.fb.control<Date | null>(null, Validators.required),
+    active: [true],
+    terminationDate: this.fb.control<Date | null>(null)
   });
 
   readonly subprocessForm = this.fb.nonNullable.group({
-    parentId: [0, Validators.min(1)],
+    parentId: [0, [Validators.required, Validators.min(1)]],
     subProcess: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]],
-    effDate: this.fb.control<Date | null>(null),
-    active: [true]
+    effDate: this.fb.control<Date | null>(null, Validators.required),
+    active: [true],
+    terminationDate: this.fb.control<Date | null>(null)
   });
 
   readonly processOptions = computed<ProcessOption[]>(() =>
@@ -154,6 +158,48 @@ export class ClientProcesses implements OnChanges {
       ].some(value => String(value ?? '').toLowerCase().includes(keyword))
     );
   });
+
+  ngOnInit(): void {
+    // Process: Require Termination Date when Status is Inactive.
+    this.processForm.controls.active.valueChanges
+      .pipe(
+        startWith(this.processForm.controls.active.value),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(active => {
+        const control = this.processForm.controls.terminationDate;
+
+        if (active) {
+          control.clearValidators();
+          control.setValue(null, { emitEvent: false });
+          control.markAsUntouched();
+        } else {
+          control.setValidators(Validators.required);
+        }
+
+        control.updateValueAndValidity({ emitEvent: false });
+      });
+
+    // Subprocess: Require Termination Date when Status is Inactive.
+    this.subprocessForm.controls.active.valueChanges
+      .pipe(
+        startWith(this.subprocessForm.controls.active.value),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(active => {
+        const control = this.subprocessForm.controls.terminationDate;
+
+        if (active) {
+          control.clearValidators();
+          control.setValue(null, { emitEvent: false });
+          control.markAsUntouched();
+        } else {
+          control.setValidators(Validators.required);
+        }
+
+        control.updateValueAndValidity({ emitEvent: false });
+      });
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['readOnly']) this.applyReadOnly();
@@ -361,7 +407,9 @@ export class ClientProcesses implements OnChanges {
           this.processForm.patchValue({
             process: data.process ?? '',
             fte: data.fte ?? null,
-            effDate: parseDate(data.effDate)
+            effDate: parseDate(data.effDate),
+            active: data.active === 1,
+            terminationDate: null
           });
           this.processForm.markAsPristine();
           this.processForm.markAsUntouched();
@@ -522,7 +570,8 @@ export class ClientProcesses implements OnChanges {
             parentId: data.parentId,
             subProcess: data.subProcess ?? '',
             effDate: parseDate(data.effDate),
-            active: data.active === 1
+            active: data.active === 1,
+            terminationDate: null
           });
           this.subprocessForm.markAsPristine();
           this.subprocessForm.markAsUntouched();
@@ -664,18 +713,27 @@ export class ClientProcesses implements OnChanges {
 
   cancelProcessEdit(): void {
     this.editingProcessId.set(null);
-    this.processForm.reset({ process: '', fte: null, effDate: null });
+    this.processForm.reset({
+      process: '',
+      fte: null,
+      effDate: null,
+      active: true,
+      terminationDate: null
+    });
     this.applyReadOnly();
   }
 
   cancelSubprocessEdit(): void {
     this.editingSubprocessId.set(null);
+
     this.subprocessForm.reset({
       parentId: 0,
       subProcess: '',
       effDate: null,
-      active: true
+      active: true,
+      terminationDate: null
     });
+
     this.applyReadOnly();
   }
 
