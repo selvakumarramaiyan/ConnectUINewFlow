@@ -22,7 +22,7 @@ function createMenuRoutes(items: SidebarMenuItem[]): Routes {
 
     routes.push({
       path: routePath,
-      
+
       data: { pageTitle: item.label },
       loadComponent: () =>
         import('./features/placeholder/placeholder').then(m => m.Placeholder)
@@ -47,7 +47,7 @@ export const routes: Routes = [
   // Login
   {
     path: 'login',
-    
+
     loadComponent: () =>
       import('./features/auth/login/login').then(m => m.Login)
   },
@@ -55,7 +55,7 @@ export const routes: Routes = [
   // Forgot Password
   {
     path: 'forgot-password',
-    
+
     loadComponent: () =>
       import('./features/auth/forgotpassword/forgotpassword').then(m => m.Forgotpassword)
   },
@@ -63,7 +63,7 @@ export const routes: Routes = [
   // OTP
   {
     path: 'otp',
-    
+
     loadComponent: () =>
       import('./features/auth/otp/otp').then(m => m.Otp)
   },
@@ -71,7 +71,7 @@ export const routes: Routes = [
   // set Password
   {
     path: 'set-password',
-    
+
     loadComponent: () =>
       import('./features/auth/setpassword/setpassword').then(m => m.Setpassword)
   },
@@ -88,21 +88,21 @@ export const routes: Routes = [
   // Existing profile routes outside main layout
   {
     path: 'connect/my-profile',
-    
+
     canActivate: [authGuard],
     loadComponent: () =>
       import('./shared/components/userprofile/my-profile/my-profile').then(m => m.MyProfile)
   },
   {
     path: 'connect/change-password',
-    
+
     canActivate: [authGuard],
     loadComponent: () =>
       import('./shared/components/userprofile/change-password/change-password').then(m => m.ChangePassword)
   },
   {
     path: 'connect/login-history',
-    
+
     canActivate: [authGuard],
     loadComponent: () =>
       import('./shared/components/userprofile/login-history/login-history').then(m => m.LoginHistory)
@@ -130,7 +130,7 @@ export const routes: Routes = [
       // Production
       {
         path: 'connect/production',
-        
+
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -138,7 +138,7 @@ export const routes: Routes = [
       // View SOP
       {
         path: 'connect/view-sop',
-        
+
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -153,7 +153,7 @@ export const routes: Routes = [
       // Analytics - By Client
       {
         path: 'connect/analytics/by-client',
-        
+
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -161,7 +161,7 @@ export const routes: Routes = [
       // Analytics - By Processor
       {
         path: 'connect/analytics/by-processor',
-        
+
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -169,7 +169,7 @@ export const routes: Routes = [
       // Analytics - Employee Monitor
       {
         path: 'connect/analytics/employee-monitor',
-        
+
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -177,7 +177,7 @@ export const routes: Routes = [
       // Reports
       {
         path: 'connect/reports',
-        
+
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -233,7 +233,7 @@ export const routes: Routes = [
       // Add SOP
       {
         path: 'connect/setting/add-sop',
-        
+
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -241,7 +241,7 @@ export const routes: Routes = [
       // SPLI - BDM
       {
         path: 'connect/setting/spli/bdm',
-        
+
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -249,7 +249,7 @@ export const routes: Routes = [
       // SPLI - Agency
       {
         path: 'connect/setting/spli/agency',
-        
+
         loadComponent: () =>
           import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
@@ -277,6 +277,63 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./shared/components/userprofile/login-history/login-history').then(m => m.LoginHistory)
       },
+
+      // ==========================================
+      // LEARN HUB - SOFT SKILLS TRAINING SETTING
+      // ==========================================
+
+      // Add and Update Process
+      {
+        path: 'learn-hub/soft-skills/soft-skills-training-setting/add-and-update-process',
+        title: 'Add and Update Process | CONNECT',
+        data: {
+          mode: 'process',
+          pageTitle: 'Add and Update Process'
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/soft-skills/training-setting/training-setting')
+            .then(m => m.TrainingSetting)
+      },
+
+      // Add and Update Module
+      {
+        path: 'learn-hub/soft-skills/soft-skills-training-setting/add-and-update-module',
+        title: 'Add and Update Module | CONNECT',
+        data: {
+          mode: 'module',
+          pageTitle: 'Add and Update Module'
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/soft-skills/training-setting/training-setting')
+            .then(m => m.TrainingSetting)
+      },
+
+      // Add and Update SubProcess
+      {
+        path: 'learn-hub/soft-skills/soft-skills-training-setting/add-and-update-subprocess',
+        title: 'Add and Update SubProcess | CONNECT',
+        data: {
+          mode: 'subprocess',
+          pageTitle: 'Add and Update SubProcess'
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/soft-skills/training-setting/training-setting')
+            .then(m => m.TrainingSetting)
+      },
+
+      {
+        // Dynamic Soft Skills Content
+        // Navigation is based on database VId only.
+        path: 'learn-hub/soft-skills/content/:vId',
+        title: 'Soft Skills Content | CONNECT',
+        data: {
+          pageTitle: 'Soft Skills Content'
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/soft-skills/soft-skills-content/soft-skills-content')
+            .then(m => m.SoftSkillsContent)
+      },
+
 
       // Generated routes for unfinished Connect Portal and Learn Hub screens
       // Must remain last
