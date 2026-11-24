@@ -257,7 +257,7 @@ export class ClientDemographics implements OnInit, OnChanges {
           }, { emitEvent: false });
 
           this.clientNameChange.emit(data.clientName ?? '');
-          
+
           this.updateTerminationValidation(active);
           this.ensureSelectedClientType();
           this.demographicsForm.markAsPristine();
@@ -304,6 +304,8 @@ export class ClientDemographics implements OnInit, OnChanges {
       phoneNo: values.phone.trim() || null,
       logos: null,
       startDate: formatDate(values.effectiveDate),
+      endDate: values.active ? null : formatDate(values.terminationDate),
+      status: values.active ? 1 : 0,
       typeOfClient: values.clientType
     };
 
