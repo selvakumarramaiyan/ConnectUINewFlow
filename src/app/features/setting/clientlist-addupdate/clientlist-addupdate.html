@@ -74,7 +74,7 @@
             <app-client-processes [clientId]="editingId" [readOnly]="isViewMode()" />
             }
             @case (3) {
-            <app-client-activities [clientName]="clientName()" [(activities)]="activities" />
+            <app-client-activities [clientId]="editingId" [clientName]="clientName()" [readOnly]="isViewMode()" />
             }
             @case (4) {
             <app-client-documents [clientName]="clientName()" [(documents)]="documents" />
