@@ -378,7 +378,11 @@ export class UserlistAddupdate implements OnInit {
     append('RoleId', values.role);
     const selectedRole = this.roleOptions().find(r => String(r.value) === String(values.role));
     append('RoleName', selectedRole?.label ?? '');
-    if (this.photoFile) body.append('photo', this.photoFile, this.photoFile.name);
+    append('Active', values.active);
+
+    if (this.photoFile) {
+      body.append('photo', this.photoFile, this.photoFile.name);
+    }
 
     this.isSubmitting.set(true);
     const request$ = this.isEditMode()
