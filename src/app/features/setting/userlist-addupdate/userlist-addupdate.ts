@@ -378,7 +378,7 @@ export class UserlistAddupdate implements OnInit {
     append('RoleId', values.role);
     const selectedRole = this.roleOptions().find(r => String(r.value) === String(values.role));
     append('RoleName', selectedRole?.label ?? '');
-    append('Active', values.active);
+    append('Active', this.isEditMode() ? values.active : true);
 
     if (this.photoFile) {
       body.append('photo', this.photoFile, this.photoFile.name);
@@ -394,13 +394,20 @@ export class UserlistAddupdate implements OnInit {
       finalize(() => this.isSubmitting.set(false))
     ).subscribe({
       next: response => {
-        if (response?.success === false || (response?.data === false)) {
-          this.showError(response.message || 'Unable to save user.');
+        if (response?.success === false || response?.data === false) {
+          this.showError(response?.message || 'Unable to save user.');
           return;
         }
-        this.showMessage('success', 'Success', response?.message || (this.isEditMode() ? 'User updated successfully.' : 'User created successfully.'));
-        // Navigate after the request succeeds; the list reloads from its API.
-        void this.router.navigateByUrl('/app/connect/setting/user-management');
+        this.messageService.add({
+          severity: 'success', summary: 'Success', detail: response?.message || (this.isEditMode()
+            ? 'User updated successfully.'
+            : 'User created successfully.'),
+          life: 2000
+        });
+
+        setTimeout(() => {
+          void this.router.navigateByUrl('/app/connect/setting/user-management');
+        }, 2000);
       },
       error: (error: HttpErrorResponse) => {
         const message = this.apiErrorMessage(error, 'Unable to save user.');

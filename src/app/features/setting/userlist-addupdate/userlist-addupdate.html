@@ -190,9 +190,9 @@
                         Date of Joining
                     </label>
                     <div class="min-w-0 sm:col-span-8">
-                        <p-datepicker inputId="dateOfJoining" formControlName="dateOfJoining" [showIcon]="true" appendTo="body"
-                            iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                            placeholder="Select date of joining" inputStyleClass="!px-3" />
+                        <p-datepicker inputId="dateOfJoining" formControlName="dateOfJoining" [showIcon]="true"
+                            appendTo="body" iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true"
+                            [readonlyInput]="true" placeholder="Select date of joining" inputStyleClass="!px-3" />
                     </div>
                 </div>
 
@@ -283,14 +283,14 @@
                 </div>
 
                 <!-- Active -->
+                @if (isEditMode()) {
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="activeStatus" class="sm:col-span-4">
-                        Active
-                    </label>
+                    <label for="activeStatus" class="sm:col-span-4">Active</label>
                     <div class="flex min-h-9 items-center sm:col-span-8">
                         <p-toggleswitch inputId="activeStatus" formControlName="active" />
                     </div>
                 </div>
+                }
 
                 <!-- Photo -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
