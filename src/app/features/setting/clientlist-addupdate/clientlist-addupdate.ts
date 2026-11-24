@@ -123,7 +123,6 @@ export class ClientlistAddupdate implements OnInit {
     this.currentStep.set(step);
   }
 
-
   async saveClient(): Promise<void> {
     if (this.isViewMode() || this.isSubmitting() || !this.validateStep(0)) return;
 
@@ -136,16 +135,14 @@ export class ClientlistAddupdate implements OnInit {
       const saved = await child.saveClient();
 
       if (saved) {
-        await this.router.navigateByUrl(
-          '/app/connect/setting/client-management'
-        );
+        this.clientName.set(child.demographicsForm.getRawValue().clientName.trim());
+        // Stay on Client Demographics screen.
+        // Do not navigate after saving.
       }
     } finally {
       this.isSubmitting.set(false);
     }
   }
-
-
 
   async updateDemographics(): Promise<void> {
     if (!this.isEditMode() || this.isViewMode() || this.isSubmitting()) return;
