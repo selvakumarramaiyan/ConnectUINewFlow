@@ -107,6 +107,15 @@ export class ClientProcesses implements OnInit, OnChanges {
   readonly processOptions = signal<ProcessOption[]>([]);
   readonly loadingProcessOptions = signal(false);
 
+  readonly clientProcessOptions = computed(() =>
+    this.processes()
+      .filter(item => item.active === 1)
+      .map(item => ({
+        label: item.process,
+        value: item.compiledId
+      }))
+  );
+
   private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
   private readonly processEndpoint = `${this.baseUrl}/api/Clients/processes`;
   private readonly subprocessEndpoint = `${this.baseUrl}/api/Clients/subprocesses`;
@@ -134,7 +143,7 @@ export class ClientProcesses implements OnInit, OnChanges {
   });
 
   readonly processNames = computed(() =>
-    new Map(this.processes().map(item => [item.psid, item.process]))
+    new Map(this.processes().map(item => [item.compiledId, item.process]))
   );
 
   readonly filteredProcesses = computed(() => {
@@ -622,7 +631,7 @@ export class ClientProcesses implements OnInit, OnChanges {
 
     const values = this.subprocessForm.getRawValue();
 
-    if (!this.processOptions().some(item => item.value === values.parentId)) {
+    if (!this.clientProcessOptions().some(item => item.value === values.parentId)) {
       showMessage(this.messages, 'warn', 'Invalid Process',
         'Please select a valid process.');
       return;

@@ -195,9 +195,10 @@
                         Process <span class="text-red-500">*</span>
                     </label>
                     <div class="min-w-0 sm:col-span-8">
-                        <p-select inputId="subprocessParent" formControlName="parentId" [options]="processOptions()"
-                            optionLabel="label" optionValue="value" placeholder="Select process" [filter]="true"
-                            [showClear]="true" [loading]="loadingProcessOptions()" appendTo="body" size="small"
+                        <p-select inputId="subprocessParent" formControlName="parentId"
+                            [options]="clientProcessOptions()" optionLabel="label" optionValue="value"
+                            placeholder="Select process" [filter]="true" [showClear]="true"
+                            [loading]="loadingProcesses()" [disabled]="clientId <= 0" appendTo="body" size="small"
                             [fluid]="true" />
                         @if (getFieldError('subprocess', 'parentId')) {
                         <small class="mt-1 block text-[11px] text-red-500">
@@ -278,8 +279,10 @@
                 <button type="submit"
                     [disabled]="savingSubprocess() || loadingSubprocesses() || deleting() || clientId <= 0"
                     class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white hover:bg-[#6815a8] disabled:cursor-not-allowed disabled:opacity-60">
-                    <i [class]="savingSubprocess() ? 'pi pi-spin pi-spinner' : editingSubprocessId() === null ? 'pi pi-plus' : 'pi pi-save'"></i>
-                    {{ savingSubprocess() ? 'Saving...' : editingSubprocessId() === null ? 'Add Subprocess' : 'Update  Subprocess' }}
+                    <i
+                        [class]="savingSubprocess() ? 'pi pi-spin pi-spinner' : editingSubprocessId() === null ? 'pi pi-plus' : 'pi pi-save'"></i>
+                    {{ savingSubprocess() ? 'Saving...' :
+                    editingSubprocessId() === null ? 'Add Subprocess' : 'Update Subprocess' }}
                 </button>
             </div>
             }
@@ -341,7 +344,7 @@
                         </div>
                     </td>
                     }
-                    <td class="!text-[12px] text-[#334155]">{{ getProcessName(subprocess.process) }}</td>
+                    <td class="!text-[12px] text-[#334155]">{{ subprocess.process }}</td>
                     <td class="!text-[12px] text-[#334155]">{{ subprocess.subProcess }}</td>
                     <td class="!text-[12px] text-[#334155]">
                         {{ subprocess.effDate ? (subprocess.effDate | date:'MM/dd/yyyy') : '-' }}
