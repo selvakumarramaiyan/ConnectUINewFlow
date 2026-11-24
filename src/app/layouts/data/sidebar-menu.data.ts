@@ -176,25 +176,20 @@ export const SIDEBAR_PROJECTS: SidebarProject[] = [
     project('learn-hub', 'Learn Hub', 'pi pi-book', [
         // SOFT SKILLS
         group('Soft Skills', [
-            group('Home', [
-                page('Dashboard'),
-                page('Archives')
-            ], 'pi pi-home'),
-            group('Resource Center (Process Name)', [
-                group('Interpersonal Skills (Module Name)', [
-                    page('Email Etiquette (Sub Process)')
-                ])
-            ], 'pi pi-book'),
+            // Dynamic Process, Module and SubProcess
+            // Loaded from GET /api/SoftSkills/sidebar
+
+            // Static Settings
             group('Soft Skills Training Setting', [
                 page('Add and Update Process'),
                 page('Add and Update Module'),
                 page('Add and Update SubProcess'),
-                page('Add and Update Questions'),
-                page('View Question and Answer')
+                // page('Add and Update Questions'),
+                // page('View Question and Answer')
             ], 'pi pi-cog'),
-            group('Others', [
-                page('Assign Video to Users')
-            ])
+            // group('Others', [
+            //     page('Assign Video to Users')
+            // ])
         ], 'pi pi-users'),
 
         // TECHNICAL SKILLS

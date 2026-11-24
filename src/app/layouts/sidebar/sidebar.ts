@@ -1,5 +1,5 @@
 
-import { Component, EventEmitter, HostListener, Input, Output, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, HostListener, Input, Output, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
@@ -8,6 +8,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionStateService } from '../../core/services/session-state.service';
 import { getSidebarProjectsByRole } from '../data/sidebar-menu.data';
 import { SidebarProject, SidebarMenuItem } from '../models/sidebar-menu.model';
+import { SoftSkillsService } from '../../core/services/soft-skills';
+import { buildSoftSkillsResourceMenu } from '../data/soft-skills-sidebar.mapper';
 
 @Component({
   selector: 'app-sidebar',
@@ -36,9 +38,29 @@ export class Sidebar {
   @Output() menuSelected = new EventEmitter<void>();
 
   // Role-based sidebar projects
-  readonly projects = computed<SidebarProject[]>(() =>
-    getSidebarProjectsByRole(this.sessionState.userRole())
-  );
+  readonly projects = computed<SidebarProject[]>(() => {
+
+    const baseProjects = getSidebarProjectsByRole(
+      this.sessionState.userRole()
+    );
+
+    const dynamicItems = this.softSkillsItems();
+
+    return baseProjects.map(project => {
+
+      if (project.id !== 'learn-hub') {
+        return project;
+      }
+
+      return {
+        ...project,
+        items: this.mergeSoftSkillsItems(
+          project.items,
+          dynamicItems
+        )
+      };
+    });
+  });
 
   // Sidebar menu state
   readonly activeProject = signal<string | null>(null);
@@ -47,6 +69,15 @@ export class Sidebar {
   // Floating menu state for collapsed sidebar
   readonly flyoutProject = signal<SidebarProject | null>(null);
   readonly flyoutOrigin = signal<CdkOverlayOrigin | null>(null);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly softSkillsService = inject(SoftSkillsService);
+
+  private readonly resourceMenuId =
+    'learn-hub-soft-skills-resource-center';
+
+  readonly softSkillsItems = signal<SidebarMenuItem[]>([]);
+  readonly loadingSoftSkillsSidebar = signal(false);
 
   // CDK overlay positions
   readonly flyoutPositions: ConnectedPosition[] = [
@@ -106,6 +137,24 @@ export class Sidebar {
         if (!this.activeProject() && availableProjects.length > 0) {
           this.activeProject.set(availableProjects[0].id);
         }
+      });
+    });
+
+    effect(() => {
+
+      const hasLearnHubAccess =
+        getSidebarProjectsByRole(
+          this.sessionState.userRole()
+        ).some(project => project.id === 'learn-hub');
+
+      untracked(() => {
+
+        if (hasLearnHubAccess) {
+          this.loadSoftSkillsSidebar();
+        } else {
+          this.softSkillsItems.set([]);
+        }
+
       });
     });
   }
@@ -204,5 +253,81 @@ export class Sidebar {
       }
     }
     return null;
+  }
+
+
+  private mergeSoftSkillsItems(
+    items: SidebarMenuItem[],
+    dynamicItems: SidebarMenuItem[]
+  ): SidebarMenuItem[] {
+
+    return items.map(item => {
+
+      if (item.id === 'learn-hub-soft-skills') {
+
+        return {
+          ...item,
+          children: [
+            ...dynamicItems,
+            ...(item.children ?? [])
+          ]
+        };
+      }
+
+      if (item.children?.length) {
+
+        return {
+          ...item,
+          children: this.mergeSoftSkillsItems(
+            item.children,
+            dynamicItems
+          )
+        };
+      }
+
+      return item;
+    });
+  }
+
+  loadSoftSkillsSidebar(): void {
+
+    this.loadingSoftSkillsSidebar.set(true);
+
+    this.softSkillsService.getSidebar()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+
+        next: response => {
+
+          this.loadingSoftSkillsSidebar.set(false);
+
+          if (!response.success) {
+            console.error(
+              'Unable to load Soft Skills sidebar:',
+              response.message
+            );
+            return;
+          }
+
+          const items = buildSoftSkillsResourceMenu(
+            response.data ?? []
+          );
+
+          this.softSkillsItems.set(items);
+
+          // Restore expanded state for current route
+          this.syncMenuWithRoute(this.router.url);
+        },
+
+        error: error => {
+
+          this.loadingSoftSkillsSidebar.set(false);
+
+          console.error(
+            'Soft Skills sidebar API failed:',
+            error
+          );
+        }
+      });
   }
 }
