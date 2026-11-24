@@ -176,4 +176,9 @@ export class ClientlistAddupdate implements OnInit {
   ): void {
     this.messages.add({ severity, summary, detail, life: 3000 });
   }
+
+  finish(): void {
+    if (this.isSubmitting()) return;
+    void this.router.navigateByUrl('/app/connect/setting/client-management');
+  }
 }
