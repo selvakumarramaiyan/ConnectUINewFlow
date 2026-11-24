@@ -415,6 +415,8 @@ export class ClientProcesses implements OnInit, OnChanges {
               (data.process ?? '').trim().toLowerCase()
           );
 
+          this.editingProcessId.set(data.compiledId);
+
           this.processForm.patchValue({
             processId: selectedProcess?.value ?? 0,
             fte: data.fte ?? null,
@@ -422,6 +424,7 @@ export class ClientProcesses implements OnInit, OnChanges {
             active: data.active === 1,
             terminationDate: data.active === 1 ? null : parseDate(data.termDate)
           });
+
           this.processForm.markAsPristine();
           this.processForm.markAsUntouched();
         },
