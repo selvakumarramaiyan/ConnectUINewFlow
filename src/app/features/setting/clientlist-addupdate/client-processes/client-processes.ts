@@ -35,6 +35,7 @@ interface ProcessRecord {
   process: string;
   active: number;
   effDate: string | null;
+  termDate: string | null;
   fte: number | null;
 }
 
@@ -45,6 +46,7 @@ interface SubprocessRecord {
   subProcess: string;
   active: number;
   effDate: string | null;
+  termDate: string | null;
 }
 
 interface ProcessOption {
@@ -418,7 +420,7 @@ export class ClientProcesses implements OnInit, OnChanges {
             fte: data.fte ?? null,
             effDate: parseDate(data.effDate),
             active: data.active === 1,
-            terminationDate: null
+            terminationDate: data.active === 1 ? null : parseDate(data.termDate)
           });
           this.processForm.markAsPristine();
           this.processForm.markAsUntouched();
@@ -461,7 +463,9 @@ export class ClientProcesses implements OnInit, OnChanges {
       clientId: this.clientId,
       process: selectedProcess.label,
       effDate: formatDate(values.effDate),
-      fte: values.fte
+      fte: values.fte,
+      active: values.active ? 1 : 0,
+      termDate: values.active ? null : formatDate(values.terminationDate)
     };
 
     this.savingProcess.set(true);
@@ -589,7 +593,7 @@ export class ClientProcesses implements OnInit, OnChanges {
             subProcess: data.subProcess ?? '',
             effDate: parseDate(data.effDate),
             active: data.active === 1,
-            terminationDate: null
+            terminationDate: data.active === 1 ? null : parseDate(data.termDate)
           });
           this.subprocessForm.markAsPristine();
           this.subprocessForm.markAsUntouched();
@@ -631,7 +635,8 @@ export class ClientProcesses implements OnInit, OnChanges {
       parentId: values.parentId,
       subProcess: values.subProcess.trim(),
       active: values.active ? 1 : 0,
-      effDate: formatDate(values.effDate)
+      effDate: formatDate(values.effDate),
+      termDate: values.active ? null : formatDate(values.terminationDate)
     };
 
     this.savingSubprocess.set(true);

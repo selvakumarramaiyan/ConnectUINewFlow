@@ -94,7 +94,7 @@
             Effective Date <span class="text-red-500">*</span>
         </label>
         <div class="min-w-0 sm:col-span-8">
-            <p-datepicker inputId="effectiveDate" formControlName="effectiveDate" [showIcon]="true" iconDisplay="input"
+            <p-datepicker inputId="effectiveDate" formControlName="effectiveDate" [showIcon]="true" iconDisplay="input" appendTo="body"
                 dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true" placeholder="Select effective date"
                 [fluid]="true" />
             @if (getFieldError('effectiveDate')) {

@@ -123,29 +123,20 @@ export class ClientlistAddupdate implements OnInit {
     this.currentStep.set(step);
   }
 
-
   async saveClient(): Promise<void> {
-    if (this.isViewMode() || this.isSubmitting() || !this.validateStep(0)) return;
+    if (this.isSubmitting() || this.isViewMode()) return;
 
-    const child = this.demographicsComponent;
-    if (!child) return;
+    const demographics = this.demographicsComponent;
+    if (!demographics) return;
 
     this.isSubmitting.set(true);
 
     try {
-      const saved = await child.saveClient();
-
-      if (saved) {
-        await this.router.navigateByUrl(
-          '/app/connect/setting/client-management'
-        );
-      }
+      await demographics.saveClient();
     } finally {
       this.isSubmitting.set(false);
     }
   }
-
-
 
   async updateDemographics(): Promise<void> {
     if (!this.isEditMode() || this.isViewMode() || this.isSubmitting()) return;
@@ -175,5 +166,17 @@ export class ClientlistAddupdate implements OnInit {
     detail: string
   ): void {
     this.messages.add({ severity, summary, detail, life: 3000 });
+  }
+
+  finish(): void {
+    if (this.isSubmitting()) return;
+    void this.router.navigateByUrl('/app/connect/setting/client-management');
+  }
+
+  onClientCreated(clientId: number): void {
+    if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
+
+    this.editingId = clientId;
+    this.isEditMode.set(true);
   }
 }

@@ -177,3 +177,17 @@ label {
 .p-tag {
   font-weight: normal;
 }
+
+textarea.p-inputtext {
+  font-size: var(--connect-control-font-size);
+  border-radius: var(--connect-control-radius);
+  border-color: var(--connect-control-border);
+  padding: 8px 12px;
+  line-height: 1.5;
+}
+
+.p-datatable .p-datatable-sort-icon {
+  width: 10px;
+  height: 10px;
+  font-size: 10px;
+}

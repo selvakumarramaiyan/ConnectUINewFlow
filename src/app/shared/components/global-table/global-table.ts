@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {Observable, Subject, catchError, debounceTime, distinctUntilChanged, finalize, of, startWith, switchMap , from as rxFrom } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, finalize, of, startWith, switchMap, from as rxFrom } from 'rxjs';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
@@ -46,7 +46,7 @@ export interface GridActionEvent<T> {
 export interface GridPagedResult<T> {
   columns: GridColumn[];
   actions: GridAction[];
-  filters: GridFilter[]; 
+  filters: GridFilter[];
   items: T[];
   page: number;
   pageSize: number;
@@ -83,7 +83,7 @@ export type DropdownResolver =
 @Component({
   selector: 'app-global-table',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableModule, TagModule, SelectModule , DatePickerModule],
+  imports: [CommonModule, FormsModule, TableModule, TagModule, SelectModule, DatePickerModule],
   templateUrl: './global-table.html',
   styleUrl: './global-table.scss'
 })
@@ -102,10 +102,9 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   @Input() searchPlaceholder = 'Search...';
   @Input() exportFileName = 'Export.xlsx';
   @Input() extraParams: Record<string, string | number | boolean | null | undefined> = {};
-//Karthi
-    // Parent supplies functions keyed by the SP's DropdownFunction name
+  // Parent supplies functions keyed by the SP's DropdownFunction name
   @Input() dropdownResolvers: Record<string, DropdownResolver> = {};
-   readonly filters = signal<GridFilter[]>([]);
+  readonly filters = signal<GridFilter[]>([]);
   readonly filterValues = signal<Record<string, unknown>>({});
   readonly dropdownOptions = signal<Record<string, DropdownOption[]>>({});
 
@@ -161,14 +160,14 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   ngOnInit(): void {
     this.sortBy.set(this.defaultSortBy);
     this.sortDirection.set(this.defaultSortDirection);
-      //karthi
-      this.filterChange$
+    //karthi
+    this.filterChange$
       .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.page.set(1);
         this.reload();
       });
-      //End
+    //End
 
     this.search$
       .pipe(
@@ -230,7 +229,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         this.columns.set(data.columns ?? []);
         this.actions.set(data.actions ?? []);
         //karthi
-         this.filters.set(data.filters ?? []);
+        this.filters.set(data.filters ?? []);
         this.initFilters(data.filters ?? []);
         //End
         this.rows.set(data.items ?? []);
@@ -246,7 +245,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.initialized) return;
 
-      if (changes['endpoint']) {
+    if (changes['endpoint']) {
       this.resetFilterState();
     }
     if (changes['endpoint'] || changes['extraParams']) {
@@ -400,7 +399,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   private buildParams(): HttpParams {
-   // debugger
+    // debugger
     let params = new HttpParams()
       .set('page', String(this.page()))
       .set('pageSize', String(this.pageSize));
@@ -422,7 +421,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     }
 
     //filter
-     const values = this.filterValues();
+    const values = this.filterValues();
     for (const f of this.filters()) {
       if (f.inputType?.toLowerCase() === 'hidden') continue;   // e.g. loggedInUserId comes from the token
 
@@ -622,7 +621,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
   // Runs on every response, but only seeds values the first time a field is seen.
   // Later responses echo the applied values, so they must not overwrite user input.
-    // Seeds each filter once from DefaultValue. If a seeded value would change
+  // Seeds each filter once from DefaultValue. If a seeded value would change
   // the request that was already sent, reload once so the data matches the UI.
   private initFilters(filters: GridFilter[]): void {
     const values = { ...this.filterValues() };
@@ -659,7 +658,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     }
   }
 
-   private loadDropdown(f: GridFilter): void {
+  private loadDropdown(f: GridFilter): void {
     const name = f.dropdownFunction;
     if (f.inputType?.toLowerCase() !== 'dropdown' || !name || this.loadedDropdowns.has(name)) return;
 
@@ -746,6 +745,6 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     }
   }
 
-//END
+  //END
 
 }
