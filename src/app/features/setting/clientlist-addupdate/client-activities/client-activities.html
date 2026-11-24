@@ -13,7 +13,7 @@
                     Process <span class="text-red-500">*</span>
                 </label>
                 <div class="min-w-0 sm:col-span-8">
-                    <p-select inputId="activityProcess" formControlName="process" [options]="processOptions"
+                    <p-select inputId="activityProcess" formControlName="process" [options]="processOptions()"
                         optionLabel="label" optionValue="value" placeholder="Select process" [filter]="true"
                         [showClear]="true" appendTo="body" size="small" [fluid]="true" />
                     @if (getFieldError('process')) {
@@ -48,15 +48,17 @@
                 </div>
             </div>
             <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                <label for="activityFrequency" class="sm:col-span-4">Frequency</label>
+                <label for="activityFrequency" class="sm:col-span-4">Frequency <span
+                        class="text-red-500">*</span></label>
                 <div class="min-w-0 sm:col-span-8">
-                    <p-select inputId="activityFrequency" formControlName="frequency" [options]="frequencyOptions"
+                    <p-select inputId="activityFrequency" formControlName="frequency" [options]="frequencyOptions()"
                         optionLabel="label" optionValue="value" placeholder="Select frequency" [showClear]="true"
                         appendTo="body" size="small" [fluid]="true" />
                 </div>
             </div>
             <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                <label for="activityEffectiveDate" class="sm:col-span-4">Effective Date</label>
+                <label for="activityEffectiveDate" class="sm:col-span-4">Effective Date <span
+                        class="text-red-500">*</span></label>
                 <div class="min-w-0 sm:col-span-8">
                     <p-datepicker inputId="activityEffectiveDate" formControlName="effectiveDate" [showIcon]="true"
                         iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
@@ -73,7 +75,8 @@
                 </div>
             </div>
             <div class="grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-12 sm:gap-3 xl:col-span-2">
-                <label for="activityDescription" class="pt-2 sm:col-span-2">Description</label>
+                <label for="activityDescription" class="pt-2 sm:col-span-2">Description <span
+                        class="text-red-500">*</span></label>
                 <div class="min-w-0 sm:col-span-10">
                     <textarea pInputText id="activityDescription" formControlName="description" rows="2"
                         placeholder="Enter activity description" class="w-full resize-y"></textarea>
@@ -86,14 +89,15 @@
             <h3 class="text-[14px] font-semibold text-[#7c1ac5]">SLA</h3>
             <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
                 <div class="grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="turnAroundTime" class="pt-2 sm:col-span-4">Turn Around Time</label>
+                    <label for="turnAroundTime" class="pt-2 sm:col-span-4">Turn Around Time <span
+                            class="text-red-500">*</span></label>
                     <div class="min-w-0 sm:col-span-8">
                         <textarea pInputText id="turnAroundTime" formControlName="turnAroundTime" rows="1"
                             placeholder="Enter turnaround time" class="w-full"></textarea>
                     </div>
                 </div>
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="accuracy" class="sm:col-span-4">Accuracy</label>
+                    <label for="accuracy" class="sm:col-span-4">Accuracy <span class="text-red-500">*</span></label>
                     <div class="min-w-0 sm:col-span-8">
                         <input pInputText id="accuracy" formControlName="accuracy" placeholder="e.g. 99%" />
                     </div>
@@ -107,7 +111,7 @@
                     </div>
                 </div>
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="activityFte" class="sm:col-span-4">FTE</label>
+                    <label for="activityFte" class="sm:col-span-4">FTE <span class="text-red-500">*</span></label>
                     <div class="min-w-0 sm:col-span-8">
                         <input pInputText id="activityFte" type="number" min="0" step="0.01" formControlName="fte"
                             placeholder="Enter FTE" />
@@ -150,7 +154,8 @@
             </h3>
             <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="clientSpoc1" class="sm:col-span-4">Client SPOC 1</label>
+                    <label for="clientSpoc1" class="sm:col-span-4">Client SPOC 1 <span
+                            class="text-red-500">*</span></label>
                     <div class="min-w-0 sm:col-span-8">
                         <input pInputText id="clientSpoc1" formControlName="clientSpoc1"
                             placeholder="Enter primary contact" />
@@ -176,13 +181,13 @@
         <!-- Form Actions -->
         <div class="flex flex-wrap items-center justify-end gap-3">
             @if (isEditing()) {
-            <button type="button" (click)="resetForm()"
+            <button type="button" (click)="resetForm()" [disabled]="readOnly || isSaving()"
                 class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#d1d9e6] bg-white px-5 text-[13px] font-medium text-[#596475] hover:bg-[#f8fafc]">
                 <i class="pi pi-times"></i>
                 Cancel Edit
             </button>
             }
-            <button type="submit"
+            <button type="submit" [disabled]="readOnly || isSaving() || isLoading() || clientId <= 0"
                 class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white hover:bg-[#6815a8]">
                 <i [class]="isEditing() ? 'pi pi-save' : 'pi pi-plus'"></i>
                 {{ isEditing() ? 'Update Activity' : 'Add Activity' }}
@@ -193,7 +198,7 @@
     <!-- Activity List -->
 
     <div>
-        <p-table [value]="filteredActivities()" [scrollable]="true" showGridlines
+        <p-table [value]="filteredActivities()" [scrollable]="true" showGridlines [loading]="isLoading()"
             [tableStyle]="{ 'min-width': '1100px' }" size="small">
 
             <ng-template #caption>
@@ -205,8 +210,9 @@
                             (input)="searchText.set($any($event.target).value)" placeholder="Search activities..."
                             class="w-full !pl-11 !pr-4 rounded-lg border border-[#e5e7eb] bg-[#faf9ff] text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
                     </div>
-                    <button type="button" (click)="exportExcel()" [disabled]="!filteredActivities().length"
-                        aria-label="Export Excel" title="Export Excel"
+                    <button type="button" (click)="exportExcel()"
+                        [disabled]="isLoading() || !filteredActivities().length" aria-label="Export Excel"
+                        title="Export Excel"
                         class="grid h-9 w-9 cursor-pointer place-items-center rounded-lg bg-[#16a34a] text-white hover:bg-[#15803d] disabled:cursor-not-allowed disabled:opacity-50">
                         <i class="pi pi-file-excel text-[16px]"></i>
                     </button>
@@ -246,12 +252,12 @@
                     <td>
                         <div class="flex items-center gap-1">
                             <button type="button" (click)="editActivity(activity)" aria-label="Edit activity"
-                                title="Edit"
+                                title="Edit" [disabled]="readOnly || isLoading() || isSaving() || isDeleting()"
                                 class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
                                 <i class="pi pi-pencil !text-[13px]"></i>
                             </button>
                             <button type="button" (click)="deleteActivity(activity)" aria-label="Delete activity"
-                                title="Delete"
+                                title="Delete" [disabled]="readOnly || isLoading() || isSaving() || isDeleting()"
                                 class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] transition-colors hover:bg-[#ffe4e6]">
                                 <i class="pi pi-trash !text-[13px]"></i>
                             </button>
