@@ -264,11 +264,11 @@ export class ClientProcesses implements OnInit, OnChanges {
     forkJoin({
       processes: this.http.get<ApiResponse<ProcessRecord[]>>(
         `${this.baseUrl}/api/Clients/${clientId}/processes`,
-        { params: { includeInactive: 'true' } }
+        { params: { includeInactive: 'false' } }
       ),
       subprocesses: this.http.get<ApiResponse<SubprocessRecord[]>>(
         `${this.baseUrl}/api/Clients/${clientId}/subprocesses`,
-        { params: { includeInactive: 'true' } }
+        { params: { includeInactive: 'false' } }
       )
     })
       .pipe(
@@ -315,7 +315,7 @@ export class ClientProcesses implements OnInit, OnChanges {
 
     this.http.get<ApiResponse<ProcessRecord[]>>(
       `${this.baseUrl}/api/Clients/${clientId}/processes`,
-      { params: { includeInactive: 'true' } }
+      { params: { includeInactive: 'false' } }
     )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -351,7 +351,7 @@ export class ClientProcesses implements OnInit, OnChanges {
 
     this.http.get<ApiResponse<SubprocessRecord[]>>(
       `${this.baseUrl}/api/Clients/${clientId}/subprocesses`,
-      { params: { includeInactive: 'true' } }
+      { params: { includeInactive: 'false' } }
     )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
