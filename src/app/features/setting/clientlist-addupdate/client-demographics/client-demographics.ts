@@ -47,6 +47,11 @@ interface ApiResponse<T> {
   errors: string[];
 }
 
+interface ClientSaveResult {
+  clientId: number;
+  isCreated: boolean;
+}
+
 @Component({
   selector: 'app-client-demographics',
   standalone: true,
@@ -67,6 +72,7 @@ export class ClientDemographics implements OnInit, OnChanges {
   private readonly destroyRef = inject(DestroyRef);
   private readonly messages = inject(MessageService);
   readonly clientNameChange = output<string>();
+  readonly clientCreated = output<number>();
 
   @Input() clientId = 0;
   @Input() readOnly = false;
@@ -313,8 +319,10 @@ export class ClientDemographics implements OnInit, OnChanges {
 
     try {
       const response = await firstValueFrom(
-        this.http.post<ApiResponse<unknown>>(this.clientsEndpoint, payload)
-          .pipe(takeUntilDestroyed(this.destroyRef))
+        this.http.post<ApiResponse<ClientSaveResult | null>>(
+          this.clientsEndpoint,
+          payload
+        ).pipe(takeUntilDestroyed(this.destroyRef))
       );
 
       if (!response.success) {
@@ -327,7 +335,24 @@ export class ClientDemographics implements OnInit, OnChanges {
         return false;
       }
 
+      if (!isUpdate) {
+        const newClientId = response.data?.clientId;
+
+        if (!Number.isSafeInteger(newClientId) || !newClientId || newClientId <= 0) {
+          showMessage(
+            this.messages,
+            'error',
+            'Invalid Response',
+            'Client was saved, but the API did not return a valid Client ID.'
+          );
+          return false;
+        }
+
+        this.clientCreated.emit(newClientId);
+      }
+
       this.demographicsForm.markAsPristine();
+      this.clientNameChange.emit(values.clientName.trim());
 
       showMessage(
         this.messages,
@@ -354,6 +379,7 @@ export class ClientDemographics implements OnInit, OnChanges {
       this.isSaving.set(false);
     }
   }
+
 
 
   getFieldError(field: string): boolean {
