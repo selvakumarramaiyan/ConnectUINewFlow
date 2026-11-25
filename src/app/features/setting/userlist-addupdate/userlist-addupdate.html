@@ -23,11 +23,7 @@
         </div>
         }
         <form [formGroup]="userForm" (ngSubmit)="saveUser()" novalidate>
-
-            <!-- Form Fields -->
             <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 p-5 xl:grid-cols-2">
-
-                <!-- First Name -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="firstName" class="sm:col-span-4">
                         First Name <span class="text-red-500">*</span>
@@ -41,8 +37,6 @@
                         }
                     </div>
                 </div>
-
-                <!-- Last Name -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="lastName" class="sm:col-span-4">
                         Last Name <span class="text-red-500">*</span>
@@ -56,8 +50,6 @@
                         }
                     </div>
                 </div>
-
-                <!-- User Name -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="userId" class="sm:col-span-4">
                         User Name (Emp ID) <span class="text-red-500">*</span>
@@ -72,8 +64,6 @@
                         }
                     </div>
                 </div>
-
-                <!-- Email -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="email" class="sm:col-span-4">
                         Email Address <span class="text-red-500">*</span>
@@ -88,8 +78,6 @@
                         }
                     </div>
                 </div>
-
-                <!-- Phone Number with Country Code -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="phone" class="sm:col-span-4">
                         Phone Number
@@ -105,8 +93,6 @@
                             class="connect-phone-input min-w-0 flex-1" />
                     </div>
                 </div>
-
-                <!-- Location -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="location" class="sm:col-span-4">
                         Location
@@ -115,8 +101,6 @@
                         <input pInputText id="location" formControlName="location" placeholder="Enter location" />
                     </div>
                 </div>
-
-                <!-- Designation -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="designation" class="sm:col-span-4">
                         Designation <span class="text-red-500">*</span>
@@ -131,8 +115,6 @@
                         }
                     </div>
                 </div>
-
-                <!-- Role -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="role" class="sm:col-span-4">
                         Role <span class="text-red-500">*</span>
@@ -147,8 +129,6 @@
                         }
                     </div>
                 </div>
-
-                <!-- Reporting Manager -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="reportingManager" class="sm:col-span-4">
                         Reporting Manager
@@ -159,8 +139,6 @@
                             placeholder="Select reporting manager" [filter]="true" [showClear]="true" size="small" />
                     </div>
                 </div>
-
-                <!-- Super Manager -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="superManager" class="sm:col-span-4">
                         Super Manager
@@ -171,8 +149,6 @@
                             [showClear]="true" size="small" />
                     </div>
                 </div>
-
-                <!-- Practice Area -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="practiceArea" class="sm:col-span-4">
                         Practice Area
@@ -183,8 +159,6 @@
                             [showClear]="true" size="small" />
                     </div>
                 </div>
-
-                <!-- Date of Joining -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="dateOfJoining" class="sm:col-span-4">
                         Date of Joining
@@ -195,8 +169,6 @@
                             [readonlyInput]="true" placeholder="Select date of joining" inputStyleClass="!px-3" />
                     </div>
                 </div>
-
-                <!-- Shift Type -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="shiftType" class="sm:col-span-4">
                         Shift Type
@@ -207,8 +179,6 @@
                             size="small" />
                     </div>
                 </div>
-
-                <!-- MIS -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label class="sm:col-span-4">
                         MIS
@@ -224,8 +194,6 @@
                         </label>
                     </div>
                 </div>
-
-                <!-- MFA -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="isMFA" class="sm:col-span-4">MFA <span class="text-red-500">*</span></label>
                     <div class="flex min-h-9 items-center sm:col-span-8">
@@ -235,8 +203,6 @@
                         }
                     </div>
                 </div>
-
-                <!-- Email Notify -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="emailNotify" class="sm:col-span-4">
                         Email Notify
@@ -247,8 +213,6 @@
                             [readonly]="userForm.controls.isMFA.value" />
                     </div>
                 </div>
-
-                <!-- Entity -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="entity" class="sm:col-span-4">
                         Entity
@@ -264,8 +228,6 @@
                         </label>
                     </div>
                 </div>
-
-                <!-- SPLI -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="spli" class="sm:col-span-4">
                         SPLI
@@ -281,8 +243,6 @@
                         </label>
                     </div>
                 </div>
-
-                <!-- Active -->
                 @if (isEditMode()) {
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="activeStatus" class="sm:col-span-4">Active</label>
@@ -291,8 +251,6 @@
                     </div>
                 </div>
                 }
-
-                <!-- Photo -->
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="photo" class="sm:col-span-4">
                         Photo
