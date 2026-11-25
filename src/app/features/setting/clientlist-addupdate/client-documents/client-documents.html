@@ -213,13 +213,13 @@
                             {{ msaFile()?.name || 'Choose MSA document' }}
                         </span>
                     </label>
-                    <input id="msaFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
-                        class="sr-only" (change)="onFileSelected($event, 'MSA')" />
+                    <input id="msaFile" type="file" accept=".pdf,application/pdf" class="sr-only"
+                        (change)="onFileSelected($event, 'MSA')" />
                 </div>
             </div>
         </div>
         <div class="flex justify-end">
-            <button type="button" (click)="addMSA()"
+            <button type="button" (click)="addMSA()" [disabled]="isSavingMSA() || clientId() <= 0"
                 class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white shadow-[0_7px_18px_rgba(124,26,197,0.18)] transition-colors hover:bg-[#6815a8]">
                 <i class="pi pi-plus"></i>
                 Add MSA
@@ -227,7 +227,7 @@
         </div>
         <!-- MSA List -->
         <div class="space-y-3">
-            <p-table [value]="msaDocuments()" dataKey="id" [scrollable]="true" showGridlines
+            <p-table [value]="msaDocuments()" dataKey="id" [loading]="isLoadingMSAs()" [scrollable]="true" showGridlines
                 [tableStyle]="{ 'min-width': '750px' }" size="small" styleClass="connect-compact-table">
                 <ng-template #caption>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -266,12 +266,11 @@
                     <tr class="transition-colors hover:!bg-[#fcfaff]">
                         <td class="!text-[12px] text-[#334155]">
                             <div class="flex items-center gap-1">
-                                <button type="button" (click)="viewDocument(doc)" aria-label="View MSA" title="View"
+                                <button type="button" (click)="viewMSA(doc)" aria-label="View MSA" title="View"
                                     class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
                                     <i class="pi pi-eye !text-[13px]"></i>
                                 </button>
-                                <button type="button" (click)="deleteDocument(doc)" aria-label="Delete MSA"
-                                    title="Delete"
+                                <button type="button" (click)="deleteMSA(doc)" aria-label="Delete MSA" title="Delete"
                                     class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] transition-colors hover:bg-[#ffe4e6]">
                                     <i class="pi pi-trash !text-[13px]"></i>
                                 </button>
@@ -365,8 +364,8 @@
         </div>
         <!-- SOP List -->
         <div class="space-y-3">
-            <p-table [value]="filteredSopDocuments()" dataKey="id" [scrollable]="true" showGridlines
-                [tableStyle]="{ 'min-width': '1100px' }" size="small" styleClass="connect-compact-table">
+            <p-table [value]="filteredSopDocuments()" dataKey="id" [loading]="isLoadingSOPs()" [scrollable]="true"
+                showGridlines [tableStyle]="{ 'min-width': '1100px' }" size="small" styleClass="connect-compact-table">
                 <ng-template #caption>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="relative w-full max-w-[250px]">
@@ -466,13 +465,13 @@
                             {{ otherFile()?.name || 'Choose document' }}
                         </span>
                     </label>
-                    <input id="otherFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
-                        class="sr-only" (change)="onFileSelected($event, 'OTHER')" />
+                    <input id="otherFile" type="file" accept=".pdf,application/pdf" class="sr-only"
+                        (change)="onFileSelected($event, 'OTHER')" />
                 </div>
             </div>
         </div>
         <div class="flex justify-end">
-            <button type="button" (click)="addOtherDocument()"
+            <button type="button" (click)="addOtherDocument()" [disabled]="isSavingOther() || clientId() <= 0"
                 class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white shadow-[0_7px_18px_rgba(124,26,197,0.18)] transition-colors hover:bg-[#6815a8]">
                 <i class="pi pi-plus"></i>
                 Add Document
@@ -480,8 +479,8 @@
         </div>
         <!-- Other Documents List -->
         <div class="space-y-3">
-            <p-table [value]="otherDocuments()" dataKey="id" [scrollable]="true" showGridlines
-                [tableStyle]="{ 'min-width': '750px' }" size="small" styleClass="connect-compact-table">
+            <p-table [value]="otherDocuments()" dataKey="id" [loading]="isLoadingOthers()" [scrollable]="true"
+                showGridlines [tableStyle]="{ 'min-width': '750px' }" size="small" styleClass="connect-compact-table">
                 <ng-template #caption>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="relative w-full max-w-[250px]">
@@ -519,12 +518,12 @@
                     <tr class="transition-colors hover:!bg-[#fcfaff]">
                         <td class="!text-[12px] text-[#334155]">
                             <div class="flex items-center gap-1">
-                                <button type="button" (click)="viewDocument(doc)" aria-label="View document"
+                                <button type="button" (click)="viewOtherDocument(doc)" aria-label="View document"
                                     title="View"
                                     class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
                                     <i class="pi pi-eye !text-[13px]"></i>
                                 </button>
-                                <button type="button" (click)="deleteDocument(doc)" aria-label="Delete document"
+                                <button type="button" (click)="deleteOtherDocument(doc)" aria-label="Delete document"
                                     title="Delete"
                                     class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] transition-colors hover:bg-[#ffe4e6]">
                                     <i class="pi pi-trash !text-[13px]"></i>

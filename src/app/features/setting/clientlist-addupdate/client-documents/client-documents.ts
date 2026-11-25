@@ -28,6 +28,7 @@ import {
   ConfirmationService,
   MessageService
 } from 'primeng/api';
+
 type DocumentCategory = 'SOW' | 'MSA' | 'OTHER';
 export interface ClientDocumentRecord {
   id: number;
@@ -40,6 +41,29 @@ export interface ClientDocumentRecord {
   fte: number | null;
   hourlyRate: number | null;
   flatFee: number | null;
+  createdBy: string;
+  createdDate: string;
+}
+interface DocumentApiRecord {
+  msaId?: number;
+  odsId?: number;
+  otherDocId?: number;
+  clientId?: number;
+  clientName?: string | null;
+  msaName?: string | null;
+  odsName?: string | null;
+  otherDocName?: string | null;
+  fileName?: string | null;
+  originalFileName?: string | null;
+  createdBy?: string | null;
+  createdByName?: string | null;
+  userName?: string | null;
+  createdDate?: string | null;
+}
+interface DocumentRow {
+  id: number;
+  clientName: string;
+  fileName: string;
   createdBy: string;
   createdDate: string;
 }
@@ -130,7 +154,22 @@ interface SopDocument {
   fileName: string;
   uploadedBy: string | null;
   uploadedDate: string;
-  file: File;
+}
+interface SopServerRecord {
+  sopId?: number;
+  id?: number;
+  clientId?: number;
+  clientName?: string | null;
+  processName?: string | null;
+  subprocessName?: string | null;
+  activityName?: string | null;
+  sopName?: string | null;
+  fileName?: string | null;
+  uploadedBy?: string | null;
+  createdByName?: string | null;
+  userName?: string | null;
+  uploadedDate?: string | null;
+  createdDate?: string | null;
 }
 @Component({
   selector: 'app-client-documents',
@@ -159,14 +198,26 @@ export class ClientDocuments {
   private readonly sopDestroyRef = inject(DestroyRef);
   private readonly sopExcelExport = inject(ExcelExportService);
   private readonly sowEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/sows`;
+  private readonly msaEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/msas`;
+  private readonly otherEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/otherdocs`;
+  private readonly sopEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/sops`;
+  private documentListVersion = 0;
+  readonly isLoadingMSAs = signal(false);
+  readonly isSavingMSA = signal(false);
+  readonly isDeletingMSA = signal(false);
+  readonly isLoadingOthers = signal(false);
+  readonly isSavingOther = signal(false);
+  readonly isDeletingOther = signal(false);
+  readonly isLoadingSOPs = signal(false);
+  readonly isDeletingSOP = signal(false);
+  readonly msaRecords = signal<DocumentRow[]>([]);
+  readonly otherRecords = signal<DocumentRow[]>([]);
   private sowListVersion = 0;
   private readonly sopApiUrl = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/Clients`;
-  private readonly http = inject(HttpClient);
   private sopRequestVersion = 0;
   private sopProcessVersion = 0;
   private sopSubprocessVersion = 0;
-  private sopNextId = 1;
-  private readonly sopPreviewUrls: string[] = [];
+
   // Values passed from the parent component.
   readonly clientId = input<number>(0);
   readonly clientName = input<string>('');
@@ -206,6 +257,7 @@ export class ClientDocuments {
       untracked(() => {
         if (id !== this.sopClientId()) this.onSopClientChange(id > 0 ? id : null);
         this.reloadSowForClient(id);
+        this.reloadDocumentsForClient(id);
       });
     });
   }
@@ -241,35 +293,14 @@ export class ClientDocuments {
       item.hourlyRate, item.flatFee, item.createdByName, item.createdDate
     ].some(value => String(value ?? '').toLowerCase().includes(keyword)));
   });
-  readonly msaDocuments = computed(() =>
-    this.filterDocuments('MSA', this.msaSearch())
-  );
-  readonly otherDocuments = computed(() =>
-    this.filterDocuments('OTHER', this.otherSearch())
-  );
-  // Filter documents by category and search text.
-  private filterDocuments(
-    category: DocumentCategory,
-    search: string
-  ): any[] {
+  readonly msaDocuments = computed(() => this.filterServerDocuments(this.msaRecords(), this.msaSearch()));
+  readonly otherDocuments = computed(() => this.filterServerDocuments(this.otherRecords(), this.otherSearch()));
+  // Filter server-backed MSA and Other Document rows
+  private filterServerDocuments(records: DocumentRow[], search: string): DocumentRow[] {
     const term = search.trim().toLowerCase();
-    return this.documents().filter(item => {
-      if (item.category !== category) {
-        return false;
-      }
-      if (!term) {
-        return true;
-      }
-      return [
-        item.clientName,
-        item.processName,
-        item.fileName,
-        item.createdByName,
-        item.createdDate
-      ].some(value =>
-        String(value ?? '').toLowerCase().includes(term)
-      );
-    });
+    if (!term) return records;
+    return records.filter(row => [row.clientName, row.fileName, row.createdBy, row.createdDate]
+      .some(value => String(value ?? '').toLowerCase().includes(term)));
   }
   // Select and validate uploaded file.
   onFileSelected(
@@ -281,36 +312,25 @@ export class ClientDocuments {
     if (!file) {
       return;
     }
-    const allowedExtensions = [
-      '.pdf',
-      '.doc',
-      '.docx',
-      '.xls',
-      '.xlsx',
-      '.txt',
-      '.png',
-      '.jpg',
-      '.jpeg'
-    ];
     const lastDot = file.name.lastIndexOf('.');
     const extension = lastDot >= 0
       ? file.name.slice(lastDot).toLowerCase()
       : '';
-    if ((category === 'SOW' && extension !== '.pdf') || !allowedExtensions.includes(extension)) {
+    if (extension !== '.pdf') {
       this.showMessage(
         'warn',
         'Invalid File',
-        category === 'SOW' ? 'Select a PDF document.' : 'Select a PDF, Word, Excel, image, or text document.'
+        'Select a PDF document.'
       );
       inputElement.value = '';
       return;
     }
-    const maximumFileSize = (category === 'SOW' ? 20 : 10) * 1024 * 1024;
+    const maximumFileSize = 20 * 1024 * 1024;
     if (file.size > maximumFileSize) {
       this.showMessage(
         'warn',
         'File Too Large',
-        `Maximum file size is ${category === 'SOW' ? 20 : 10} MB.`
+        'Maximum file size is 20 MB.'
       );
       inputElement.value = '';
       return;
@@ -361,7 +381,6 @@ export class ClientDocuments {
       }
     });
   }
-
   // SOW: Retrieve list from server
   private loadSows(clientId = this.clientId(), version = this.sowListVersion): void {
     if (clientId <= 0) return;
@@ -387,12 +406,10 @@ export class ClientDocuments {
     });
   }
 
-
   private mapSowRow(record: SowRecord): SowRow {
     const processId = record.processId ?? record.processIdCompiled ?? 0;
     const processName = record.processName ?? record.process ??
       this.processOptions().find(item => item.value === processId)?.label ?? '-';
-
     return {
       id: record.sowId,
       clientId: record.clientId,
@@ -407,8 +424,6 @@ export class ClientDocuments {
       createdDate: record.createdDate ?? ''
     };
   }
-
-
   // SOW: Create or update using multipart/form-data
   addSOW(): void {
     if (this.isSavingSow() || this.isDeletingSow() || this.clientId() <= 0) return;
@@ -471,7 +486,6 @@ export class ClientDocuments {
       error: (error: HttpErrorResponse) => this.showMessage('error', 'Save Failed', this.httpError(error, 'Unable to save SOW.'))
     });
   }
-
   // SOW: Get by ID before edit
   editSOW(row: SowRow): void {
     if (this.isSavingSow() || this.isLoadingSows() || this.isDeletingSow()) return;
@@ -507,17 +521,12 @@ export class ClientDocuments {
     this.editingSowId.set(null);
     this.resetSOWForm();
   }
-
-
   // SOW - View PDF
-
   // SOW - View PDF in New Tab
   viewSOW(row: SowRow): void {
     if (!Number.isSafeInteger(row.id) || row.id <= 0) return;
-
     const pdfWindow = window.open('', '_blank');
-
-    this.http.get(`${this.sowEndpoint}/${row.id}/file`, {
+    this.sopHttp.get(`${this.sowEndpoint}/${row.id}/file`, {
       responseType: 'blob'
     }).pipe(
       takeUntilDestroyed(this.sopDestroyRef)
@@ -528,9 +537,7 @@ export class ClientDocuments {
           this.showMessage('warn', 'PDF Unavailable', 'SOW PDF is empty.');
           return;
         }
-
         const pdfUrl = URL.createObjectURL(blob);
-
         if (pdfWindow && !pdfWindow.closed) {
           pdfWindow.location.href = pdfUrl;
         } else {
@@ -538,7 +545,6 @@ export class ClientDocuments {
           URL.revokeObjectURL(pdfUrl);
           return;
         }
-
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 60000);
       },
       error: (error: HttpErrorResponse) => {
@@ -553,8 +559,6 @@ export class ClientDocuments {
       }
     });
   }
-
-
 
   deleteSOW(row: SowRow): void {
     if (this.isDeletingSow() || this.isSavingSow()) return;
@@ -623,96 +627,251 @@ export class ClientDocuments {
   private httpError(error: HttpErrorResponse, fallback: string): string {
     return typeof error.error?.message === 'string' ? error.error.message : fallback;
   }
+  // MSA and Other Document - Load server lists on client change
+  private reloadDocumentsForClient(clientId: number): void {
+    const version = ++this.documentListVersion;
+    this.msaRecords.set([]);
+    this.otherRecords.set([]);
+    this.sopDocuments.set([]);
+    this.msaFile.set(null);
+    this.otherFile.set(null);
+    this.sopFile.set(null);
+    if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
+    this.loadMSAs(clientId, version);
+    this.loadOtherDocuments(clientId, version);
+    this.loadSOPs(clientId, version);
+  }
 
-  // Add MSA document.
+  private mapDocumentRow(record: DocumentApiRecord, category: 'MSA' | 'OTHER'): DocumentRow {
+    return {
+      id: category === 'MSA' ? (record.msaId ?? 0) : (record.odsId ?? record.otherDocId ?? 0),
+      clientName: record.clientName ?? this.clientName(),
+      fileName: category === 'MSA'
+        ? (record.msaName ?? record.fileName ?? record.originalFileName ?? '-')
+        : (record.odsName ?? record.otherDocName ?? record.fileName ?? record.originalFileName ?? '-'),
+      createdBy: record.createdByName ?? record.userName ?? record.createdBy ?? '-',
+      createdDate: record.createdDate ?? ''
+    };
+  }
+
+  private loadMSAs(clientId = this.clientId(), version = this.documentListVersion): void {
+    if (clientId <= 0) return;
+    this.isLoadingMSAs.set(true);
+    this.sopHttp.get<SowApiResponse<DocumentApiRecord[]>>(`${this.sopApiUrl}/${clientId}/msas`, {
+      params: { includeInactive: 'false' }
+    }).pipe(
+      takeUntilDestroyed(this.sopDestroyRef),
+      finalize(() => { if (version === this.documentListVersion) this.isLoadingMSAs.set(false); })
+    ).subscribe({
+      next: response => {
+        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+        if (response.success && Array.isArray(response.data)) {
+          this.msaRecords.set(response.data.map(item => this.mapDocumentRow(item, 'MSA')));
+        } else {
+          this.showMessage('error', 'MSA Load Failed', response.message || 'Unable to load MSA documents.');
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        if (version === this.documentListVersion) this.showMessage('error', 'MSA Load Failed', this.httpError(error, 'Unable to load MSA documents.'));
+      }
+    });
+  }
+
   addMSA(): void {
     const file = this.msaFile();
+    const clientId = this.clientId();
+    if (this.isSavingMSA() || clientId <= 0) return;
     if (!file) {
-      this.showMessage(
-        'warn',
-        'MSA Required',
-        'Please select an MSA document.'
-      );
+      this.showMessage('warn', 'MSA Required', 'Please select an MSA PDF.');
       return;
     }
-    this.addDocument({
-      category: 'MSA',
-      processName: '',
-      file,
-      fte: null,
-      hourlyRate: null,
-      flatFee: null
+    const payload = new FormData();
+    payload.append('clientId', String(clientId));
+    payload.append('files', file, file.name);
+    const version = this.documentListVersion;
+    this.isSavingMSA.set(true);
+    this.sopHttp.post<SowApiResponse<unknown>>(this.msaEndpoint, payload).pipe(
+      takeUntilDestroyed(this.sopDestroyRef),
+      finalize(() => this.isSavingMSA.set(false))
+    ).subscribe({
+      next: response => {
+        if (clientId !== this.clientId() || version !== this.documentListVersion) return;
+        if (!response?.success) {
+          this.showMessage('error', 'MSA Upload Failed', response?.message || 'Unable to upload MSA.');
+          return;
+        }
+        this.msaFile.set(null);
+        this.clearFileInput('msaFile');
+        this.showMessage('success', 'MSA Added', response.message || 'MSA uploaded successfully.');
+        this.loadMSAs(clientId, version);
+      },
+      error: (error: HttpErrorResponse) => this.showMessage('error', 'MSA Upload Failed', this.httpError(error, 'Unable to upload MSA.'))
     });
-    this.msaFile.set(null);
   }
-  // Add other document.
+
+  viewMSA(row: DocumentRow): void {
+    this.viewServerPdf(`${this.msaEndpoint}/${row.id}/file`, row.id, 'MSA');
+  }
+
+  deleteMSA(row: DocumentRow): void {
+    if (this.isDeletingMSA() || this.isSavingMSA() || row.id <= 0) return;
+    this.confirmationService.confirm({
+      header: 'Delete MSA',
+      message: `Are you sure you want to delete "${row.fileName}"?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'connect-dialog-delete',
+      rejectButtonStyleClass: 'connect-dialog-cancel',
+      accept: () => {
+        const clientId = this.clientId();
+        const version = this.documentListVersion;
+        this.isDeletingMSA.set(true);
+        this.sopHttp.delete<SowApiResponse<unknown>>(`${this.msaEndpoint}/${row.id}`, {
+          params: { clientId: String(clientId) }
+        }).pipe(
+          takeUntilDestroyed(this.sopDestroyRef),
+          finalize(() => this.isDeletingMSA.set(false))
+        ).subscribe({
+          next: response => {
+            if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+            if (!response?.success) {
+              this.showMessage('error', 'Delete Failed', response?.message || 'Unable to delete MSA.');
+              return;
+            }
+            this.showMessage('success', 'MSA Deleted', response.message || 'MSA deleted successfully.');
+            this.loadMSAs(clientId, version);
+          },
+          error: (error: HttpErrorResponse) => this.showMessage('error', 'Delete Failed', this.httpError(error, 'Unable to delete MSA.'))
+        });
+      }
+    });
+  }
+
+  // Other Documents - API backed
+  private loadOtherDocuments(clientId = this.clientId(), version = this.documentListVersion): void {
+    if (clientId <= 0) return;
+    this.isLoadingOthers.set(true);
+    this.sopHttp.get<SowApiResponse<DocumentApiRecord[]>>(`${this.sopApiUrl}/${clientId}/otherdocs`, {
+      params: { includeInactive: 'false' }
+    }).pipe(
+      takeUntilDestroyed(this.sopDestroyRef),
+      finalize(() => { if (version === this.documentListVersion) this.isLoadingOthers.set(false); })
+    ).subscribe({
+      next: response => {
+        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+        if (response.success && Array.isArray(response.data)) {
+          this.otherRecords.set(response.data.map(item => this.mapDocumentRow(item, 'OTHER')));
+        } else {
+          this.showMessage('error', 'Other Documents Load Failed', response.message || 'Unable to load documents.');
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        if (version === this.documentListVersion) this.showMessage('error', 'Other Documents Load Failed', this.httpError(error, 'Unable to load documents.'));
+      }
+    });
+  }
+
   addOtherDocument(): void {
     const file = this.otherFile();
+    const clientId = this.clientId();
+    if (this.isSavingOther() || clientId <= 0) return;
     if (!file) {
-      this.showMessage(
-        'warn',
-        'Document Required',
-        'Please select a document.'
-      );
+      this.showMessage('warn', 'Document Required', 'Please select a PDF document.');
       return;
     }
-    this.addDocument({
-      category: 'OTHER',
-      processName: '',
-      file,
-      fte: null,
-      hourlyRate: null,
-      flatFee: null
+    const payload = new FormData();
+    payload.append('clientId', String(clientId));
+    payload.append('files', file, file.name);
+    const version = this.documentListVersion;
+    this.isSavingOther.set(true);
+    this.sopHttp.post<SowApiResponse<unknown>>(this.otherEndpoint, payload).pipe(
+      takeUntilDestroyed(this.sopDestroyRef),
+      finalize(() => this.isSavingOther.set(false))
+    ).subscribe({
+      next: response => {
+        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+        if (!response?.success) {
+          this.showMessage('error', 'Upload Failed', response?.message || 'Unable to upload document.');
+          return;
+        }
+        this.otherFile.set(null);
+        this.clearFileInput('otherFile');
+        this.showMessage('success', 'Document Added', response.message || 'Document uploaded successfully.');
+        this.loadOtherDocuments(clientId, version);
+      },
+      error: (error: HttpErrorResponse) => this.showMessage('error', 'Upload Failed', this.httpError(error, 'Unable to upload document.'))
     });
-    this.otherFile.set(null);
   }
-  // Common Add Document method.
-  private addDocument(
-    data: {
-      category: DocumentCategory;
-      processName: string;
-      file: File;
-      fte: number | null;
-      hourlyRate: number | null;
-      flatFee: number | null;
-    }
-  ): void {
-    const nextId =
-      Math.max(
-        0,
-        ...this.documents().map(
-          item => Number(item.id) || 0
-        )
-      ) + 1;
-    const document: ClientDocumentRecord = {
-      id: nextId,
-      category: data.category,
-      clientId: this.clientId(),
-      clientName: this.clientName() || 'New Client',
-      processName: data.processName,
-      fileName: data.file.name,
-      file: data.file,
-      fte: data.fte,
-      hourlyRate: data.hourlyRate,
-      flatFee: data.flatFee,
-      createdBy: 'Demo User',
-      createdDate: new Date().toLocaleString('en-US')
-    };
-    // Update parent-owned model.
-    this.documents.update(items => [
-      ...items,
-      document
-    ]);
-    const documentType =
-      data.category === 'OTHER'
-        ? 'Document'
-        : data.category;
-    this.showMessage(
-      'success',
-      'Added Successfully',
-      `${documentType} added to the demo list.`
-    );
+
+  viewOtherDocument(row: DocumentRow): void {
+    this.viewServerPdf(`${this.otherEndpoint}/${row.id}/file`, row.id, 'Document');
   }
+
+  deleteOtherDocument(row: DocumentRow): void {
+    if (this.isDeletingOther() || this.isSavingOther() || row.id <= 0) return;
+    this.confirmationService.confirm({
+      header: 'Delete Document',
+      message: `Are you sure you want to delete "${row.fileName}"?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'connect-dialog-delete',
+      rejectButtonStyleClass: 'connect-dialog-cancel',
+      accept: () => {
+        const clientId = this.clientId();
+        const version = this.documentListVersion;
+        this.isDeletingOther.set(true);
+        this.sopHttp.delete<SowApiResponse<unknown>>(`${this.otherEndpoint}/${row.id}`, {
+          params: { clientId: String(clientId) }
+        }).pipe(
+          takeUntilDestroyed(this.sopDestroyRef),
+          finalize(() => this.isDeletingOther.set(false))
+        ).subscribe({
+          next: response => {
+            if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+            if (!response?.success) {
+              this.showMessage('error', 'Delete Failed', response?.message || 'Unable to delete document.');
+              return;
+            }
+            this.showMessage('success', 'Document Deleted', response.message || 'Document deleted successfully.');
+            this.loadOtherDocuments(clientId, version);
+          },
+          error: (error: HttpErrorResponse) => this.showMessage('error', 'Delete Failed', this.httpError(error, 'Unable to delete document.'))
+        });
+      }
+    });
+  }
+
+  // Shared PDF view using HttpClient so the auth interceptor is supported
+  private viewServerPdf(url: string, id: number, category: string): void {
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    const tab = window.open('', '_blank');
+    this.sopHttp.get(url, { responseType: 'blob' }).pipe(
+      takeUntilDestroyed(this.sopDestroyRef)
+    ).subscribe({
+      next: (blob: Blob) => {
+        if (!blob.size || !tab || tab.closed) {
+          tab?.close();
+          this.showMessage('warn', 'View Unavailable', !blob.size ? 'PDF is empty.' : 'Please allow pop-ups to view the PDF.');
+          return;
+        }
+        const fileUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+        tab.location.href = fileUrl;
+        setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
+      },
+      error: (error: HttpErrorResponse) => {
+        tab?.close();
+        this.showMessage('error', `${category} View Failed`, this.httpError(error, 'Unable to load PDF.'));
+      }
+    });
+  }
+
+  private clearFileInput(id: string): void {
+    const inputElement = document.getElementById(id) as HTMLInputElement | null;
+    if (inputElement) inputElement.value = '';
+  }
+
   // Validate billing amounts.
   private isValidAmount(
     value: number | null,
@@ -740,108 +899,31 @@ export class ClientDocuments {
     this.flatFee.set(null);
     this.sowFile.set(null);
   }
-  // View or download selected document.
-  viewDocument(document: any): void {
-    const file = document.file;
-    if (!(file instanceof File)) {
-      this.showMessage(
-        'warn',
-        'File Unavailable',
-        'The document file is not available in demo memory.'
-      );
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    const link = window.document.createElement('a');
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    const previewTypes = [
-      'application/pdf',
-      'image/png',
-      'image/jpeg',
-      'text/plain'
-    ];
-    if (!previewTypes.includes(file.type)) {
-      link.download = document.fileName || file.name;
-    }
-    link.click();
-    // Release the object URL after browser access.
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 60000);
-  }
-  // Delete document.
-  deleteDocument(document: any): void {
-    this.confirmationService.confirm({
-      header: 'Delete Document',
-      message: `Are you sure you want to delete "${document.fileName}"?`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Delete',
-      rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () => {
-        this.documents.update(items =>
-          items.filter(item => item.id !== document.id)
-        );
-        this.showMessage(
-          'success',
-          'Deleted',
-          'Document removed from demo data.'
-        );
-      }
-    });
-  }
-  // Export category documents to Excel.
-  exportExcel(category: DocumentCategory): void {
-    const records = this.documents().filter(
-      item => item.category === category
-    );
+  // MSA and Other Document - Excel export
+  async exportExcel(category: DocumentCategory): Promise<void> {
+    const records = category === 'MSA' ? this.msaDocuments() : category === 'OTHER' ? this.otherDocuments() : [];
     if (!records.length) {
-      this.showMessage(
-        'warn',
-        'No Records',
-        'No documents available to export.'
-      );
+      this.showMessage('warn', 'No Records', 'No documents available to export.');
       return;
     }
-    const rows = records.map(item => ({
-      'Client': item.clientName || '',
-      'Process': item.processName || '',
-      'Document': item.fileName || '',
-      'FTE': item.fte ?? '',
-      'Hourly Rate': item.hourlyRate ?? '',
-      'Flat Fee': item.flatFee ?? '',
-      'Created By': item.createdBy || '',
-      'Created Date': item.createdDate || ''
-    }));
-    // const worksheet = XLSX.utils.json_to_sheet(rows);
-    // const workbook = XLSX.utils.book_new();
-    // worksheet['!cols'] = [
-    //   { wch: 28 },
-    //   { wch: 32 },
-    //   { wch: 40 },
-    //   { wch: 12 },
-    //   { wch: 16 },
-    //   { wch: 16 },
-    //   { wch: 20 },
-    //   { wch: 24 }
-    // ];
-    // XLSX.utils.book_append_sheet(
-    //   workbook,
-    //   worksheet,
-    //   category
-    // );
-    // XLSX.writeFile(
-    //   workbook,
-    //   `CONNECT_Client_${category}_Documents.xlsx`
-    // );
-    this.showMessage(
-      'success',
-      'Export Completed',
-      'Document records exported successfully.'
-    );
+    try {
+      await this.sopExcelExport.export({
+        fileName: `CONNECT_Client_${category}_Documents_${this.clientId()}.xlsx`,
+        sheetName: category === 'MSA' ? 'MSA' : 'Other Documents',
+        columns: [
+          { header: 'Client', key: 'clientName', width: 30 },
+          { header: category === 'MSA' ? 'MSA' : 'Other Docs', key: 'fileName', width: 45 },
+          { header: 'Created By', key: 'createdBy', width: 25 },
+          { header: 'Created Date', key: 'createdDate', width: 25 }
+        ],
+        data: records
+      });
+    } catch (error) {
+      console.error(`${category} Excel export failed:`, error);
+      this.showMessage('error', 'Export Failed', 'Unable to export document list.');
+    }
   }
+
   // SOP: Cascading Dropdowns
   onSopClientChange(clientId: number | null): void {
     const version = ++this.sopRequestVersion;
@@ -874,6 +956,7 @@ export class ClientDocuments {
       }
     });
   }
+
   onSopProcessChange(processId: number | null): void {
     const version = ++this.sopProcessVersion;
     ++this.sopSubprocessVersion;
@@ -903,6 +986,7 @@ export class ClientDocuments {
       }
     });
   }
+
   onSopSubprocessChange(subprocessId: number | null): void {
     const version = ++this.sopSubprocessVersion;
     this.sopSubprocessId.set(subprocessId);
@@ -934,7 +1018,39 @@ export class ClientDocuments {
       }
     });
   }
-  // SOP: PDF Selection and Session Records
+  // SOP - Load server list (the API may not return process/activity names)
+  private loadSOPs(clientId = this.clientId(), version = this.documentListVersion): void {
+    if (clientId <= 0) return;
+    this.isLoadingSOPs.set(true);
+    this.sopHttp.get<SopApiResponse<SopServerRecord[]>>(`${this.sopApiUrl}/${clientId}/sops`, {
+      params: { includeInactive: 'false' }
+    }).pipe(
+      takeUntilDestroyed(this.sopDestroyRef),
+      finalize(() => { if (version === this.documentListVersion) this.isLoadingSOPs.set(false); })
+    ).subscribe({
+      next: response => {
+        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+        if (!response.success || !Array.isArray(response.data)) {
+          this.sopError(response.message || 'Unable to load SOPs.');
+          return;
+        }
+        this.sopDocuments.set(response.data.map(row => ({
+          id: row.sopId ?? row.id ?? 0,
+          clientName: row.clientName ?? this.clientName(),
+          processName: row.processName ?? '-',
+          subprocessName: row.subprocessName ?? '-',
+          activityName: row.activityName ?? '-',
+          fileName: row.sopName ?? row.fileName ?? '-',
+          uploadedBy: row.uploadedBy ?? row.createdByName ?? row.userName ?? null,
+          uploadedDate: row.uploadedDate ?? row.createdDate ?? ''
+        })));
+      },
+      error: (error: HttpErrorResponse) => {
+        if (version === this.documentListVersion) this.sopError(this.httpError(error, 'Unable to load SOPs.'));
+      }
+    });
+  }
+
   onSopFileSelected(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
     const file = inputElement.files?.[0] ?? null;
@@ -948,52 +1064,54 @@ export class ClientDocuments {
       this.sopError('Please select a PDF file.');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > 100 * 1024 * 1024) {
       this.sopFile.set(null);
       inputElement.value = '';
-      this.sopError('Maximum PDF file size is 10 MB.');
+      this.sopError('Maximum SOP request size is 100 MB.');
       return;
     }
     this.sopFile.set(file);
   }
+
   addSOP(): void {
     const clientId = this.sopClientId();
-    const processId = this.sopProcessId();
-    const subprocessId = this.sopSubprocessId();
-    const activityId = this.sopActivityId();
     const file = this.sopFile();
-    if (!clientId || !processId || !subprocessId || !activityId || !file) {
-      this.showMessage('warn', 'Validation Required', 'Select Client, Process, Subprocess, Activity and a PDF file.');
+    if (this.isUploadingSOP()) return;
+    if (!clientId || clientId !== this.clientId() || !file) {
+      this.showMessage('warn', 'Validation Required', 'Select a client and an SOP PDF.');
       return;
     }
-    const record: SopDocument = {
-      id: this.sopNextId++,
-      clientName: this.sopClientOptions().find(item => item.value === clientId)?.label ?? '',
-      processName: this.sopProcessOptions().find(item => item.value === processId)?.label ?? '',
-      subprocessName: this.sopSubprocessOptions().find(item => item.value === subprocessId)?.label ?? '',
-      activityName: this.sopActivityOptions().find(item => item.value === activityId)?.label ?? '',
-      fileName: file.name,
-      uploadedBy: null,
-      uploadedDate: new Date().toISOString(),
-      file
-    };
-    this.sopDocuments.update(items => [record, ...items]);
-    this.sopFile.set(null);
-    const fileInput = document.getElementById('sopFile') as HTMLInputElement | null;
-    if (fileInput) fileInput.value = '';
-    this.showMessage('success', 'SOP Added Locally', 'PDF added to the current page session; not uploaded to the server.');
+    // SOP API accepts ONLY clientId and files; Process/Subprocess/Activity are UI selections, not upload DTO fields.
+    const payload = new FormData();
+    payload.append('clientId', String(clientId));
+    payload.append('files', file, file.name);
+    const version = this.documentListVersion;
+    this.isUploadingSOP.set(true);
+    this.sopHttp.post<SopApiResponse<unknown>>(this.sopEndpoint, payload).pipe(
+      takeUntilDestroyed(this.sopDestroyRef),
+      finalize(() => this.isUploadingSOP.set(false))
+    ).subscribe({
+      next: response => {
+        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+        if (!response?.success) {
+          this.sopError(response?.message || 'Unable to upload SOP.');
+          return;
+        }
+        this.sopFile.set(null);
+        this.clearFileInput('sopFile');
+        this.showMessage('success', 'SOP Added', response.message || 'SOP uploaded successfully.');
+        this.loadSOPs(clientId, version);
+      },
+      error: (error: HttpErrorResponse) => this.sopError(this.httpError(error, 'Unable to upload SOP.'))
+    });
   }
+
   viewSOP(doc: SopDocument): void {
-    const url = URL.createObjectURL(doc.file);
-    const tab = window.open(url, '_blank');
-    if (!tab) {
-      URL.revokeObjectURL(url);
-      this.sopError('Allow pop-ups to view the PDF.');
-      return;
-    }
-    this.sopPreviewUrls.push(url);
+    this.viewServerPdf(`${this.sopEndpoint}/${doc.id}/file`, doc.id, 'SOP');
   }
+
   deleteSOP(doc: SopDocument): void {
+    if (this.isDeletingSOP() || this.isUploadingSOP() || doc.id <= 0) return;
     this.confirmationService.confirm({
       header: 'Delete SOP',
       message: `Are you sure you want to delete "${doc.fileName}"?`,
@@ -1003,11 +1121,30 @@ export class ClientDocuments {
       acceptButtonStyleClass: 'connect-dialog-delete',
       rejectButtonStyleClass: 'connect-dialog-cancel',
       accept: () => {
-        this.sopDocuments.update(items => items.filter(item => item.id !== doc.id));
-        this.showMessage('success', 'SOP Removed', 'SOP removed from the current page session.');
+        const clientId = this.clientId();
+        const version = this.documentListVersion;
+        this.isDeletingSOP.set(true);
+        this.sopHttp.delete<SopApiResponse<unknown>>(`${this.sopEndpoint}/${doc.id}`, {
+          params: { clientId: String(clientId) }
+        }).pipe(
+          takeUntilDestroyed(this.sopDestroyRef),
+          finalize(() => this.isDeletingSOP.set(false))
+        ).subscribe({
+          next: response => {
+            if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+            if (!response?.success) {
+              this.sopError(response?.message || 'Unable to delete SOP.');
+              return;
+            }
+            this.showMessage('success', 'SOP Deleted', response.message || 'SOP deleted successfully.');
+            this.loadSOPs(clientId, version);
+          },
+          error: (error: HttpErrorResponse) => this.sopError(this.httpError(error, 'Unable to delete SOP.'))
+        });
       }
     });
   }
+
   async exportSOPExcel(): Promise<void> {
     const docs = this.filteredSopDocuments();
     if (!docs.length) {
@@ -1027,13 +1164,14 @@ export class ClientDocuments {
           { header: 'Uploaded By', key: 'uploadedBy', width: 25 },
           { header: 'Uploaded Date', key: 'uploadedDate', width: 25 }
         ],
-        data: docs.map(({ file, ...rest }) => rest)
+        data: docs
       });
     } catch (error) {
       console.error('SOP Excel export failed:', error);
       this.sopError('Unable to export SOP list.');
     }
   }
+
   private sopError(detail: string): void {
     this.showMessage('error', 'SOP', detail);
   }
@@ -1041,6 +1179,7 @@ export class ClientDocuments {
   goPrevious(): void {
     this.previous.emit();
   }
+
   completeStep(): void {
     this.finish.emit();
   }
