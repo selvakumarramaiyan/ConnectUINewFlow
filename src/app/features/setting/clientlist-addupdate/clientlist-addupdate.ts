@@ -108,9 +108,13 @@ export class ClientlistAddupdate implements OnInit {
   }
 
   // Step Navigation
+  // Next Step
   nextStep(): void {
-    if (this.isSubmitting() || !this.validateStep(this.currentStep())) return;
-    this.currentStep.update(step => Math.min(step + 1, this.steps.length - 1));
+    if (!this.canNavigateNext()) return;
+    if (!this.validateStep(this.currentStep())) return;
+    this.currentStep.update(step =>
+      Math.min(step + 1, this.steps.length - 1)
+    );
   }
 
   previousStep(): void {
@@ -118,10 +122,30 @@ export class ClientlistAddupdate implements OnInit {
     this.currentStep.update(step => Math.max(0, step - 1));
   }
 
+  // Navigate by Clicking Step Heading
   goToStep(step: number): void {
     if (this.isSubmitting()) return;
-    if (step < 0 || step >= this.steps.length || step > this.currentStep()) return;
-    if (!this.validateStep(this.currentStep())) return;
+    if (step < 0 || step >= this.steps.length) return;
+
+    const current = this.currentStep();
+
+    // Current step - no action
+    if (step === current) return;
+
+    // Previous steps - always allowed
+    if (step < current) {
+      this.currentStep.set(step);
+      return;
+    }
+
+    // Only the immediate next step is clickable
+    if (step !== current + 1) return;
+
+    // Follow the same enabled/disabled condition as Next
+    if (!this.canNavigateNext()) return;
+
+    // Validate the current step before navigation
+    if (!this.validateStep(current)) return;
 
     this.currentStep.set(step);
   }
@@ -184,5 +208,16 @@ export class ClientlistAddupdate implements OnInit {
     detail: string
   ): void {
     this.messages.add({ severity, summary, detail, life: 3000 });
+  }
+
+  // Step Navigation Validation
+  canNavigateNext(): boolean {
+    if (this.isSubmitting()) return false;
+
+    if (this.currentStep() === 0) {
+      return this.isViewMode() || this.editingId > 0;
+    }
+
+    return this.currentStep() < this.steps.length - 1;
   }
 }
