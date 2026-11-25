@@ -48,6 +48,7 @@ interface DocumentApiRecord {
   createdByName?: string | null;
   userName?: string | null;
   createdDate?: string | null;
+  otherDocsName?: string | null;
 }
 interface DocumentRow {
   id: number;
@@ -654,7 +655,7 @@ export class ClientDocuments {
       clientName: record.clientName ?? this.clientName(),
       fileName: category === 'MSA'
         ? (record.msaName ?? record.fileName ?? record.originalFileName ?? '-')
-        : (record.odsName ?? record.otherDocName ?? record.fileName ?? record.originalFileName ?? '-'),
+        : (record.otherDocsName ?? record.odsName ?? record.otherDocName ?? record.fileName ?? record.originalFileName ?? '-'),
       createdBy: record.createdByName ?? record.userName ?? record.createdBy ?? '-',
       createdDate: record.createdDate ?? ''
     };

@@ -399,7 +399,6 @@
                         <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fileName">SOP Name
                             <p-sortIcon field="fileName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">PDF</th>
                         <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="uploadedBy">Uploaded By
                             <p-sortIcon field="uploadedBy" />
                         </th>
@@ -426,10 +425,6 @@
                         <td class="!text-[12px] text-[#334155]">{{ doc.subprocessName }}</td>
                         <td class="!text-[12px] text-[#334155]">{{ doc.activityName }}</td>
                         <td class="!text-[12px] text-[#334155]">{{ doc.fileName }}</td>
-                        <td class="!text-[12px] text-[#334155]">
-                            <button type="button" (click)="viewSOP(doc)"
-                                class="rounded-md bg-[#f3e8ff] px-3 py-1 text-[12px] font-medium text-[#7c3aed] hover:bg-[#e9d5ff]">View</button>
-                        </td>
                         <td class="!text-[12px] text-[#334155]">{{ doc.uploadedBy || '-' }}</td>
                         <td class="!text-[12px] text-[#334155]">{{ doc.uploadedDate ? (doc.uploadedDate |
                             date:'MM/dd/yyyy') : '-' }}</td>
@@ -437,7 +432,7 @@
                 </ng-template>
                 <ng-template #emptymessage>
                     <tr>
-                        <td colspan="9">
+                        <td colspan="8">
                             <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
                                 <i class="pi pi-file-pdf !text-[30px]"></i>
                                 <span class="text-[13px]">No SOP documents found.</span>
