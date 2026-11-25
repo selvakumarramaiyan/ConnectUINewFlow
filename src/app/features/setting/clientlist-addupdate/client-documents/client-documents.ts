@@ -69,6 +69,7 @@ interface SowRecord {
   hrly?: string | number | null;
   flatFee?: string | number | null;
   createdBy?: string | null;
+  createdByName?: string | null;
   userName?: string | null;
   createdDate?: string | null;
 }
@@ -87,7 +88,7 @@ interface SowRow {
   fte: string | null;
   hourlyRate: string | null;
   flatFee: string | null;
-  createdBy: string;
+  createdByName: string | null;
   createdDate: string;
 }
 // SOP API Models
@@ -237,7 +238,7 @@ export class ClientDocuments {
     if (!keyword) return rows;
     return rows.filter(item => [
       item.clientName, item.processName, item.fileName, item.fte,
-      item.hourlyRate, item.flatFee, item.createdBy, item.createdDate
+      item.hourlyRate, item.flatFee, item.createdByName, item.createdDate
     ].some(value => String(value ?? '').toLowerCase().includes(keyword)));
   });
   readonly msaDocuments = computed(() =>
@@ -263,7 +264,7 @@ export class ClientDocuments {
         item.clientName,
         item.processName,
         item.fileName,
-        item.createdBy,
+        item.createdByName,
         item.createdDate
       ].some(value =>
         String(value ?? '').toLowerCase().includes(term)
@@ -386,10 +387,12 @@ export class ClientDocuments {
     });
   }
 
+
   private mapSowRow(record: SowRecord): SowRow {
     const processId = record.processId ?? record.processIdCompiled ?? 0;
     const processName = record.processName ?? record.process ??
       this.processOptions().find(item => item.value === processId)?.label ?? '-';
+
     return {
       id: record.sowId,
       clientId: record.clientId,
@@ -400,10 +403,11 @@ export class ClientDocuments {
       fte: record.fte == null ? null : String(record.fte),
       hourlyRate: record.hrly == null ? null : String(record.hrly),
       flatFee: record.flatFee == null ? null : String(record.flatFee),
-      createdBy: record.createdBy ?? record.userName ?? '-',
+      createdByName: record.createdByName ?? null,
       createdDate: record.createdDate ?? ''
     };
   }
+
 
   // SOW: Create or update using multipart/form-data
   addSOW(): void {
@@ -605,7 +609,7 @@ export class ClientDocuments {
           { header: 'Hourly Rate', key: 'hourlyRate', width: 20 },
           { header: 'Flat Fee', key: 'flatFee', width: 20 },
           { header: 'SOW', key: 'fileName', width: 40 },
-          { header: 'Created By', key: 'createdBy', width: 25 },
+          { header: 'Created By', key: 'createdByName', width: 25 },
           { header: 'Created Date', key: 'createdDate', width: 25 }
         ],
         data: rows
