@@ -48,6 +48,7 @@ interface DocumentApiRecord {
   createdByName?: string | null;
   userName?: string | null;
   createdDate?: string | null;
+  otherDocsName?: string | null;
 }
 interface DocumentRow {
   id: number;
@@ -152,7 +153,7 @@ interface SopServerRecord {
   clientId?: number;
   clientName?: string | null;
   processName?: string | null;
-  subprocessName?: string | null;
+  subProcessName?: string | null;
   activityName?: string | null;
   sopName?: string | null;
   fileName?: string | null;
@@ -654,7 +655,7 @@ export class ClientDocuments {
       clientName: record.clientName ?? this.clientName(),
       fileName: category === 'MSA'
         ? (record.msaName ?? record.fileName ?? record.originalFileName ?? '-')
-        : (record.odsName ?? record.otherDocName ?? record.fileName ?? record.originalFileName ?? '-'),
+        : (record.otherDocsName ?? record.odsName ?? record.otherDocName ?? record.fileName ?? record.originalFileName ?? '-'),
       createdBy: record.createdByName ?? record.userName ?? record.createdBy ?? '-',
       createdDate: record.createdDate ?? ''
     };
@@ -1047,7 +1048,7 @@ export class ClientDocuments {
           id: row.sopId ?? row.id ?? 0,
           clientName: row.clientName ?? this.clientName(),
           processName: row.processName ?? '-',
-          subprocessName: row.subprocessName ?? '-',
+          subprocessName: row.subProcessName ?? '-',
           activityName: row.activityName ?? '-',
           fileName: row.sopName ?? row.fileName ?? '-',
           uploadedBy: row.uploadedBy ?? row.createdByName ?? row.userName ?? null,
@@ -1082,36 +1083,94 @@ export class ClientDocuments {
     this.sopFile.set(file);
   }
 
+  // SOP - Upload PDF
   addSOP(): void {
-    const clientId = this.sopClientId();
-    const file = this.sopFile();
     if (this.isUploadingSOP()) return;
-    if (!clientId || clientId !== this.clientId() || !file) {
-      this.showMessage('warn', 'Validation Required', 'Select a client and an SOP PDF.');
+
+    const clientId = this.sopClientId();
+    const processId = this.sopProcessId();
+    const subProcessId = this.sopSubprocessId();
+    const activityId = this.sopActivityId();
+    const file = this.sopFile();
+
+    // Validate required fields
+    if (!clientId || clientId !== this.clientId()) {
+      this.showMessage('warn', 'Client Required', 'Please select a client.');
       return;
     }
-    // SOP API accepts ONLY clientId and files; Process/Subprocess/Activity are UI selections, not upload DTO fields.
+
+    if (!processId) {
+      this.showMessage('warn', 'Process Required', 'Please select a process.');
+      return;
+    }
+
+    if (!subProcessId) {
+      this.showMessage('warn', 'Subprocess Required', 'Please select a subprocess.');
+      return;
+    }
+
+    if (!activityId) {
+      this.showMessage('warn', 'Activity Required', 'Please select an activity.');
+      return;
+    }
+
+    if (!file) {
+      this.showMessage('warn', 'SOP Required', 'Please select a SOP PDF.');
+      return;
+    }
+
+    // Resolve selected dropdown names
+    const processName = this.sopProcessOptions()
+      .find(item => item.value === processId)?.label ?? '';
+
+    const subProcessName = this.sopSubprocessOptions()
+      .find(item => item.value === subProcessId)?.label ?? '';
+
+    const activityName = this.sopActivityOptions()
+      .find(item => item.value === activityId)?.label ?? '';
+
+    // Prepare multipart/form-data payload
     const payload = new FormData();
-    payload.append('clientId', String(clientId));
-    payload.append('files', file, file.name);
+    payload.append('Files', file, file.name);
+    payload.append('ClientId', String(clientId));
+    payload.append('ProcessId', String(processId));
+    payload.append('SubProcessId', String(subProcessId));
+    payload.append('ActivityId', String(activityId));
+    payload.append('ProcessName', processName);
+    payload.append('SubProcessName', subProcessName);
+    payload.append('ActivityName', activityName);
+    payload.append('Active', '1');
+
     const version = this.documentListVersion;
     this.isUploadingSOP.set(true);
+
+    // Call Add SOP API
     this.sopHttp.post<SopApiResponse<unknown>>(this.sopEndpoint, payload).pipe(
       takeUntilDestroyed(this.sopDestroyRef),
       finalize(() => this.isUploadingSOP.set(false))
     ).subscribe({
       next: response => {
         if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+
         if (!response?.success) {
           this.sopError(response?.message || 'Unable to upload SOP.');
           return;
         }
+
         this.sopFile.set(null);
         this.clearFileInput('sopFile');
-        this.showMessage('success', 'SOP Added', response.message || 'SOP uploaded successfully.');
+
+        this.showMessage(
+          'success',
+          'SOP Added',
+          response.message || 'SOP uploaded successfully.'
+        );
+
         this.loadSOPs(clientId, version);
       },
-      error: (error: HttpErrorResponse) => this.sopError(this.httpError(error, 'Unable to upload SOP.'))
+      error: (error: HttpErrorResponse) => {
+        this.sopError(this.httpError(error, 'Unable to upload SOP.'));
+      }
     });
   }
 
