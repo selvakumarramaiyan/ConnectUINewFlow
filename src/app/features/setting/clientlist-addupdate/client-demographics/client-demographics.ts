@@ -13,6 +13,7 @@ import { environment } from '../../../../../environments/environment';
 import { formatDate, parseDate } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
 
+// API Models
 interface ClientTypeMaster {
   miscellaneousId: number;
   masterCode: string;
@@ -67,24 +68,32 @@ interface ClientSaveResult {
 })
 
 export class ClientDemographics implements OnInit, OnChanges {
+
+  // Dependencies
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly messages = inject(MessageService);
+
+  // Outputs
   readonly clientNameChange = output<string>();
   readonly clientCreated = output<number>();
 
+  // Inputs
   @Input() clientId = 0;
   @Input() readOnly = false;
 
+  // State Signals
   readonly isLoading = signal(false);
   readonly isSaving = signal(false);
   readonly clientTypeOptions = signal<ClientTypeOption[]>([]);
 
+  // API Endpoints
   private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
   private readonly clientsEndpoint = `${this.baseUrl}/api/Clients`;
   private readonly miscellaneousEndpoint = `${this.baseUrl}/api/miscellaneous`;
 
+  // Form
   readonly demographicsForm = this.fb.nonNullable.group({
     clientName: ['', [Validators.required, Validators.pattern(/\S/)]],
     address: ['', [Validators.required, Validators.pattern(/\S/)]],
@@ -98,14 +107,13 @@ export class ClientDemographics implements OnInit, OnChanges {
     terminationDate: this.fb.control<Date | null>(null)
   });
 
+  // Lifecycle
   ngOnInit(): void {
     this.demographicsForm.controls.active.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(active => this.updateTerminationValidation(active));
-
     this.updateTerminationValidation(this.demographicsForm.controls.active.value);
     this.applyReadOnly();
-
     if (this.clientId > 0) {
       this.loadClient();
     } else {
@@ -119,6 +127,7 @@ export class ClientDemographics implements OnInit, OnChanges {
     }
   }
 
+  // Form Helpers
   private applyReadOnly(): void {
     if (this.readOnly) {
       this.demographicsForm.disable({ emitEvent: false });
@@ -129,7 +138,6 @@ export class ClientDemographics implements OnInit, OnChanges {
 
   private updateTerminationValidation(active: boolean): void {
     const control = this.demographicsForm.controls.terminationDate;
-
     if (active) {
       control.clearValidators();
       control.setValue(null, { emitEvent: false });
@@ -137,10 +145,10 @@ export class ClientDemographics implements OnInit, OnChanges {
     } else {
       control.setValidators(Validators.required);
     }
-
     control.updateValueAndValidity({ emitEvent: false });
   }
 
+  // Client Type API
   private getClientTypeParams(): HttpParams {
     return new HttpParams()
       .set('masterType', 'Type_of_Client')
@@ -149,7 +157,6 @@ export class ClientDemographics implements OnInit, OnChanges {
 
   private loadClientTypes(): void {
     this.isLoading.set(true);
-
     this.http.get<ApiResponse<ClientTypeMaster[]>>(
       this.miscellaneousEndpoint,
       { params: this.getClientTypeParams() }
@@ -189,27 +196,23 @@ export class ClientDemographics implements OnInit, OnChanges {
         label: item.masterName.trim(),
         value: item.masterName.trim()
       }));
-
     this.clientTypeOptions.set(options);
     this.ensureSelectedClientType();
   }
 
   private ensureSelectedClientType(): void {
     const selected = this.demographicsForm.controls.clientType.value;
-
     if (!selected || this.clientTypeOptions().some(option => option.value === selected)) return;
-
     this.clientTypeOptions.update(options => [
       ...options,
       { label: selected, value: selected }
     ]);
   }
 
+  // Client Details API
   loadClient(): void {
     if (this.clientId <= 0) return;
-
     this.isLoading.set(true);
-
     forkJoin({
       client: this.http.get<ApiResponse<ClientDetails>>(
         `${this.clientsEndpoint}/${this.clientId}`
@@ -235,7 +238,6 @@ export class ClientDemographics implements OnInit, OnChanges {
               types.message || 'Unable to load client types.'
             );
           }
-
           if (!client.success || !client.data) {
             showMessage(
               this.messages,
@@ -245,10 +247,8 @@ export class ClientDemographics implements OnInit, OnChanges {
             );
             return;
           }
-
           const data = client.data;
           const active = data.active === true || data.active === 1;
-
           this.demographicsForm.patchValue({
             clientName: data.clientName ?? '',
             address: data.address ?? '',
@@ -261,9 +261,7 @@ export class ClientDemographics implements OnInit, OnChanges {
             active,
             terminationDate: active ? null : parseDate(data.endDate)
           }, { emitEvent: false });
-
           this.clientNameChange.emit(data.clientName ?? '');
-
           this.updateTerminationValidation(active);
           this.ensureSelectedClientType();
           this.demographicsForm.markAsPristine();
@@ -280,12 +278,10 @@ export class ClientDemographics implements OnInit, OnChanges {
       });
   }
 
-
+  // Save / Update Client
   async saveClient(): Promise<boolean> {
     if (this.readOnly || this.isSaving() || this.isLoading()) return false;
-
     this.demographicsForm.markAllAsTouched();
-
     if (this.demographicsForm.invalid) {
       showMessage(
         this.messages,
@@ -295,10 +291,8 @@ export class ClientDemographics implements OnInit, OnChanges {
       );
       return false;
     }
-
     const values = this.demographicsForm.getRawValue();
     const isUpdate = this.clientId > 0;
-
     const payload = {
       clientId: isUpdate ? this.clientId : 0,
       clientName: values.clientName.trim(),
@@ -314,9 +308,7 @@ export class ClientDemographics implements OnInit, OnChanges {
       status: values.active ? 1 : 0,
       typeOfClient: values.clientType
     };
-
     this.isSaving.set(true);
-
     try {
       const response = await firstValueFrom(
         this.http.post<ApiResponse<ClientSaveResult | null>>(
@@ -324,7 +316,6 @@ export class ClientDemographics implements OnInit, OnChanges {
           payload
         ).pipe(takeUntilDestroyed(this.destroyRef))
       );
-
       if (!response.success) {
         showMessage(
           this.messages,
@@ -334,10 +325,8 @@ export class ClientDemographics implements OnInit, OnChanges {
         );
         return false;
       }
-
       if (!isUpdate) {
         const newClientId = response.data?.clientId;
-
         if (!Number.isSafeInteger(newClientId) || !newClientId || newClientId <= 0) {
           showMessage(
             this.messages,
@@ -347,13 +336,10 @@ export class ClientDemographics implements OnInit, OnChanges {
           );
           return false;
         }
-
         this.clientCreated.emit(newClientId);
       }
-
       this.demographicsForm.markAsPristine();
       this.clientNameChange.emit(values.clientName.trim());
-
       showMessage(
         this.messages,
         'success',
@@ -362,26 +348,22 @@ export class ClientDemographics implements OnInit, OnChanges {
           ? 'Client updated successfully.'
           : 'Client created successfully.')
       );
-
       return true;
     } catch (error) {
       const httpError = error as HttpErrorResponse;
-
       showMessage(
         this.messages,
         'error',
         isUpdate ? 'Update Failed' : 'Save Failed',
         httpError.error?.message || 'Unable to save client details.'
       );
-
       return false;
     } finally {
       this.isSaving.set(false);
     }
   }
 
-
-
+  // Validation Helper
   getFieldError(field: string): boolean {
     const control = this.demographicsForm.get(field);
     return !!control && control.invalid && (control.touched || control.dirty);

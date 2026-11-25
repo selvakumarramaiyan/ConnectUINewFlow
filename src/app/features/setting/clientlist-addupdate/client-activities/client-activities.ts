@@ -18,11 +18,17 @@ import { formatDate, parseDate } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
 
 type Option<T extends string | number> = { label: string; value: T };
+
 interface ApiResponse<T> { data: T; success: boolean; message: string; statusCode: number; errors: string[]; }
+
 interface ClientProcess { compiledId: number; clientId: number; psid: number | null; process: string; active: number; }
+
 interface ClientSubprocess { compiledId: number; clientId: number; parentId: number; subProcess: string; active: number; }
+
 interface ProcessMaster { id: number; processName: string; }
+
 interface FrequencyMaster { miscellaneousId: number; masterName: string; isActive: boolean; }
+
 interface ActivityRecord {
   aid: number; clientId: number; clientName: string | null;
   processId: number; processName: string | null;
@@ -37,11 +43,13 @@ interface ActivityRecord {
   addedById?: number | null; addedDate?: string | null;
   updatedById?: number | null; updatedDate?: string | null;
 }
+
 interface ActivityRow extends ActivityRecord {
   id: number; process: string; subprocess: string;
   effectiveDate: string | null; createdBy: string | number | null;
   createdDate: string | null;
 }
+
 interface SubprocessRecord {
   compiledId: number;
   clientId: number;
@@ -62,21 +70,28 @@ interface SubprocessRecord {
 })
 
 export class ClientActivities implements OnInit, OnChanges {
+
+  // Dependencies
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly messages = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly excelExport = inject(ExcelExportService);
+
+  // API Endpoints
   private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
   private readonly clientsUrl = `${this.baseUrl}/api/Clients`;
   private readonly activitiesUrl = `${this.clientsUrl}/activities`;
   private requestVersion = 0;
 
+  // Component Inputs
   @Input() clientId = 0;
   @Input() readOnly = false;
   readonly clientName = input<string>('New Client');
   readonly activities = model<any[]>([]);
+
+  // UI State
   readonly isEditing = signal(false);
   readonly editingId = signal<number | null>(null);
   readonly searchText = signal('');
@@ -84,6 +99,8 @@ export class ClientActivities implements OnInit, OnChanges {
   readonly isSaving = signal(false);
   readonly isDeleting = signal(false);
   readonly isLoadingOptions = signal(false);
+
+  // Dropdown State
   readonly processOptions = signal<Option<number>[]>([]);
   readonly frequencyOptions = signal<Option<string>[]>([]);
   private readonly clientProcesses = signal<ClientProcess[]>([]);
@@ -91,7 +108,7 @@ export class ClientActivities implements OnInit, OnChanges {
   private readonly masterProcesses = signal<ProcessMaster[]>([]);
   readonly selectedProcess = signal<number | null>(null);
 
-
+  // Activity Form
   readonly activityForm = this.fb.nonNullable.group({
     process: [0, [Validators.required, Validators.min(1)]],
     subprocess: [0, [Validators.required, Validators.min(1)]],
@@ -112,13 +129,13 @@ export class ClientActivities implements OnInit, OnChanges {
     clientSpoc3: ['']
   });
 
+  // Computed Options
   readonly subprocessOptions = computed(() =>
     this.clientSubprocesses().map(item => ({
       label: item.subProcess,
       value: item.compiledId
     }))
   );
-
   readonly filteredActivities = computed(() => {
     const term = this.searchText().trim().toLowerCase();
     if (!term) return this.activities() as ActivityRow[];
@@ -128,49 +145,38 @@ export class ClientActivities implements OnInit, OnChanges {
     ].some(value => String(value ?? '').toLowerCase().includes(term)));
   });
 
+  // Lifecycle
   ngOnInit(): void {
     this.loadFrequencyOptions();
-
     this.activityForm.controls.process.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(processId => {
         const selectedId = Number(processId) || 0;
-
         this.selectedProcess.set(selectedId);
         this.activityForm.controls.subprocess.setValue(0, { emitEvent: false });
         this.clientSubprocesses.set([]);
-
         if (selectedId <= 0 || this.clientId <= 0) return;
-
         const selectedProcess = this.clientProcesses().find(
           item => item.compiledId === selectedId
         );
-
         if (!selectedProcess) return;
-
         const masterProcess = this.masterProcesses().find(
           item => item.processName.trim().toLowerCase() ===
             selectedProcess.process.trim().toLowerCase()
         );
-
         const parentId = masterProcess?.id ?? selectedProcess.psid;
-
         if (parentId && parentId > 0) {
           this.loadSubprocesses(parentId);
         }
       });
-
     this.activityForm.controls.process.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(processId => {
         const selectedId = Number(processId) || 0;
-
         this.selectedProcess.set(selectedId);
         this.activityForm.controls.subprocess.setValue(0, { emitEvent: false });
         this.clientSubprocesses.set([]);
-
         if (selectedId <= 0 || this.clientId <= 0) return;
-
         this.loadSubprocesses(selectedId);
       });
   }
@@ -191,6 +197,7 @@ export class ClientActivities implements OnInit, OnChanges {
     }
   }
 
+  // UI Helpers
   private applyReadOnly(): void {
     if (this.readOnly) this.activityForm.disable({ emitEvent: false });
     else this.activityForm.enable({ emitEvent: false });
@@ -200,6 +207,7 @@ export class ClientActivities implements OnInit, OnChanges {
     showMessage(this.messages, 'error', 'Request Failed', error.error?.message || fallback);
   }
 
+  // Dropdown API
   private loadDropdowns(): void {
     const version = this.requestVersion;
     this.isLoadingOptions.set(true);
@@ -231,9 +239,7 @@ export class ClientActivities implements OnInit, OnChanges {
 
   loadSubprocesses(parentId: number): void {
     this.clientSubprocesses.set([]);
-
     if (this.clientId <= 0 || parentId <= 0) return;
-
     this.http.get<ApiResponse<SubprocessRecord[]>>(
       `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses`,
       {
@@ -268,6 +274,7 @@ export class ClientActivities implements OnInit, OnChanges {
       });
   }
 
+  // Frequency API
   private loadFrequencyOptions(): void {
     this.http.get<ApiResponse<FrequencyMaster[]>>(`${this.baseUrl}/api/miscellaneous`,
       { params: { masterType: 'Client_Frequency', includeInactive: 'false' } })
@@ -282,6 +289,7 @@ export class ClientActivities implements OnInit, OnChanges {
       });
   }
 
+  // Activity Mapping
   private toRow(record: ActivityRecord): ActivityRow {
     return {
       ...record,
@@ -294,6 +302,7 @@ export class ClientActivities implements OnInit, OnChanges {
     };
   }
 
+  // Activity List API
   loadActivities(): void {
     if (this.clientId <= 0) return;
     const version = this.requestVersion;
@@ -313,11 +322,13 @@ export class ClientActivities implements OnInit, OnChanges {
       });
   }
 
+  // Form Validation
   getFieldError(field: string): boolean {
     const control = this.activityForm.get(field);
     return !!control && control.invalid && (control.touched || control.dirty);
   }
 
+  // Save Activity
   saveActivity(): void {
     if (this.readOnly || this.isSaving() || this.isLoading() || this.clientId <= 0) return;
     this.activityForm.markAllAsTouched();
@@ -374,6 +385,7 @@ export class ClientActivities implements OnInit, OnChanges {
       });
   }
 
+  // Edit Activity
   editActivity(activity: ActivityRow): void {
     if (this.readOnly || this.isLoading() || this.isSaving() || this.isDeleting()) return;
     const aid = activity.aid ?? activity.id;
@@ -419,6 +431,7 @@ export class ClientActivities implements OnInit, OnChanges {
       });
   }
 
+  // Delete Activity
   deleteActivity(activity: ActivityRow): void {
     if (this.readOnly || this.isDeleting() || this.isSaving()) return;
     const aid = activity.aid ?? activity.id;
@@ -453,6 +466,7 @@ export class ClientActivities implements OnInit, OnChanges {
     });
   }
 
+  // Form Reset
   resetForm(): void {
     this.activityForm.reset({
       process: 0, subprocess: 0, activityName: '', frequency: '', description: '',
@@ -465,6 +479,7 @@ export class ClientActivities implements OnInit, OnChanges {
     this.applyReadOnly();
   }
 
+  // Excel Export
   async exportExcel(): Promise<void> {
     const data = this.filteredActivities();
     if (!data.length) {

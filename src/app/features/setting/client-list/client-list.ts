@@ -1,27 +1,14 @@
-import {
-  Component,
-  DestroyRef,
-  ViewChild,
-  inject,
-  signal
-} from '@angular/core';
-
+import { Component, DestroyRef, ViewChild, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
-
 import { environment } from '../../../../environments/environment';
-
-import {
-  GlobalTable,
-  GridActionEvent
-} from '../../../shared/components/global-table/global-table';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
+import { GlobalTable, GridActionEvent } from '../../../shared/components/global-table/global-table';
 
 export interface ClientRecord {
   id?: number;
@@ -39,65 +26,51 @@ export interface ClientRecord {
 @Component({
   selector: 'app-client-list',
   standalone: true,
-  imports: [
-    GlobalTable,
-    ButtonModule,
-    ToastModule,
-    ConfirmDialogModule
-  ],
-  providers: [
-    ConfirmationService,
-    MessageService
-  ],
+  imports: [GlobalTable, ButtonModule, ToastModule, ConfirmDialogModule],
+  providers: [ConfirmationService, MessageService],
   templateUrl: './client-list.html',
   styleUrl: './client-list.scss'
 })
-
 export class ClientList {
+  // Dependencies
   private readonly router = inject(Router);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
 
+  // State
   readonly isDeleting = signal(false);
 
-  @ViewChild(GlobalTable)
-  grid?: GlobalTable<ClientRecord>;
+  // Global Table
+  @ViewChild(GlobalTable) grid?: GlobalTable<ClientRecord>;
 
-  readonly endpoint =
-    `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/Clients`;
+  // API Endpoint
+  readonly endpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/Clients`;
 
   // Add Client
   addClient(): void {
-    void this.router.navigateByUrl(
-      '/app/connect/setting/client-management/add'
-    );
+    void this.router.navigateByUrl('/app/connect/setting/client-management/add');
   }
 
-  // Handle actions returned by GlobalTable API
+  // Handle GlobalTable Actions
   onAction(event: GridActionEvent<Record<string, any>>): void {
     const client = event.row as ClientRecord;
 
     switch (event.method) {
-
       case 'viewClient':
         this.viewClient(client);
         break;
-
       case 'editClient':
         this.editClient(client);
         break;
-
       case 'deleteClient':
       case 'deactivateClient':
         this.deleteClient(client);
         break;
-
       case 'restoreClient':
         this.restoreClient(client);
         break;
-
       default:
         this.messageService.add({
           severity: 'warn',
@@ -108,6 +81,7 @@ export class ClientList {
     }
   }
 
+  // Client ID Helper
   private getClientId(client: ClientRecord): number | null {
     const id = client.clientId ?? client.clientID ?? client.id;
 
@@ -119,7 +93,6 @@ export class ClientList {
   // View Client
   viewClient(client: ClientRecord): void {
     const id = this.getClientId(client);
-
     if (id === null) {
       this.showError('Client ID is missing.');
       return;
@@ -137,7 +110,6 @@ export class ClientList {
   // Edit Client
   editClient(client: ClientRecord): void {
     const id = this.getClientId(client);
-
     if (id === null) {
       this.showError('Client ID is missing.');
       return;
@@ -145,9 +117,7 @@ export class ClientList {
 
     void this.router.navigate(
       ['/app/connect/setting/client-management', id, 'edit'],
-      {
-        state: { client }
-      }
+      { state: { client } }
     );
   }
 
@@ -156,7 +126,6 @@ export class ClientList {
     if (this.isDeleting()) return;
 
     const clientId = this.getClientId(client);
-
     if (clientId === null) {
       this.showError('Client ID is missing.');
       return;
@@ -170,16 +139,11 @@ export class ClientList {
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'connect-dialog-delete',
       rejectButtonStyleClass: 'connect-dialog-cancel',
-
       accept: () => {
         if (this.isDeleting()) return;
 
         this.isDeleting.set(true);
-
-        this.http.delete<{
-          success?: boolean;
-          message?: string;
-        } | null>(
+        this.http.delete<{ success?: boolean; message?: string } | null>(
           `${this.endpoint}/${encodeURIComponent(String(clientId))}`
         )
           .pipe(
@@ -209,13 +173,11 @@ export class ClientList {
               // Refresh GlobalTable using the API
               this.grid?.reload();
             },
-
             error: (error: HttpErrorResponse) => {
               this.messageService.add({
                 severity: 'error',
                 summary: 'Delete Failed',
-                detail: error.error?.message ||
-                  'Unable to delete client. Please try again.',
+                detail: error.error?.message || 'Unable to delete client. Please try again.',
                 life: 3000
               });
             }
@@ -227,7 +189,6 @@ export class ClientList {
   // Restore Client
   restoreClient(client: ClientRecord): void {
     const id = this.getClientId(client);
-
     if (id === null) {
       this.showError('Client ID is missing.');
       return;
@@ -242,17 +203,17 @@ export class ClientList {
     });
   }
 
-  // Export currently loaded API page
+  // Export Currently Loaded API Page
   async exportExcel(): Promise<void> {
     try {
       await this.grid?.exportExcel();
     } catch (error) {
       console.error('Client Excel export failed:', error);
-
       this.showError('Unable to export clients to Excel.');
     }
   }
 
+  // Error Notification
   private showError(detail: string): void {
     this.messageService.add({
       severity: 'error',

@@ -51,10 +51,9 @@ export class UserList {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isDeleting = signal(false);
+  readonly endpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/users`;
 
   @ViewChild(GlobalTable) grid?: GlobalTable<UserRecord>;
-
-  readonly endpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/users`;
 
   addUser(): void {
     void this.router.navigateByUrl('/app/connect/setting/user-management/add');
@@ -79,10 +78,6 @@ export class UserList {
 
       case 'deactivateUser':
         this.deleteUser(user);
-        break;
-
-      case 'resetPassword':
-        this.resetPassword(user);
         break;
 
       default:
