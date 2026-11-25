@@ -162,13 +162,9 @@
                     <tr class="transition-colors hover:!bg-[#fcfaff]">
                         <td class="!text-[12px] text-[#334155]">
                             <div class="flex items-center gap-1">
-                                <button type="button" (click)="editSOW(doc)" aria-label="Edit SOW" title="Edit"
-                                    [disabled]="isSavingSow() || isDeletingSow()"
-                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]">
-                                    <i class="pi pi-pencil !text-[13px]"></i>
-                                </button>
-                                <button type="button" (click)="viewSOW(doc)" aria-label="View SOW" title="View"
-                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
+                                <button type="button" (click)="viewSOW(doc)" [disabled]="!doc.id || doc.id <= 0"
+                                    aria-label="View SOW" title="View"
+                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff] disabled:cursor-not-allowed disabled:opacity-50">
                                     <i class="pi pi-eye !text-[13px]"></i>
                                 </button>
                                 <button type="button" (click)="deleteSOW(doc)" aria-label="Delete SOW" title="Delete"
@@ -183,7 +179,7 @@
                         <td class="!text-[12px] text-[#334155]">{{ doc.hourlyRate ?? '-' }}</td>
                         <td class="!text-[12px] text-[#334155]">{{ doc.flatFee ?? '-' }}</td>
                         <td class="!text-[12px] text-[#334155]">{{ doc.fileName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.createdBy }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.createdByName }}</td>
                         <td class="!text-[12px] text-[#334155]">{{ doc.createdDate }}</td>
                     </tr>
                 </ng-template>

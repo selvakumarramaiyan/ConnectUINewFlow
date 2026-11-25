@@ -160,6 +160,7 @@ export class ClientDocuments {
   private readonly sowEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/sows`;
   private sowListVersion = 0;
   private readonly sopApiUrl = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/Clients`;
+  private readonly http = inject(HttpClient);
   private sopRequestVersion = 0;
   private sopProcessVersion = 0;
   private sopSubprocessVersion = 0;
@@ -503,11 +504,53 @@ export class ClientDocuments {
     this.resetSOWForm();
   }
 
+
+  // SOW - View PDF
+
+  // SOW - View PDF in New Tab
   viewSOW(row: SowRow): void {
-    if (!row.id || row.id <= 0) return;
-    // An anonymous file endpoint permits the browser to stream the inline PDF.
-    window.open(`${this.sowEndpoint}/${row.id}/file`, '_blank', 'noopener,noreferrer');
+    if (!Number.isSafeInteger(row.id) || row.id <= 0) return;
+
+    const pdfWindow = window.open('', '_blank');
+
+    this.http.get(`${this.sowEndpoint}/${row.id}/file`, {
+      responseType: 'blob'
+    }).pipe(
+      takeUntilDestroyed(this.sopDestroyRef)
+    ).subscribe({
+      next: (blob: Blob) => {
+        if (!blob.size) {
+          pdfWindow?.close();
+          this.showMessage('warn', 'PDF Unavailable', 'SOW PDF is empty.');
+          return;
+        }
+
+        const pdfUrl = URL.createObjectURL(blob);
+
+        if (pdfWindow && !pdfWindow.closed) {
+          pdfWindow.location.href = pdfUrl;
+        } else {
+          this.showMessage('warn', 'Popup Blocked', 'Please allow pop-ups to view the PDF.');
+          URL.revokeObjectURL(pdfUrl);
+          return;
+        }
+
+        setTimeout(() => URL.revokeObjectURL(pdfUrl), 60000);
+      },
+      error: (error: HttpErrorResponse) => {
+        pdfWindow?.close();
+        this.showMessage(
+          'error',
+          'View Failed',
+          error.status === 404
+            ? 'SOW PDF was not found.'
+            : 'Unable to load SOW PDF.'
+        );
+      }
+    });
   }
+
+
 
   deleteSOW(row: SowRow): void {
     if (this.isDeletingSow() || this.isSavingSow()) return;
