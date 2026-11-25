@@ -8,6 +8,9 @@ import {
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { TableModule } from 'primeng/table';
 
 export interface WorkforceUser {
   id: number;
@@ -34,7 +37,12 @@ export interface WorkforceAssignment {
 @Component({
   selector: 'app-client-workforce',
   standalone: true,
-  imports: [FormsModule],
+  imports: [
+    FormsModule,
+    TableModule,
+    InputTextModule,
+    SelectModule
+  ],
   templateUrl: './client-workforce.html'
 })
 export class ClientWorkforce {
@@ -95,6 +103,8 @@ export class ClientWorkforce {
     }
   ]);
 
+
+
   readonly selectedUserId = signal<number | null>(null);
   readonly assignmentType = signal('Permanent');
   readonly searchText = signal('');
@@ -106,6 +116,18 @@ export class ClientWorkforce {
     'Temporary',
     'Backup'
   ];
+
+  readonly userOptions = computed(() =>
+    this.availableUsers().map(user => ({
+      label: `${user.firstName} ${user.lastName} (${user.username})`,
+      value: user.id
+    }))
+  );
+
+  readonly assignmentTypeOptions = this.assignmentTypes.map(type => ({
+    label: type,
+    value: type
+  }));
 
   // Users not currently assigned to this client
   readonly availableUsers = computed(() => {
