@@ -1,4 +1,3 @@
-
 import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastModule } from 'primeng/toast';
@@ -34,12 +33,15 @@ import {
 })
 
 export class ClientlistAddupdate implements OnInit {
+  // Dependencies
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly messages = inject(MessageService);
 
+  // Child Components
   @ViewChild(ClientDemographics) demographicsComponent?: ClientDemographics;
 
+  // State Signals
   readonly currentStep = signal(0);
   readonly isEditMode = signal(false);
   readonly isViewMode = signal(false);
@@ -48,6 +50,7 @@ export class ClientlistAddupdate implements OnInit {
 
   editingId = 0;
 
+  // Wizard Steps
   readonly steps = [
     { label: 'Client Demographics', icon: 'pi pi-building' },
     { label: 'Client Contact', icon: 'pi pi-address-book' },
@@ -57,12 +60,14 @@ export class ClientlistAddupdate implements OnInit {
     { label: 'Workforce', icon: 'pi pi-users' }
   ];
 
+  // Data Signals
   readonly processes = signal<ClientProcess[]>([]);
   readonly subprocesses = signal<ClientSubprocess[]>([]);
   readonly activities = signal<ClientActivity[]>([]);
   readonly documents = signal<ClientDocument[]>([]);
   readonly workforceAssignments = signal<WorkforceAssignment[]>([]);
 
+  // Initialization
   ngOnInit(): void {
     this.isViewMode.set(this.route.snapshot.queryParamMap.get('mode') === 'view');
 
@@ -79,12 +84,11 @@ export class ClientlistAddupdate implements OnInit {
     this.isEditMode.set(true);
   }
 
-
+  // Step Validation
   private validateStep(step: number): boolean {
     if (this.isViewMode() || step !== 0) return true;
 
     const child = this.demographicsComponent;
-
     if (!child || child.isLoading()) return false;
 
     const form = child.demographicsForm;
@@ -100,11 +104,10 @@ export class ClientlistAddupdate implements OnInit {
     }
 
     this.clientName.set(form.getRawValue().clientName.trim());
-
     return true;
   }
 
-
+  // Step Navigation
   nextStep(): void {
     if (this.isSubmitting() || !this.validateStep(this.currentStep())) return;
     this.currentStep.update(step => Math.min(step + 1, this.steps.length - 1));
@@ -123,6 +126,7 @@ export class ClientlistAddupdate implements OnInit {
     this.currentStep.set(step);
   }
 
+  // Client Save / Update
   async saveClient(): Promise<void> {
     if (this.isSubmitting() || this.isViewMode()) return;
 
@@ -154,18 +158,18 @@ export class ClientlistAddupdate implements OnInit {
     }
   }
 
+  // Client Created Callback
+  onClientCreated(clientId: number): void {
+    if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
 
+    this.editingId = clientId;
+    this.isEditMode.set(true);
+  }
+
+  // Navigation Actions
   cancel(): void {
     if (this.isSubmitting()) return;
     void this.router.navigateByUrl('/app/connect/setting/client-management');
-  }
-
-  private showMessage(
-    severity: 'success' | 'warn' | 'error',
-    summary: string,
-    detail: string
-  ): void {
-    this.messages.add({ severity, summary, detail, life: 3000 });
   }
 
   finish(): void {
@@ -173,10 +177,12 @@ export class ClientlistAddupdate implements OnInit {
     void this.router.navigateByUrl('/app/connect/setting/client-management');
   }
 
-  onClientCreated(clientId: number): void {
-    if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
-
-    this.editingId = clientId;
-    this.isEditMode.set(true);
+  // Notification Helper
+  private showMessage(
+    severity: 'success' | 'warn' | 'error',
+    summary: string,
+    detail: string
+  ): void {
+    this.messages.add({ severity, summary, detail, life: 3000 });
   }
 }
