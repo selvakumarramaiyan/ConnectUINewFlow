@@ -140,7 +140,6 @@ export const SIDEBAR_PROJECTS: SidebarProject[] = [
         group('Setting', [
             page('User Management'),
             page('Client Management'),
-            page('Add SOP'),
             group('SPLI', [
                 page('BDM'),
                 page('Agency')

@@ -1,6 +1,7 @@
-
 import {
   Component,
+  DestroyRef,
+  effect,
   computed,
   inject,
   input,
@@ -10,6 +11,11 @@ import {
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { environment } from '../../../../../environments/environment';
+import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
 
 import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
@@ -48,11 +54,59 @@ export interface ClientDocumentRecord {
   createdDate: string;
 }
 
+// SOP API Models
+interface SopApiResponse<T> {
+  data: T;
+  success: boolean;
+  message: string;
+  statusCode: number;
+  errors: string[];
+}
+
+interface SopOption {
+  label: string;
+  value: number;
+}
+
+interface SopProcess {
+  compiledId: number;
+  process: string;
+  active: number;
+}
+
+interface SopSubprocess {
+  compiledId: number;
+  parentId: number;
+  subProcess: string;
+  active: number;
+}
+
+interface SopActivity {
+  aid: number;
+  processId: number;
+  subProcessId: number;
+  activityName: string;
+  active: number;
+}
+
+interface SopDocument {
+  id: number;
+  clientName: string;
+  processName: string;
+  subprocessName: string;
+  activityName: string;
+  fileName: string;
+  uploadedBy: string | null;
+  uploadedDate: string;
+  file: File;
+}
+
 @Component({
   selector: 'app-client-documents',
   standalone: true,
   imports: [
     FormsModule,
+    DatePipe,
     TableModule,
     InputTextModule,
     ButtonModule,
@@ -71,6 +125,15 @@ export class ClientDocuments {
 
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
+  private readonly sopHttp = inject(HttpClient);
+  private readonly sopDestroyRef = inject(DestroyRef);
+  private readonly sopExcelExport = inject(ExcelExportService);
+  private readonly sopApiUrl = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/Clients`;
+  private sopRequestVersion = 0;
+  private sopProcessVersion = 0;
+  private sopSubprocessVersion = 0;
+  private sopNextId = 1;
+  private readonly sopPreviewUrls: string[] = [];
 
   // Values passed from the parent component.
   readonly clientId = input<number>(0);
@@ -84,6 +147,38 @@ export class ClientDocuments {
   // any[] is temporary to support your existing
   // ClientDocument[] store model without another file.
   readonly documents = model<any[]>([]);
+
+  // SOP State
+  readonly sopClientId = signal<number | null>(null);
+  readonly sopProcessId = signal<number | null>(null);
+  readonly sopSubprocessId = signal<number | null>(null);
+  readonly sopActivityId = signal<number | null>(null);
+  readonly sopFile = signal<File | null>(null);
+  readonly sopSearch = signal('');
+  readonly isUploadingSOP = signal(false);
+  readonly sopProcessOptions = signal<SopOption[]>([]);
+  readonly sopSubprocessOptions = signal<SopOption[]>([]);
+  readonly sopActivityOptions = signal<SopOption[]>([]);
+  readonly sopDocuments = signal<SopDocument[]>([]);
+  readonly sopClientOptions = computed<SopOption[]>(() =>
+    this.clientId() > 0 ? [{ label: this.clientName(), value: this.clientId() }] : []
+  );
+  readonly filteredSopDocuments = computed(() => {
+    const query = this.sopSearch().trim().toLowerCase();
+    if (!query) return this.sopDocuments();
+    return this.sopDocuments().filter(doc => [
+      doc.clientName, doc.processName, doc.subprocessName,
+      doc.activityName, doc.fileName, doc.uploadedBy, doc.uploadedDate
+    ].some(value => String(value ?? '').toLowerCase().includes(query)));
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.clientId();
+      if (id !== this.sopClientId()) this.onSopClientChange(id > 0 ? id : null);
+    });
+  }
+
 
   // Sample process dropdown.
   readonly processOptions: ProcessOption[] = [
@@ -628,6 +723,214 @@ export class ClientDocuments {
       'Export Completed',
       'Document records exported successfully.'
     );
+  }
+
+
+  // SOP: Cascading Dropdowns
+  onSopClientChange(clientId: number | null): void {
+    const version = ++this.sopRequestVersion;
+    ++this.sopProcessVersion;
+    ++this.sopSubprocessVersion;
+    this.sopClientId.set(clientId);
+    this.sopProcessId.set(null);
+    this.sopSubprocessId.set(null);
+    this.sopActivityId.set(null);
+    this.sopProcessOptions.set([]);
+    this.sopSubprocessOptions.set([]);
+    this.sopActivityOptions.set([]);
+    if (!clientId || clientId !== this.clientId()) return;
+
+    this.sopHttp.get<SopApiResponse<SopProcess[]>>(`${this.sopApiUrl}/${clientId}/processes`, {
+      params: { includeInactive: 'false' }
+    }).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
+      next: response => {
+        if (version !== this.sopRequestVersion) return;
+        if (!response.success || !Array.isArray(response.data)) {
+          this.sopError(response.message || 'Unable to load processes.');
+          return;
+        }
+        this.sopProcessOptions.set(response.data.filter(item => item.active === 1).map(item => ({
+          label: item.process,
+          value: item.compiledId
+        })));
+      },
+      error: (error: HttpErrorResponse) => {
+        if (version === this.sopRequestVersion) this.sopError(error.error?.message || 'Unable to load processes.');
+      }
+    });
+  }
+
+  onSopProcessChange(processId: number | null): void {
+    const version = ++this.sopProcessVersion;
+    ++this.sopSubprocessVersion;
+    this.sopProcessId.set(processId);
+    this.sopSubprocessId.set(null);
+    this.sopActivityId.set(null);
+    this.sopSubprocessOptions.set([]);
+    this.sopActivityOptions.set([]);
+    const clientId = this.sopClientId();
+    if (!clientId || !processId) return;
+
+    this.sopHttp.get<SopApiResponse<SopSubprocess[]>>(`${this.sopApiUrl}/${clientId}/subprocesses`, {
+      params: { parentId: String(processId), includeInactive: 'false' }
+    }).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
+      next: response => {
+        if (version !== this.sopProcessVersion || this.sopClientId() !== clientId) return;
+        if (!response.success || !Array.isArray(response.data)) {
+          this.sopError(response.message || 'Unable to load subprocesses.');
+          return;
+        }
+        this.sopSubprocessOptions.set(response.data.filter(item => item.active === 1).map(item => ({
+          label: item.subProcess,
+          value: item.compiledId
+        })));
+      },
+      error: (error: HttpErrorResponse) => {
+        if (version === this.sopProcessVersion) this.sopError(error.error?.message || 'Unable to load subprocesses.');
+      }
+    });
+  }
+
+  onSopSubprocessChange(subprocessId: number | null): void {
+    const version = ++this.sopSubprocessVersion;
+    this.sopSubprocessId.set(subprocessId);
+    this.sopActivityId.set(null);
+    this.sopActivityOptions.set([]);
+    const clientId = this.sopClientId();
+    const processId = this.sopProcessId();
+    if (!clientId || !processId || !subprocessId) return;
+
+    this.sopHttp.get<SopApiResponse<SopActivity[]>>(`${this.sopApiUrl}/${clientId}/activities`, {
+      params: {
+        processId: String(processId),
+        subProcessId: String(subprocessId),
+        includeInactive: 'false'
+      }
+    }).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
+      next: response => {
+        if (version !== this.sopSubprocessVersion || this.sopProcessId() !== processId || this.sopClientId() !== clientId) return;
+        if (!response.success || !Array.isArray(response.data)) {
+          this.sopError(response.message || 'Unable to load activities.');
+          return;
+        }
+        this.sopActivityOptions.set(response.data.filter(item => item.active === 1).map(item => ({
+          label: item.activityName,
+          value: item.aid
+        })));
+      },
+      error: (error: HttpErrorResponse) => {
+        if (version === this.sopSubprocessVersion) this.sopError(error.error?.message || 'Unable to load activities.');
+      }
+    });
+  }
+
+  // SOP: PDF Selection and Session Records
+  onSopFileSelected(event: Event): void {
+    const inputElement = event.target as HTMLInputElement;
+    const file = inputElement.files?.[0] ?? null;
+    if (!file) {
+      this.sopFile.set(null);
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      this.sopFile.set(null);
+      inputElement.value = '';
+      this.sopError('Please select a PDF file.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      this.sopFile.set(null);
+      inputElement.value = '';
+      this.sopError('Maximum PDF file size is 10 MB.');
+      return;
+    }
+    this.sopFile.set(file);
+  }
+
+  addSOP(): void {
+    const clientId = this.sopClientId();
+    const processId = this.sopProcessId();
+    const subprocessId = this.sopSubprocessId();
+    const activityId = this.sopActivityId();
+    const file = this.sopFile();
+    if (!clientId || !processId || !subprocessId || !activityId || !file) {
+      this.showMessage('warn', 'Validation Required', 'Select Client, Process, Subprocess, Activity and a PDF file.');
+      return;
+    }
+    const record: SopDocument = {
+      id: this.sopNextId++,
+      clientName: this.sopClientOptions().find(item => item.value === clientId)?.label ?? '',
+      processName: this.sopProcessOptions().find(item => item.value === processId)?.label ?? '',
+      subprocessName: this.sopSubprocessOptions().find(item => item.value === subprocessId)?.label ?? '',
+      activityName: this.sopActivityOptions().find(item => item.value === activityId)?.label ?? '',
+      fileName: file.name,
+      uploadedBy: null,
+      uploadedDate: new Date().toISOString(),
+      file
+    };
+    this.sopDocuments.update(items => [record, ...items]);
+    this.sopFile.set(null);
+    const fileInput = document.getElementById('sopFile') as HTMLInputElement | null;
+    if (fileInput) fileInput.value = '';
+    this.showMessage('success', 'SOP Added Locally', 'PDF added to the current page session; not uploaded to the server.');
+  }
+
+  viewSOP(doc: SopDocument): void {
+    const url = URL.createObjectURL(doc.file);
+    const tab = window.open(url, '_blank');
+    if (!tab) {
+      URL.revokeObjectURL(url);
+      this.sopError('Allow pop-ups to view the PDF.');
+      return;
+    }
+    this.sopPreviewUrls.push(url);
+  }
+
+  deleteSOP(doc: SopDocument): void {
+    this.confirmationService.confirm({
+      header: 'Delete SOP',
+      message: `Are you sure you want to delete "${doc.fileName}"?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'connect-dialog-delete',
+      rejectButtonStyleClass: 'connect-dialog-cancel',
+      accept: () => {
+        this.sopDocuments.update(items => items.filter(item => item.id !== doc.id));
+        this.showMessage('success', 'SOP Removed', 'SOP removed from the current page session.');
+      }
+    });
+  }
+
+  async exportSOPExcel(): Promise<void> {
+    const docs = this.filteredSopDocuments();
+    if (!docs.length) {
+      this.showMessage('warn', 'No Records', 'No SOP documents available to export.');
+      return;
+    }
+    try {
+      await this.sopExcelExport.export({
+        fileName: `CONNECT_Client_SOP_${this.clientId()}.xlsx`,
+        sheetName: 'SOP',
+        columns: [
+          { header: 'Client', key: 'clientName', width: 30 },
+          { header: 'Process', key: 'processName', width: 30 },
+          { header: 'Subprocess', key: 'subprocessName', width: 30 },
+          { header: 'Activity', key: 'activityName', width: 35 },
+          { header: 'SOP Name', key: 'fileName', width: 45 },
+          { header: 'Uploaded By', key: 'uploadedBy', width: 25 },
+          { header: 'Uploaded Date', key: 'uploadedDate', width: 25 }
+        ],
+        data: docs.map(({ file, ...rest }) => rest)
+      });
+    } catch (error) {
+      console.error('SOP Excel export failed:', error);
+      this.sopError('Unable to export SOP list.');
+    }
+  }
+
+  private sopError(detail: string): void {
+    this.showMessage('error', 'SOP', detail);
   }
 
   // Optional child navigation methods.

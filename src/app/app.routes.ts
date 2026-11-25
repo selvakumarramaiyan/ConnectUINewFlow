@@ -230,14 +230,6 @@ export const routes: Routes = [
           import('./features/setting/clientlist-addupdate/clientlist-addupdate').then(m => m.ClientlistAddupdate)
       },
 
-      // Add SOP
-      {
-        path: 'connect/setting/add-sop',
-
-        loadComponent: () =>
-          import('./features/placeholder/placeholder').then(m => m.Placeholder)
-      },
-
       // SPLI - BDM
       {
         path: 'connect/setting/spli/bdm',
