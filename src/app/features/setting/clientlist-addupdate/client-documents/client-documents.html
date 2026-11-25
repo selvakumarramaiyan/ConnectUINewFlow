@@ -1,15 +1,9 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
 <p-confirmDialog [baseZIndex]="10000" />
 <div class="space-y-6">
-
-    <!-- ==================== SOW SECTION ==================== -->
     <section class="space-y-4">
-        <div class="flex items-center gap-2">
-            <i class="pi pi-file-edit text-[#7c1ac5]"></i>
-            <h2 class="text-[15px] font-semibold text-[#0a102b]">
-                Add SOW
-            </h2>
-        </div>
+            <h2 class="border-b-2 border-[#7c1ac5] pb-1 text-[14px] font-semibold text-[#7c1ac5]">Add SOW</h2>
+    
         <!-- SOW Form -->
         <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
             <!-- Process -->
@@ -20,8 +14,7 @@
                 <div class="min-w-0 sm:col-span-8">
                     <p-select inputId="sowProcess" [options]="processOptions" optionLabel="label" optionValue="value"
                         [ngModel]="selectedProcess()" (ngModelChange)="selectedProcess.set($event)"
-                        placeholder="Select process" [filter]="true" [showClear]="true" size="small"
-                        styleClass="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !text-[13px]" />
+                        placeholder="Select process" [filter]="true" [showClear]="true" size="small" />
                 </div>
             </div>
             <!-- Bill Type -->
@@ -105,7 +98,7 @@
             </div>
         </div>
         <!-- Add SOW -->
-        <div class="flex justify-end border-t border-[#edf0f5] pt-4">
+        <div class="flex justify-end">
             <button type="button" (click)="addSOW()"
                 class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white shadow-[0_7px_18px_rgba(124,26,197,0.18)] transition-colors hover:bg-[#6815a8]">
                 <i class="pi pi-plus"></i>
@@ -113,89 +106,97 @@
             </button>
         </div>
         <!-- SOW List -->
-        <div class="overflow-hidden rounded-xl border border-[#e9e3f2] bg-white">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0ebf7] px-4 py-3">
-                <div>
-                    <h3 class="text-[15px] font-semibold text-[#0a102b]">
-                        SOW List
-                    </h3>
-                    <p class="mt-1 text-[12px] text-[#7a83a0]">
-                        {{ sowDocuments().length }} document records
-                    </p>
-                </div>
-                <p-button label="Export Excel" icon="pi pi-download" severity="success" [outlined]="true"
-                    (onClick)="exportExcel('SOW')" />
-            </div>
-            <div class="px-4 py-3">
-                <div class="relative w-full max-w-[360px]">
-                    <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
-                    <input pInputText type="text" placeholder="Search SOW documents..." [ngModel]="sowSearch()"
-                        (ngModelChange)="sowSearch.set($event)"
-                        class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !bg-[#faf9ff] !pr-3 !pl-11 !text-[13px]" />
-                </div>
-            </div>
-            <div class="px-4 pb-4">
-                <p-table [value]="sowDocuments()" dataKey="id" [paginator]="true" [rows]="5"
-                    [rowsPerPageOptions]="[5, 10, 25]" [showCurrentPageReport]="true"
-                    currentPageReportTemplate="Showing {first} to {last} of {totalRecords} SOW documents"
-                    [scrollable]="true" [tableStyle]="{ 'min-width': '950px' }" styleClass="p-datatable-sm">
-                    <ng-template #header>
-                        <tr>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Actions</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Client</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Process</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">FTE</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Hourly Rate</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Flat Fee</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">SOW</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Created By</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Created Date</th>
-                        </tr>
-                    </ng-template>
-                    <ng-template #body let-doc>
-                        <tr class="hover:!bg-[#fcfaff]">
-                            <td>
-                                <div class="flex items-center gap-2">
-                                    <button type="button" (click)="viewDocument(doc)" aria-label="View SOW"
-                                        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]">
-                                        <i class="pi pi-eye !text-[13px]"></i>
-                                    </button>
-                                    <button type="button" (click)="deleteDocument(doc)" aria-label="Delete SOW"
-                                        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6]">
-                                        <i class="pi pi-trash !text-[13px]"></i>
-                                    </button>
-                                </div>
-                            </td>
-                            <td class="!text-[12px]">{{ doc.clientName }}</td>
-                            <td class="!text-[12px]">{{ doc.processName || '-' }}</td>
-                            <td class="!text-[12px]">{{ doc.fte ?? '-' }}</td>
-                            <td class="!text-[12px]">{{ doc.hourlyRate ?? '-' }}</td>
-                            <td class="!text-[12px]">{{ doc.flatFee ?? '-' }}</td>
-                            <td class="!text-[12px]">{{ doc.fileName }}</td>
-                            <td class="!text-[12px]">{{ doc.createdBy }}</td>
-                            <td class="!text-[12px]">{{ doc.createdDate }}</td>
-                        </tr>
-                    </ng-template>
-                    <ng-template #emptymessage>
-                        <tr>
-                            <td colspan="9" class="py-10 text-center text-[13px] text-[#7a83a0]">
-                                No SOW documents found.
-                            </td>
-                        </tr>
-                    </ng-template>
-                </p-table>
-            </div>
+        <div class="space-y-3">
+          
+            <p-table [value]="sowDocuments()" dataKey="id" [scrollable]="true" showGridlines 
+                [tableStyle]="{ 'min-width': '950px' }" size="small" class="connect-compact-table">
+                <ng-template #caption>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="relative w-full max-w-[250px]">
+                            <i
+                                class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
+                            <input pInputText type="search" [ngModel]="sowSearch()"
+                                (ngModelChange)="sowSearch.set($event)" placeholder="Search SOW documents..."
+                                class="w-full !pl-11 !pr-4 rounded-lg border border-[#e5e7eb] bg-[#faf9ff] text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
+                        </div>
+                        <button type="button" (click)="exportExcel('SOW')" aria-label="Export Excel"
+                            title="Export Excel"
+                            class="grid h-9 w-9 cursor-pointer place-items-center rounded-lg bg-[#16a34a] text-white hover:bg-[#15803d]">
+                            <i class="pi pi-file-excel text-[16px]"></i>
+                        </button>
+                    </div>
+                </ng-template>
+                <ng-template #header>
+                    <tr class="bg-[#faf7ff]">
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="clientName">
+                            Client <p-sortIcon field="clientName" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="processName">
+                            Process <p-sortIcon field="processName" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fte">
+                            FTE <p-sortIcon field="fte" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="hourlyRate">
+                            Hourly Rate <p-sortIcon field="hourlyRate" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="flatFee">
+                            Flat Fee <p-sortIcon field="flatFee" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fileName">
+                            SOW <p-sortIcon field="fileName" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdBy">
+                            Created By <p-sortIcon field="createdBy" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdDate">
+                            Created Date <p-sortIcon field="createdDate" />
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-doc>
+                    <tr class="transition-colors hover:!bg-[#fcfaff]">
+                        <td>
+                            <div class="flex items-center gap-1">
+                                <button type="button" (click)="viewDocument(doc)" aria-label="View SOW" title="View"
+                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
+                                    <i class="pi pi-eye !text-[13px]"></i>
+                                </button>
+                                <button type="button" (click)="deleteDocument(doc)" aria-label="Delete SOW"
+                                    title="Delete"
+                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] transition-colors hover:bg-[#ffe4e6]">
+                                    <i class="pi pi-trash !text-[13px]"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.clientName }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.processName ?? '-' }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.fte ?? '-' }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.hourlyRate ?? '-' }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.flatFee ?? '-' }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.fileName }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.createdBy }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.createdDate }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr>
+                        <td colspan="9">
+                            <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
+                                <i class="pi pi-file !text-[30px]"></i>
+                                <span class="text-[13px]">No SOW documents found.</span>
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
         </div>
     </section>
-
     <!-- ==================== MSA SECTION ==================== -->
-    <section class="space-y-4 border-t border-dashed border-[#d9c8ed] pt-5">
-        <div class="flex items-center gap-2">
-            <i class="pi pi-file text-[#7c1ac5]"></i>
-            <h2 class="text-[15px] font-semibold text-[#0a102b]">
-                Add MSA
-            </h2>
-        </div>
+    <section class="space-y-3">
+            <h2 class="border-b-2 border-[#7c1ac5] pb-1 text-[14px] font-semibold text-[#7c1ac5]">Add MSA</h2>
+
         <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
             <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                 <label for="msaFile" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
@@ -214,7 +215,7 @@
                 </div>
             </div>
         </div>
-        <div class="flex justify-end border-t border-[#edf0f5] pt-4">
+        <div class="flex justify-end">
             <button type="button" (click)="addMSA()"
                 class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white shadow-[0_7px_18px_rgba(124,26,197,0.18)] transition-colors hover:bg-[#6815a8]">
                 <i class="pi pi-plus"></i>
@@ -222,81 +223,80 @@
             </button>
         </div>
         <!-- MSA List -->
-        <div class="overflow-hidden rounded-xl border border-[#e9e3f2] bg-white">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0ebf7] px-4 py-3">
-                <div>
-                    <h3 class="text-[15px] font-semibold text-[#0a102b]">
-                        MSA List
-                    </h3>
-                    <p class="mt-1 text-[12px] text-[#7a83a0]">
-                        {{ msaDocuments().length }} document records
-                    </p>
-                </div>
-                <p-button label="Export Excel" icon="pi pi-download" severity="success" [outlined]="true"
-                    (onClick)="exportExcel('MSA')" />
-            </div>
-            <div class="px-4 py-3">
-                <div class="relative w-full max-w-[360px]">
-                    <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
-                    <input pInputText type="text" placeholder="Search MSA documents..." [ngModel]="msaSearch()"
-                        (ngModelChange)="msaSearch.set($event)"
-                        class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !bg-[#faf9ff] !pr-3 !pl-11 !text-[13px]" />
-                </div>
-            </div>
-            <div class="px-4 pb-4">
-                <p-table [value]="msaDocuments()" dataKey="id" [paginator]="true" [rows]="5"
-                    [rowsPerPageOptions]="[5, 10, 25]" [showCurrentPageReport]="true"
-                    currentPageReportTemplate="Showing {first} to {last} of {totalRecords} MSA documents"
-                    [scrollable]="true" [tableStyle]="{ 'min-width': '750px' }" styleClass="p-datatable-sm">
-                    <ng-template #header>
-                        <tr>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Actions</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Client</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">MSA</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Created By</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Created Date</th>
-                        </tr>
-                    </ng-template>
-                    <ng-template #body let-doc>
-                        <tr class="hover:!bg-[#fcfaff]">
-                            <td>
-                                <div class="flex items-center gap-2">
-                                    <button type="button" (click)="viewDocument(doc)" aria-label="View MSA"
-                                        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]">
-                                        <i class="pi pi-eye !text-[13px]"></i>
-                                    </button>
-                                    <button type="button" (click)="deleteDocument(doc)" aria-label="Delete MSA"
-                                        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6]">
-                                        <i class="pi pi-trash !text-[13px]"></i>
-                                    </button>
-                                </div>
-                            </td>
-                            <td class="!text-[12px]">{{ doc.clientName }}</td>
-                            <td class="!text-[12px]">{{ doc.fileName }}</td>
-                            <td class="!text-[12px]">{{ doc.createdBy }}</td>
-                            <td class="!text-[12px]">{{ doc.createdDate }}</td>
-                        </tr>
-                    </ng-template>
-                    <ng-template #emptymessage>
-                        <tr>
-                            <td colspan="5" class="py-10 text-center text-[13px] text-[#7a83a0]">
-                                No MSA documents found.
-                            </td>
-                        </tr>
-                    </ng-template>
-                </p-table>
-            </div>
+        <div class="space-y-3">
+            <p-table [value]="msaDocuments()" dataKey="id" [scrollable]="true" showGridlines 
+                [tableStyle]="{ 'min-width': '750px' }" size="small" styleClass="connect-compact-table">
+                <ng-template #caption>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="relative w-full max-w-[250px]">
+                            <i
+                                class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
+                            <input pInputText type="search" [ngModel]="msaSearch()"
+                                (ngModelChange)="msaSearch.set($event)" placeholder="Search MSA documents..."
+                                class="w-full !pl-11 !pr-4 rounded-lg border border-[#e5e7eb] bg-[#faf9ff] text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
+                        </div>
+                        <button type="button" (click)="exportExcel('MSA')" aria-label="Export Excel"
+                            title="Export Excel"
+                            class="grid h-9 w-9 cursor-pointer place-items-center rounded-lg bg-[#16a34a] text-white hover:bg-[#15803d]">
+                            <i class="pi pi-file-excel text-[16px]"></i>
+                        </button>
+                    </div>
+                </ng-template>
+                <ng-template #header>
+                    <tr class="bg-[#faf7ff]">
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="clientName">
+                            Client <p-sortIcon field="clientName" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fileName">
+                            MSA <p-sortIcon field="fileName" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdBy">
+                            Created By <p-sortIcon field="createdBy" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdDate">
+                            Created Date <p-sortIcon field="createdDate" />
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-doc>
+                    <tr class="transition-colors hover:!bg-[#fcfaff]">
+                        <td>
+                            <div class="flex items-center gap-1">
+                                <button type="button" (click)="viewDocument(doc)" aria-label="View MSA" title="View"
+                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
+                                    <i class="pi pi-eye !text-[13px]"></i>
+                                </button>
+                                <button type="button" (click)="deleteDocument(doc)" aria-label="Delete MSA"
+                                    title="Delete"
+                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] transition-colors hover:bg-[#ffe4e6]">
+                                    <i class="pi pi-trash !text-[13px]"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.clientName }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.fileName }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.createdBy }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.createdDate }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr>
+                        <td colspan="5">
+                            <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
+                                <i class="pi pi-file !text-[30px]"></i>
+                                <span class="text-[13px]">No MSA documents found.</span>
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
         </div>
     </section>
-
     <!-- ==================== OTHER DOCUMENTS ==================== -->
-    <section class="space-y-4 border-t border-dashed border-[#d9c8ed] pt-5">
-        <div class="flex items-center gap-2">
-            <i class="pi pi-folder-open text-[#7c1ac5]"></i>
-            <h2 class="text-[15px] font-semibold text-[#0a102b]">
-                Add Other Documents
-            </h2>
-        </div>
+    <section class="space-y-3">
+            <h2 class="border-b-2 border-[#7c1ac5] pb-1 text-[14px] font-semibold text-[#7c1ac5]">Add Other Documents</h2>
+   
         <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
             <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                 <label for="otherFile" class="text-[13px] font-medium text-[#344054] sm:col-span-4">
@@ -315,7 +315,7 @@
                 </div>
             </div>
         </div>
-        <div class="flex justify-end border-t border-[#edf0f5] pt-4">
+        <div class="flex justify-end">
             <button type="button" (click)="addOtherDocument()"
                 class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white shadow-[0_7px_18px_rgba(124,26,197,0.18)] transition-colors hover:bg-[#6815a8]">
                 <i class="pi pi-plus"></i>
@@ -323,70 +323,75 @@
             </button>
         </div>
         <!-- Other Documents List -->
-        <div class="overflow-hidden rounded-xl border border-[#e9e3f2] bg-white">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0ebf7] px-4 py-3">
-                <div>
-                    <h3 class="text-[15px] font-semibold text-[#0a102b]">
-                        Other Documents List
-                    </h3>
-                    <p class="mt-1 text-[12px] text-[#7a83a0]">
-                        {{ otherDocuments().length }} document records
-                    </p>
-                </div>
-                <p-button label="Export Excel" icon="pi pi-download" severity="success" [outlined]="true"
-                    (onClick)="exportExcel('OTHER')" />
-            </div>
-            <div class="px-4 py-3">
-                <div class="relative w-full max-w-[360px]">
-                    <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
-                    <input pInputText type="text" placeholder="Search other documents..." [ngModel]="otherSearch()"
-                        (ngModelChange)="otherSearch.set($event)"
-                        class="!h-9 !w-full !rounded-lg !border-[#d1d9e6] !bg-[#faf9ff] !pr-3 !pl-11 !text-[13px]" />
-                </div>
-            </div>
-            <div class="px-4 pb-4">
-                <p-table [value]="otherDocuments()" dataKey="id" [paginator]="true" [rows]="5"
-                    [rowsPerPageOptions]="[5, 10, 25]" [showCurrentPageReport]="true"
-                    currentPageReportTemplate="Showing {first} to {last} of {totalRecords} documents"
-                    [scrollable]="true" [tableStyle]="{ 'min-width': '750px' }" styleClass="p-datatable-sm">
-                    <ng-template #header>
-                        <tr>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Actions</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Client</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Other Docs</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Created By</th>
-                            <th class="!bg-[#faf7ff] !text-[12px]">Created Date</th>
-                        </tr>
-                    </ng-template>
-                    <ng-template #body let-doc>
-                        <tr class="hover:!bg-[#fcfaff]">
-                            <td>
-                                <div class="flex items-center gap-2">
-                                    <button type="button" (click)="viewDocument(doc)" aria-label="View document"
-                                        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]">
-                                        <i class="pi pi-eye !text-[13px]"></i>
-                                    </button>
-                                    <button type="button" (click)="deleteDocument(doc)" aria-label="Delete document"
-                                        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6]">
-                                        <i class="pi pi-trash !text-[13px]"></i>
-                                    </button>
-                                </div>
-                            </td>
-                            <td class="!text-[12px]">{{ doc.clientName }}</td>
-                            <td class="!text-[12px]">{{ doc.fileName }}</td>
-                            <td class="!text-[12px]">{{ doc.createdBy }}</td>
-                            <td class="!text-[12px]">{{ doc.createdDate }}</td>
-                        </tr>
-                    </ng-template>
-                    <ng-template #emptymessage>
-                        <tr>
-                            <td colspan="5" class="py-10 text-center text-[13px] text-[#7a83a0]">
-                                No other documents found.
-                            </td>
-                        </tr>
-                    </ng-template>
-                </p-table>
-            </div>
+        <div class="space-y-3">
+            <p-table [value]="otherDocuments()" dataKey="id" [scrollable]="true" showGridlines
+                [tableStyle]="{ 'min-width': '750px' }" size="small" styleClass="connect-compact-table">
+                <ng-template #caption>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="relative w-full max-w-[250px]">
+                            <i
+                                class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
+                            <input pInputText type="search" [ngModel]="otherSearch()"
+                                (ngModelChange)="otherSearch.set($event)" placeholder="Search other documents..."
+                                class="w-full !pl-11 !pr-4 rounded-lg border border-[#e5e7eb] bg-[#faf9ff] text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
+                        </div>
+                        <button type="button" (click)="exportExcel('OTHER')" aria-label="Export Excel"
+                            title="Export Excel"
+                            class="grid h-9 w-9 cursor-pointer place-items-center rounded-lg bg-[#16a34a] text-white hover:bg-[#15803d]">
+                            <i class="pi pi-file-excel text-[16px]"></i>
+                        </button>
+                    </div>
+                </ng-template>
+                <ng-template #header>
+                    <tr class="bg-[#faf7ff]">
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="clientName">
+                            Client <p-sortIcon field="clientName" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fileName">
+                            Other Docs <p-sortIcon field="fileName" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdBy">
+                            Created By <p-sortIcon field="createdBy" />
+                        </th>
+                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdDate">
+                            Created Date <p-sortIcon field="createdDate" />
+                        </th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-doc>
+                    <tr class="transition-colors hover:!bg-[#fcfaff]">
+                        <td>
+                            <div class="flex items-center gap-1">
+                                <button type="button" (click)="viewDocument(doc)" aria-label="View document"
+                                    title="View"
+                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
+                                    <i class="pi pi-eye !text-[13px]"></i>
+                                </button>
+                                <button type="button" (click)="deleteDocument(doc)" aria-label="Delete document"
+                                    title="Delete"
+                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] transition-colors hover:bg-[#ffe4e6]">
+                                    <i class="pi pi-trash !text-[13px]"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.clientName }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.fileName }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.createdBy }}</td>
+                        <td class="!text-[12px] text-[#334155]">{{ doc.createdDate }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template #emptymessage>
+                    <tr>
+                        <td colspan="5">
+                            <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
+                                <i class="pi pi-file !text-[30px]"></i>
+                                <span class="text-[13px]">No other documents found.</span>
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
         </div>
     </section>
 </div>
