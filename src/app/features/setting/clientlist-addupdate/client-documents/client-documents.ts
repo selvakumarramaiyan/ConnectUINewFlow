@@ -1,15 +1,4 @@
-import {
-  Component,
-  DestroyRef,
-  effect,
-  computed,
-  inject,
-  input,
-  model,
-  output,
-  signal,
-  untracked
-} from '@angular/core';
+import { Component, DestroyRef, effect, computed, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
@@ -67,7 +56,8 @@ interface DocumentRow {
   createdBy: string;
   createdDate: string;
 }
-// SOW API models
+
+// ----------------------- SOW API MODELS -----------------------
 interface SowApiResponse<T> {
   data: T;
   success: boolean;
@@ -115,7 +105,8 @@ interface SowRow {
   createdByName: string | null;
   createdDate: string;
 }
-// SOP API Models
+
+// ----------------------- SOP API MODELS -----------------------
 interface SopApiResponse<T> {
   data: T;
   success: boolean;
@@ -171,6 +162,8 @@ interface SopServerRecord {
   uploadedDate?: string | null;
   createdDate?: string | null;
 }
+
+// ----------------------- COMPONENT CONFIGURATION -----------------------
 @Component({
   selector: 'app-client-documents',
   standalone: true,
@@ -191,6 +184,7 @@ interface SopServerRecord {
   ],
   templateUrl: './client-documents.html'
 })
+
 export class ClientDocuments {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
@@ -218,7 +212,7 @@ export class ClientDocuments {
   private sopProcessVersion = 0;
   private sopSubprocessVersion = 0;
 
-  // Values passed from the parent component.
+  // ----------------------- COMPONENT INPUTS AND OUTPUTS -----------------------
   readonly clientId = input<number>(0);
   readonly clientName = input<string>('');
   // Used only if the child handles navigation itself.
@@ -228,7 +222,8 @@ export class ClientDocuments {
   // any[] is temporary to support your existing
   // ClientDocument[] store model without another file.
   readonly documents = model<any[]>([]);
-  // SOP State
+
+  // ----------------------- SOP STATE AND FILTERS -----------------------
   readonly sopClientId = signal<number | null>(null);
   readonly sopProcessId = signal<number | null>(null);
   readonly sopSubprocessId = signal<number | null>(null);
@@ -251,6 +246,7 @@ export class ClientDocuments {
       doc.activityName, doc.fileName, doc.uploadedBy, doc.uploadedDate
     ].some(value => String(value ?? '').toLowerCase().includes(query)));
   });
+
   constructor() {
     effect(() => {
       const id = this.clientId();
@@ -261,7 +257,8 @@ export class ClientDocuments {
       });
     });
   }
-  // SOW: Options and form state
+
+  // ----------------------- SOW FORM AND TABLE STATE -----------------------
   readonly processOptions = signal<SopOption[]>([]);
   readonly selectedProcess = signal<number | null>(null);
   readonly editingSowId = signal<number | null>(null);
@@ -275,11 +272,13 @@ export class ClientDocuments {
   readonly fteValue = signal<number | null>(null);
   readonly hourlyRate = signal<number | null>(null);
   readonly flatFee = signal<number | null>(null);
-  // Selected files.
+
+  // ----------------------- SELECTED DOCUMENT FILES -----------------------
   readonly sowFile = signal<File | null>(null);
   readonly msaFile = signal<File | null>(null);
   readonly otherFile = signal<File | null>(null);
-  // Search signals.
+
+  // ----------------------- SEARCH AND FILTER STATE -----------------------
   readonly sowSearch = signal('');
   readonly msaSearch = signal('');
   readonly otherSearch = signal('');
@@ -295,13 +294,15 @@ export class ClientDocuments {
   });
   readonly msaDocuments = computed(() => this.filterServerDocuments(this.msaRecords(), this.msaSearch()));
   readonly otherDocuments = computed(() => this.filterServerDocuments(this.otherRecords(), this.otherSearch()));
-  // Filter server-backed MSA and Other Document rows
+
+  // ----------------------- SHARED DOCUMENT HELPERS -----------------------
   private filterServerDocuments(records: DocumentRow[], search: string): DocumentRow[] {
     const term = search.trim().toLowerCase();
     if (!term) return records;
     return records.filter(row => [row.clientName, row.fileName, row.createdBy, row.createdDate]
       .some(value => String(value ?? '').toLowerCase().includes(term)));
   }
+
   // Select and validate uploaded file.
   onFileSelected(
     event: Event,
@@ -349,7 +350,8 @@ export class ClientDocuments {
     // Allow selecting the same file again.
     inputElement.value = '';
   }
-  // SOW: Load process choices for the selected client
+
+  // ----------------------- SOW API OPERATIONS -----------------------
   private reloadSowForClient(clientId: number): void {
     const version = ++this.sowListVersion;
     this.sowRecords.set([]);
@@ -381,6 +383,7 @@ export class ClientDocuments {
       }
     });
   }
+
   // SOW: Retrieve list from server
   private loadSows(clientId = this.clientId(), version = this.sowListVersion): void {
     if (clientId <= 0) return;
@@ -424,6 +427,7 @@ export class ClientDocuments {
       createdDate: record.createdDate ?? ''
     };
   }
+
   // SOW: Create or update using multipart/form-data
   addSOW(): void {
     if (this.isSavingSow() || this.isDeletingSow() || this.clientId() <= 0) return;
@@ -486,6 +490,7 @@ export class ClientDocuments {
       error: (error: HttpErrorResponse) => this.showMessage('error', 'Save Failed', this.httpError(error, 'Unable to save SOW.'))
     });
   }
+
   // SOW: Get by ID before edit
   editSOW(row: SowRow): void {
     if (this.isSavingSow() || this.isLoadingSows() || this.isDeletingSow()) return;
@@ -521,7 +526,7 @@ export class ClientDocuments {
     this.editingSowId.set(null);
     this.resetSOWForm();
   }
-  // SOW - View PDF
+
   // SOW - View PDF in New Tab
   viewSOW(row: SowRow): void {
     if (!Number.isSafeInteger(row.id) || row.id <= 0) return;
@@ -627,7 +632,8 @@ export class ClientDocuments {
   private httpError(error: HttpErrorResponse, fallback: string): string {
     return typeof error.error?.message === 'string' ? error.error.message : fallback;
   }
-  // MSA and Other Document - Load server lists on client change
+
+  // ----------------------- MSA AND OTHER DOCUMENT APIs -----------------------
   private reloadDocumentsForClient(clientId: number): void {
     const version = ++this.documentListVersion;
     this.msaRecords.set([]);
@@ -748,7 +754,7 @@ export class ClientDocuments {
     });
   }
 
-  // Other Documents - API backed
+  // ----------------------- OTHER DOCUMENT OPERATIONS -----------------------
   private loadOtherDocuments(clientId = this.clientId(), version = this.documentListVersion): void {
     if (clientId <= 0) return;
     this.isLoadingOthers.set(true);
@@ -843,7 +849,7 @@ export class ClientDocuments {
     });
   }
 
-  // Shared PDF view using HttpClient so the auth interceptor is supported
+  // ----------------------- SHARED PDF AND FILE HELPERS -----------------------
   private viewServerPdf(url: string, id: number, category: string): void {
     if (!Number.isSafeInteger(id) || id <= 0) return;
     const tab = window.open('', '_blank');
@@ -888,6 +894,7 @@ export class ClientDocuments {
       ? amount > 0
       : amount >= 0;
   }
+
   // Reset SOW form.
   private resetSOWForm(): void {
     this.selectedProcess.set(null);
@@ -899,7 +906,8 @@ export class ClientDocuments {
     this.flatFee.set(null);
     this.sowFile.set(null);
   }
-  // MSA and Other Document - Excel export
+
+  // ----------------------- MSA AND OTHER DOCUMENT EXCEL EXPORT -----------------------
   async exportExcel(category: DocumentCategory): Promise<void> {
     const records = category === 'MSA' ? this.msaDocuments() : category === 'OTHER' ? this.otherDocuments() : [];
     if (!records.length) {
@@ -924,7 +932,7 @@ export class ClientDocuments {
     }
   }
 
-  // SOP: Cascading Dropdowns
+  // ----------------------- SOP CASCADING DROPDOWNS -----------------------
   onSopClientChange(clientId: number | null): void {
     const version = ++this.sopRequestVersion;
     ++this.sopProcessVersion;
@@ -1018,7 +1026,8 @@ export class ClientDocuments {
       }
     });
   }
-  // SOP - Load server list (the API may not return process/activity names)
+
+  // ----------------------- SOP API OPERATIONS -----------------------
   private loadSOPs(clientId = this.clientId(), version = this.documentListVersion): void {
     if (clientId <= 0) return;
     this.isLoadingSOPs.set(true);
@@ -1175,7 +1184,8 @@ export class ClientDocuments {
   private sopError(detail: string): void {
     this.showMessage('error', 'SOP', detail);
   }
-  // Optional child navigation methods.
+
+  // ----------------------- STEPPER NAVIGATION -----------------------
   goPrevious(): void {
     this.previous.emit();
   }
@@ -1183,7 +1193,8 @@ export class ClientDocuments {
   completeStep(): void {
     this.finish.emit();
   }
-  // PrimeNG toast messages.
+
+  // ----------------------- NOTIFICATIONS -----------------------
   private showMessage(
     severity: 'success' | 'warn' | 'error',
     summary: string,
