@@ -1,5 +1,5 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
-<p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
+<p-confirmDialog [baseZIndex]="10000" class="connect-confirm-dialog" />
 
 <div class="space-y-2">
     <!-- Page Header -->
@@ -19,7 +19,7 @@
         searchPlaceholder="Search users..." exportFileName="CONNECT_Users.xlsx" (actionClick)="onAction($event)">
 
         <p-button gridToolbar icon="pi pi-file-excel" severity="success" ariaLabel="Export Excel"
-            styleClass="connect-excel-button" (onClick)="exportExcel()" />
+            class="connect-excel-button" (onClick)="exportExcel()" />
 
     </app-global-table>
 </div>

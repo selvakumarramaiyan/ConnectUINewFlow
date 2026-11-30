@@ -1,5 +1,5 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
-<p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
+<p-confirmDialog [baseZIndex]="10000" class="connect-confirm-dialog" />
 
 <div class="space-y-6">
     <section class="space-y-3">
@@ -103,7 +103,7 @@
 
         @if (clientId > 0) {
         <p-table [value]="filteredProcesses()" [scrollable]="true" showGridlines [loading]="loadingProcesses()"
-            [tableStyle]="{ 'min-width': '750px' }" size="small" styleClass="connect-compact-table">
+            [tableStyle]="{ 'min-width': '750px' }" size="small" class="connect-compact-table">
 
             <ng-template #caption>
                 <div class="flex flex-wrap items-center justify-between gap-2">
