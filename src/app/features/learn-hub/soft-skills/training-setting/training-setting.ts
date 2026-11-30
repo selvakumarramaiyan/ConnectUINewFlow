@@ -19,7 +19,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Observable } from 'rxjs';
 
-import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
@@ -45,7 +44,6 @@ import {
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    ButtonModule,
     SelectModule,
     TableModule,
     InputTextModule,
@@ -89,6 +87,14 @@ export class TrainingSetting implements OnInit {
   readonly saving = signal(false);
   readonly deleting = signal(false);
   readonly deletingId = signal<number | null>(null);
+
+  readonly tableLoading = computed(() =>
+    this.mode() === 'process'
+      ? this.loadingProcesses()
+      : this.mode() === 'module'
+        ? this.loadingModules() || this.loadingProcesses()
+        : this.loading() || this.loadingModules() || this.loadingProcesses()
+  );
 
   private listRequestVersion = 0;
   private processRequestVersion = 0;
@@ -150,6 +156,32 @@ export class TrainingSetting implements OnInit {
   // TABLE DATA
   // ==========================================
 
+  // Client-side search and pagination for the existing array-returning APIs.
+  // GlobalTable requires a server-paged metadata response, so this view
+  // follows its pagination layout without changing the SoftSkills endpoints.
+  readonly tableSearch = signal('');
+  readonly page = signal(1);
+  readonly pageSize = signal(10);
+  readonly pageSizeOptions = [10, 25, 50, 100];
+
+  onTableSearch(value: string): void {
+    this.tableSearch.set(value);
+    this.page.set(1);
+  }
+
+  changePageSize(value: string): void {
+    const next = Number(value);
+    if (!this.pageSizeOptions.includes(next)) return;
+    this.pageSize.set(next);
+    this.page.set(1);
+  }
+
+  goToPage(value: number): void {
+    const total = this.totalPages();
+    if (value < 1 || value > total || this.tableLoading()) return;
+    this.page.set(value);
+  }
+
   readonly rows = computed<TrainingSettingRow[]>(() => {
 
     switch (this.mode()) {
@@ -164,6 +196,48 @@ export class TrainingSetting implements OnInit {
         return this.subprocesses();
 
     }
+  });
+
+  readonly filteredRows = computed(() => {
+    const term = this.tableSearch().trim().toLocaleLowerCase();
+    const records = this.rows();
+    if (!term) return records;
+    return records.filter(item => [
+      String(item.vId),
+      item.training,
+      this.getProcessName(item.processTraining),
+      this.getModuleName(item),
+      item.vFlag === 1 ? 'yes' : 'no'
+    ].some(value => value?.toLocaleLowerCase().includes(term)));
+  });
+
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredRows().length / this.pageSize()))
+  );
+
+  readonly displayedPage = computed(() =>
+    Math.min(this.page(), this.totalPages())
+  );
+
+  readonly pagedRows = computed(() => {
+    const first = (this.displayedPage() - 1) * this.pageSize();
+    return this.filteredRows().slice(first, first + this.pageSize());
+  });
+
+  readonly rangeFrom = computed(() =>
+    this.filteredRows().length === 0 ? 0 : (this.displayedPage() - 1) * this.pageSize() + 1
+  );
+
+  readonly rangeTo = computed(() =>
+    Math.min(this.displayedPage() * this.pageSize(), this.filteredRows().length)
+  );
+
+  readonly pageNumbers = computed(() => {
+    const total = this.totalPages();
+    const current = this.displayedPage();
+    const start = Math.max(1, Math.min(current - 2, total - 4));
+    const end = Math.min(total, start + 4);
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   });
 
   // ==========================================
@@ -218,6 +292,8 @@ export class TrainingSetting implements OnInit {
         }
 
         this.mode.set(nextMode);
+        this.tableSearch.set('');
+        this.page.set(1);
 
         // Apply validation according to mode.
         this.updateModuleValidation();
@@ -307,7 +383,8 @@ export class TrainingSetting implements OnInit {
 
       control.setValidators([
         Validators.required,
-        Validators.maxLength(200)
+        Validators.maxLength(200),
+        Validators.pattern(/^[1-9]\d*$/)
       ]);
 
     } else {
@@ -911,8 +988,8 @@ export class TrainingSetting implements OnInit {
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Delete',
       rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-outlined p-button-secondary',
+      acceptButtonStyleClass: 'connect-dialog-delete',
+      rejectButtonStyleClass: 'connect-dialog-cancel',
       accept: () => this.deleteRecord(row.vId, selectedMode, entityName)
     });
   }

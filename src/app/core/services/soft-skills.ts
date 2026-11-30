@@ -19,6 +19,7 @@ import {
   SoftSkillsSlide
 } from '../../features/learn-hub/soft-skills/models/soft-skills.model';
 import { SoftSkillsSidebarRecord } from '../../layouts/data/soft-skills-sidebar.mapper';
+import { SoftSkillsVideoDetails, VideoCompletionProgress, VideoHeartbeatRequest, VideoPlaybackToken, VideoPlaybackValidation, VideoTokenRequest } from '../../features/learn-hub/soft-skills/models/soft-skills-video.model';
 
 @Injectable({
   providedIn: 'root'
@@ -128,4 +129,81 @@ export class SoftSkillsService {
       `${this.apiUrl}/subprocesses/${vId}`
     );
   }
+
+  // VIDEO DETAILS
+  getVideoDetails(vId: number): Observable<ServiceResultInfo<SoftSkillsVideoDetails>> {
+    return this.http.get<
+      ServiceResultInfo<SoftSkillsVideoDetails>
+    >(`${this.apiUrl}/videos/${vId}`);
+  }
+
+  // START PLAYBACK SESSION
+  startVideoPlayback(
+    vId: number,
+    duration: number
+  ): Observable<ServiceResultInfo<VideoPlaybackToken>> {
+    return this.http.post<
+      ServiceResultInfo<VideoPlaybackToken>
+    >(
+      `${this.apiUrl}/videos/playback/start`,
+      { vId, duration }
+    );
+  }
+
+  // UPDATE PLAYBACK HEARTBEAT
+  updateVideoPlayback(
+    request: VideoHeartbeatRequest
+  ): Observable<ServiceResultInfo<VideoPlaybackValidation>> {
+    return this.http.post<
+      ServiceResultInfo<VideoPlaybackValidation>
+    >(
+      `${this.apiUrl}/videos/playback/heartbeat`,
+      request
+    );
+  }
+
+  // COMPLETE PLAYBACK
+  completeVideoPlayback(
+    request: VideoTokenRequest
+  ): Observable<ServiceResultInfo<VideoCompletionProgress>> {
+    return this.http.post<
+      ServiceResultInfo<VideoCompletionProgress>
+    >(
+      `${this.apiUrl}/videos/playback/complete`,
+      request
+    );
+  }
+
+  // REGISTER POLICY VIOLATION
+  reportVideoViolation(
+    request: VideoTokenRequest
+  ): Observable<ServiceResultInfo<VideoPlaybackValidation>> {
+    return this.http.post<
+      ServiceResultInfo<VideoPlaybackValidation>
+    >(
+      `${this.apiUrl}/videos/playback/violation`,
+      request
+    );
+  }
+
+  // GET COMPLETION PROGRESS
+  getVideoProgress(): Observable<
+    ServiceResultInfo<VideoCompletionProgress>
+  > {
+    return this.http.get<
+      ServiceResultInfo<VideoCompletionProgress>
+    >(
+      `${this.apiUrl}/videos/certificate/progress`
+    );
+  }
+
+  downloadVideoCertificate(): Observable<Blob> {
+    return this.http.get(
+      `${this.apiUrl}/certificate/download`,
+      {
+        responseType: 'blob'
+      }
+    );
+  }
+
 }
