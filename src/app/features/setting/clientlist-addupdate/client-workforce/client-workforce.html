@@ -78,24 +78,24 @@
             </ng-template>
             <ng-template #header>
                 <tr class="bg-[#faf7ff]">
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="username">Username
+                    <th>Actions</th>
+                    <th pSortableColumn="username">Username
                         <p-sortIcon field="username" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fullName">Full Name
+                    <th pSortableColumn="fullName">Full Name
                         <p-sortIcon field="fullName" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="email">Email <p-sortIcon
+                    <th pSortableColumn="email">Email <p-sortIcon
                             field="email" /></th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="designation">Designation
+                    <th pSortableColumn="designation">Designation
                         <p-sortIcon field="designation" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="assignmentType">Assignment
+                    <th pSortableColumn="assignmentType">Assignment
                         Type <p-sortIcon field="assignmentType" /></th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="assignedDate">Assigned Date
+                    <th pSortableColumn="assignedDate">Assigned Date
                         <p-sortIcon field="assignedDate" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="active">Status <p-sortIcon
+                    <th pSortableColumn="active">Status <p-sortIcon
                             field="active" /></th>
                 </tr>
             </ng-template>
@@ -109,11 +109,11 @@
                         </button>
                     </td>
                     <td class="!text-[12px] font-semibold text-[#7c1ac5]">{{ item.username }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ item.fullName }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ item.email }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ item.designation }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ item.assignmentType }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ item.assignedDate }}</td>
+                    <td>{{ item.fullName }}</td>
+                    <td>{{ item.email }}</td>
+                    <td>{{ item.designation }}</td>
+                    <td>{{ item.assignmentType }}</td>
+                    <td>{{ item.assignedDate }}</td>
                     <td>
                         <button type="button" (click)="toggleStatus(item.id)"
                             class="cursor-pointer rounded-lg border-0 px-2.5 py-1 text-[11px] font-semibold"

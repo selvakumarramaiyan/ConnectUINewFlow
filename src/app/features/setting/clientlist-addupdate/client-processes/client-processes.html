@@ -127,12 +127,12 @@
             <ng-template #header>
                 <tr class="bg-[#faf7ff]">
                     @if (!readOnly) {
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
+                    <th>Actions</th>
                     }
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Process</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">FTE</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Effective Date</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Status</th>
+                    <th>Process</th>
+                    <th>FTE</th>
+                    <th>Effective Date</th>
+                    <th>Status</th>
                 </tr>
             </ng-template>
 
@@ -157,9 +157,9 @@
                         </div>
                     </td>
                     }
-                    <td class="!text-[12px] text-[#334155]">{{ process.process }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ process.fte ?? '-' }}</td>
-                    <td class="!text-[12px] text-[#334155]">
+                    <td>{{ process.process }}</td>
+                    <td>{{ process.fte ?? '-' }}</td>
+                    <td>
                         {{ process.effDate ? (process.effDate | date:'MM/dd/yyyy') : '-' }}
                     </td>
                     <td>
@@ -314,12 +314,12 @@
             <ng-template #header>
                 <tr class="bg-[#faf7ff]">
                     @if (!readOnly) {
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
+                    <th>Actions</th>
                     }
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Process</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Subprocess</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Effective Date</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Status</th>
+                    <th>Process</th>
+                    <th>Subprocess</th>
+                    <th>Effective Date</th>
+                    <th>Status</th>
                 </tr>
             </ng-template>
 
@@ -344,9 +344,9 @@
                         </div>
                     </td>
                     }
-                    <td class="!text-[12px] text-[#334155]">{{ subprocess.process }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ subprocess.subProcess }}</td>
-                    <td class="!text-[12px] text-[#334155]">
+                    <td>{{ subprocess.process }}</td>
+                    <td>{{ subprocess.subProcess }}</td>
+                    <td>
                         {{ subprocess.effDate ? (subprocess.effDate | date:'MM/dd/yyyy') : '-' }}
                     </td>
                     <td>
