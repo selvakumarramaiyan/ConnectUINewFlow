@@ -296,7 +296,7 @@ export class ClientDemographics implements OnInit, OnChanges {
             city: data.city ?? '',
             state: data.state ?? '',
             zip: data.zip ?? '',
-            phone: data.phoneNo ?? '',
+            phone: (data.phoneNo ?? '').replace(/\D/g, ''),
             clientType: clientType.clientType,
             otherClientType: clientType.otherClientType,
             effectiveDate: parseDate(data.startDate),
