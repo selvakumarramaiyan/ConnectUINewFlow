@@ -89,14 +89,32 @@
         </div>
     </div>
 
+    <!-- Other Client Type -->
+    @if (isOtherClientType()) {
+    <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label for="otherClientType" class="sm:col-span-4">
+            Other Client Type <span class="text-red-500">*</span>
+        </label>
+        <div class="min-w-0 sm:col-span-8">
+            <input pInputText id="otherClientType" formControlName="otherClientType"
+                placeholder="Enter other client type" />
+            @if (getFieldError('otherClientType')) {
+            <small class="mt-1 block text-[11px] text-red-500">
+                Other Client Type is required.
+            </small>
+            }
+        </div>
+    </div>
+    }
+
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
         <label for="effectiveDate" class="sm:col-span-4">
             Effective Date <span class="text-red-500">*</span>
         </label>
         <div class="min-w-0 sm:col-span-8">
-            <p-datepicker inputId="effectiveDate" formControlName="effectiveDate" [showIcon]="true" iconDisplay="input" appendTo="body"
-                dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true" placeholder="Select effective date"
-                [fluid]="true" />
+            <p-datepicker inputId="effectiveDate" formControlName="effectiveDate" [showIcon]="true" iconDisplay="input"
+                appendTo="body" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
+                placeholder="Select effective date" [fluid]="true" />
             @if (getFieldError('effectiveDate')) {
             <small class="mt-1 block text-[11px] text-red-500">Effective Date is required.</small>
             }

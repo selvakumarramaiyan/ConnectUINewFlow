@@ -68,7 +68,6 @@ interface ClientSaveResult {
 })
 
 export class ClientDemographics implements OnInit, OnChanges {
-
   // Dependencies
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
@@ -102,6 +101,7 @@ export class ClientDemographics implements OnInit, OnChanges {
     zip: ['', [Validators.required, Validators.pattern(/^\d{5}(-\d{4})?$/)]],
     phone: ['', [Validators.pattern(/^\d{10}$/)]],
     clientType: ['', Validators.required],
+    otherClientType: [''],
     effectiveDate: this.fb.control<Date | null>(null, Validators.required),
     active: [true],
     terminationDate: this.fb.control<Date | null>(null)
@@ -112,7 +112,11 @@ export class ClientDemographics implements OnInit, OnChanges {
     this.demographicsForm.controls.active.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(active => this.updateTerminationValidation(active));
+    this.demographicsForm.controls.clientType.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(value => this.updateOtherClientTypeValidation(value));
     this.updateTerminationValidation(this.demographicsForm.controls.active.value);
+    this.updateOtherClientTypeValidation(this.demographicsForm.controls.clientType.value);
     this.applyReadOnly();
     if (this.clientId > 0) {
       this.loadClient();
@@ -146,6 +150,41 @@ export class ClientDemographics implements OnInit, OnChanges {
       control.setValidators(Validators.required);
     }
     control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  // Other Client Type Helpers
+  isOtherClientType(): boolean {
+    const other = this.otherClientTypeOption();
+    return !!other && this.demographicsForm.controls.clientType.value === other;
+  }
+
+  private otherClientTypeOption(): string | null {
+    return this.clientTypeOptions().find(option => option.label.toLowerCase() === 'others')?.value ?? null;
+  }
+
+  private updateOtherClientTypeValidation(clientType: string): void {
+    const control = this.demographicsForm.controls.otherClientType;
+
+    if (clientType === 'Others') {
+      control.setValidators([
+        Validators.required,
+        Validators.pattern(/\S/)
+      ]);
+    } else {
+      control.clearValidators();
+    }
+
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private resolveClientType(value: string | null): { clientType: string; otherClientType: string } {
+    const saved = (value ?? '').trim();
+    const options = this.clientTypeOptions();
+    const masterType = options.find(option => option.value.toLowerCase() === saved.toLowerCase());
+    if (masterType) return { clientType: masterType.value, otherClientType: '' };
+    const otherOption = this.otherClientTypeOption();
+    if (saved && otherOption) return { clientType: otherOption, otherClientType: saved };
+    return { clientType: saved, otherClientType: '' };
   }
 
   // Client Type API
@@ -197,6 +236,7 @@ export class ClientDemographics implements OnInit, OnChanges {
         value: item.masterName.trim()
       }));
     this.clientTypeOptions.set(options);
+    this.updateOtherClientTypeValidation(this.demographicsForm.controls.clientType.value);
     this.ensureSelectedClientType();
   }
 
@@ -249,6 +289,7 @@ export class ClientDemographics implements OnInit, OnChanges {
           }
           const data = client.data;
           const active = data.active === true || data.active === 1;
+          const clientType = this.resolveClientType(data.typeOfClient);
           this.demographicsForm.patchValue({
             clientName: data.clientName ?? '',
             address: data.address ?? '',
@@ -256,13 +297,15 @@ export class ClientDemographics implements OnInit, OnChanges {
             state: data.state ?? '',
             zip: data.zip ?? '',
             phone: data.phoneNo ?? '',
-            clientType: data.typeOfClient ?? '',
+            clientType: clientType.clientType,
+            otherClientType: clientType.otherClientType,
             effectiveDate: parseDate(data.startDate),
             active,
             terminationDate: active ? null : parseDate(data.endDate)
           }, { emitEvent: false });
           this.clientNameChange.emit(data.clientName ?? '');
           this.updateTerminationValidation(active);
+          this.updateOtherClientTypeValidation(clientType.clientType);
           this.ensureSelectedClientType();
           this.demographicsForm.markAsPristine();
           this.applyReadOnly();
@@ -306,7 +349,7 @@ export class ClientDemographics implements OnInit, OnChanges {
       startDate: formatDate(values.effectiveDate),
       endDate: values.active ? null : formatDate(values.terminationDate),
       status: values.active ? 1 : 0,
-      typeOfClient: values.clientType
+      typeOfClient: this.isOtherClientType() ? values.otherClientType.trim() : values.clientType
     };
     this.isSaving.set(true);
     try {
