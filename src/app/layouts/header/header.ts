@@ -1,11 +1,11 @@
-
-import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SessionStateService } from '../../core/services/session-state.service';
 import { UserRole } from '../../core/enums/user-role.enum';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { finalize } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-header',
@@ -24,6 +24,12 @@ export class Header {
   private readonly router = inject(Router);
   private readonly sessionState = inject(SessionStateService);
   private readonly http = inject(HttpClient);
+  // Profile Photo
+  private readonly destroyRef = inject(DestroyRef);
+  private profilePhotoUrl: string | null = null;
+  private photoRequestVersion = 0;
+
+  readonly profileImage = signal<string | null>(null);
 
   readonly isLoggingOut = signal(false);
   readonly profileOpen = signal(false);
@@ -48,6 +54,67 @@ export class Header {
     }
   });
 
+  constructor() {
+    effect(() => {
+      const userId = Number(this.sessionState.userId());
+
+      if (Number.isSafeInteger(userId) && userId > 0) {
+        this.loadProfilePhoto(userId);
+      } else {
+        ++this.photoRequestVersion;
+        this.clearProfilePhoto();
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.clearProfilePhoto();
+    });
+  }
+
+  // Load User Profile Photo
+  private loadProfilePhoto(userId: number): void {
+    const version = ++this.photoRequestVersion;
+
+    this.clearProfilePhoto();
+
+    this.http.get(
+      `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/users/${userId}/photo`,
+      { responseType: 'blob' }
+    ).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: (blob: Blob) => {
+        if (version !== this.photoRequestVersion) return;
+
+        if (!blob.size || !blob.type.startsWith('image/')) {
+          return;
+        }
+
+        this.profilePhotoUrl = URL.createObjectURL(blob);
+        this.profileImage.set(this.profilePhotoUrl);
+      },
+      error: () => {
+        if (version !== this.photoRequestVersion) return;
+        this.clearProfilePhoto();
+      }
+    });
+  }
+
+  // Reset Profile Photo
+  private clearProfilePhoto(): void {
+    this.profileImage.set(null);
+
+    if (this.profilePhotoUrl) {
+      URL.revokeObjectURL(this.profilePhotoUrl);
+      this.profilePhotoUrl = null;
+    }
+  }
+
+  // Handle Invalid Image
+  onProfileImageError(): void {
+    this.clearProfilePhoto();
+  }
+
   toggleProfile(): void {
     this.profileOpen.update(value => !value);
   }
@@ -57,7 +124,6 @@ export class Header {
   }
 
   // Clear authenticated session and redirect to Login
-
   logout(): void {
     if (this.isLoggingOut()) return;
 

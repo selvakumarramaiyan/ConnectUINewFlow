@@ -1,5 +1,5 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
-<p-confirmDialog [baseZIndex]="10000" />
+<p-confirmDialog [baseZIndex]="10000" class="connect-confirm-dialog" />
 
 <div class="space-y-3">
     <form [formGroup]="activityForm" (ngSubmit)="saveActivity()" novalidate class="space-y-3">
@@ -220,27 +220,27 @@
 
             <ng-template #header>
                 <tr class="bg-[#faf7ff]">
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="clientName">
+                    <th>Actions</th>
+                    <th pSortableColumn="clientName">
                         Client <p-sortIcon field="clientName" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="process">
+                    <th pSortableColumn="process">
                         Process <p-sortIcon field="process" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="subprocess">
+                    <th pSortableColumn="subprocess">
                         Subprocess <p-sortIcon field="subprocess" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="activityName">
+                    <th pSortableColumn="activityName">
                         Activity Name <p-sortIcon field="activityName" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="effectiveDate">
+                    <th pSortableColumn="effectiveDate">
                         Effective Date <p-sortIcon field="effectiveDate" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Status</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdBy">
+                    <th>Status</th>
+                    <th pSortableColumn="createdBy">
                         Created By <p-sortIcon field="createdBy" />
                     </th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdDate">
+                    <th pSortableColumn="createdDate">
                         Created Date <p-sortIcon field="createdDate" />
                     </th>
                 </tr>
@@ -262,11 +262,11 @@
                             </button>
                         </div>
                     </td>
-                    <td class="!text-[12px] text-[#334155]">{{ activity.clientName || clientName() }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ activity.process || '-' }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ activity.subprocess || '-' }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ activity.activityName || '-' }}</td>
-                    <td class="!text-[12px] text-[#334155]">
+                    <td>{{ activity.clientName || clientName() }}</td>
+                    <td>{{ activity.process || '-' }}</td>
+                    <td>{{ activity.subprocess || '-' }}</td>
+                    <td>{{ activity.activityName || '-' }}</td>
+                    <td>
                         {{ activity.effectiveDate ? (activity.effectiveDate | date:'MM/dd/yyyy') : '-' }}
                     </td>
                     <td>
@@ -275,8 +275,8 @@
                             {{ activity.active ? 'Active' : 'Inactive' }}
                         </span>
                     </td>
-                    <td class="!text-[12px] text-[#334155]">{{ activity.createdBy || '-' }}</td>
-                    <td class="!text-[12px] text-[#334155]">
+                    <td>{{ activity.createdBy || '-' }}</td>
+                    <td>
                         {{ activity.createdDate ? (activity.createdDate | date:'MM/dd/yyyy hh:mm a') : '-' }}
                     </td>
                 </tr>

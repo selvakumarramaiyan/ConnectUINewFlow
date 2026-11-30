@@ -1,3 +1,5 @@
+import { ApiResponse } from "./api-response.model";
+
 export interface LoginRequestDto {
   userInput: string;
   password: string;
@@ -16,14 +18,6 @@ export interface LoginResponseDto {
   maskedEmail: string | null;
   otpExpiresAt: string | null;
   resendAvailableAt: string | null;
-}
-
-export interface ApiResponse<T> {
-  data: T | null;
-  success: boolean;
-  message: string;
-  statusCode: number;
-  errors: string[];
 }
 
 export type LoginApiResponse = ApiResponse<LoginResponseDto>;

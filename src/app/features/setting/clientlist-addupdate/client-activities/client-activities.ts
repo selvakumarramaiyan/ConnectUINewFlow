@@ -16,10 +16,9 @@ import { environment } from '../../../../../environments/environment';
 import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
 import { formatDate, parseDate } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
+import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 
 type Option<T extends string | number> = { label: string; value: T };
-
-interface ApiResponse<T> { data: T; success: boolean; message: string; statusCode: number; errors: string[]; }
 
 interface ClientProcess { compiledId: number; clientId: number; psid: number | null; process: string; active: number; }
 
@@ -440,7 +439,8 @@ export class ClientActivities implements OnInit, OnChanges {
       header: 'Delete Activity',
       message: `Are you sure you want to delete "${activity.activityName}"?`,
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Delete', rejectLabel: 'Cancel',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'connect-dialog-delete',
       rejectButtonStyleClass: 'connect-dialog-cancel',
       accept: () => {

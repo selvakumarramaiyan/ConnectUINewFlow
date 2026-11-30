@@ -27,8 +27,13 @@
                 (click)="toggleProfile()" [attr.aria-expanded]="profileOpen()" aria-controls="connect-profile-menu"
                 aria-label="User profile menu">
                 <span
-                    class="grid h-[38px] w-[38px] place-items-center rounded-full bg-[linear-gradient(135deg,#fe2c9e,#6d24e6)] text-sm font-bold text-white shadow-[0_3px_10px_rgba(150,45,210,0.18)] max-[620px]:h-[37px] max-[620px]:w-[37px]">
-                    VM
+                    class="grid h-[38px] w-[38px] shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#7c1ac5] text-sm font-bold text-white shadow-[0_3px_10px_rgba(124,26,197,0.18)] max-[620px]:h-[37px] max-[620px]:w-[37px]">
+                    @if (profileImage(); as photo) {
+                    <img [src]="photo" alt="Profile" (error)="onProfileImageError()"
+                        class="h-full w-full object-cover" />
+                    } @else {
+                    <i class="pi pi-user !text-[18px] !text-[#7c1ac5]"></i>
+                    }
                 </span>
             </button>
 
@@ -95,7 +100,7 @@
 
                 <!-- Logout -->
                 <div class="mx-3 border-t border-[#eee6f5] px-0 pt-3 pb-3">
-                    <button type="button" (click)="logout()"  [disabled]="isLoggingOut()"
+                    <button type="button" (click)="logout()" [disabled]="isLoggingOut()"
                         class="flex h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-[linear-gradient(100deg,#7022e8_0%,#a524c5_48%,#ed1998_100%)] text-[14px] font-semibold text-white shadow-[0_6px_15px_rgba(173,54,199,0.15)] transition-[filter] duration-200 hover:brightness-110">
                         <i class="pi pi-power-off !text-[17px]"></i>
                         <span>{{ isLoggingOut() ? 'Logging out...' : 'Logout' }}</span>

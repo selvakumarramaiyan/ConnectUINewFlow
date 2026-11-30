@@ -11,6 +11,7 @@ import { MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { CryptoService } from '../../../core/security/crypto.service';
 import { PasswordRecoveryStateService, PasswordSetRequest, PasswordSetResponse } from '../../../core/services/password-recovery.service';
+import { ApiResponse } from '../../../core/auth/models/api-response.model';
 
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
@@ -19,14 +20,6 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
 
   if (!password || !confirmPassword) return null;
   return password === confirmPassword ? null : { passwordMismatch: true };
-}
-
-interface ActivationResponse {
-  data: boolean;
-  success: boolean;
-  message: string;
-  statusCode: number;
-  errors: string[];
 }
 
 @Component({
@@ -126,7 +119,7 @@ export class Setpassword implements OnInit {
     this.isActivated.set(false);
     this.activationError.set(null);
 
-    this.http.put<ActivationResponse>(
+    this.http.put<ApiResponse>(
       this.activationUrl,
       null,
       { params }

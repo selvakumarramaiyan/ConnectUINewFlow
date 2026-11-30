@@ -4,7 +4,7 @@
 
 <p-toast position="top-right" [baseZIndex]="10000" />
 
-<p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
+<p-confirmDialog [baseZIndex]="10000" class="connect-confirm-dialog" />
 
 
 <div class="space-y-2">
@@ -79,7 +79,7 @@
                         <p-select inputId="processId" formControlName="processId" [options]="processes()"
                             optionLabel="training" optionValue="vId" placeholder="Select process" [filter]="true"
                             filterBy="training" [loading]="loadingProcesses()" [disabled]="saving() || deleting()"
-                            appendTo="body" styleClass="w-full" size="small" />
+                            appendTo="body" class="w-full" size="small" />
 
                         @if (
                         form.controls.processId.touched &&
@@ -121,7 +121,7 @@
                                     deleting() ||
                                     loadingModules() ||
                                     form.controls.processId.value <= 0
-                                " appendTo="body" styleClass="w-full" size="small" />
+                                " appendTo="body" class="w-full" size="small" />
 
                         @if (
                         form.controls.moduleId.touched &&
@@ -326,7 +326,7 @@
                 [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50, 100]" [showCurrentPageReport]="true"
                 currentPageReportTemplate="Showing {first} to {last} of {totalRecords} records"
                 [globalFilterFields]="['vId', 'training', 'processTraining', 'parentId']" [scrollable]="true"
-                [tableStyle]="{ 'min-width': '45rem' }" styleClass="p-datatable-sm
+                [tableStyle]="{ 'min-width': '45rem' }" class="p-datatable-sm
                     [&_.p-datatable-header]:!border-0
                     [&_.p-datatable-header]:!bg-white
                     [&_.p-datatable-header]:!p-0

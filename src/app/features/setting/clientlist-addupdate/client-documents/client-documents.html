@@ -131,36 +131,36 @@
                 </ng-template>
                 <ng-template #header>
                     <tr class="bg-[#faf7ff]">
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="clientName">
+                        <th>Actions</th>
+                        <th pSortableColumn="clientName">
                             Client <p-sortIcon field="clientName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="processName">
+                        <th pSortableColumn="processName">
                             Process <p-sortIcon field="processName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fte">
+                        <th pSortableColumn="fte">
                             FTE <p-sortIcon field="fte" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="hourlyRate">
+                        <th pSortableColumn="hourlyRate">
                             Hourly Rate <p-sortIcon field="hourlyRate" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="flatFee">
+                        <th pSortableColumn="flatFee">
                             Flat Fee <p-sortIcon field="flatFee" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fileName">
+                        <th pSortableColumn="fileName">
                             SOW <p-sortIcon field="fileName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdBy">
+                        <th pSortableColumn="createdBy">
                             Created By <p-sortIcon field="createdBy" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdDate">
+                        <th pSortableColumn="createdDate">
                             Created Date <p-sortIcon field="createdDate" />
                         </th>
                     </tr>
                 </ng-template>
                 <ng-template #body let-doc>
                     <tr class="transition-colors hover:!bg-[#fcfaff]">
-                        <td class="!text-[12px] text-[#334155]">
+                        <td>
                             <div class="flex items-center gap-1">
                                 <button type="button" (click)="viewSOW(doc)" [disabled]="!doc.id || doc.id <= 0"
                                     aria-label="View SOW" title="View"
@@ -173,14 +173,14 @@
                                 </button>
                             </div>
                         </td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.clientName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.processName ?? '-' }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.fte ?? '-' }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.hourlyRate ?? '-' }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.flatFee ?? '-' }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.fileName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.createdByName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.createdDate }}</td>
+                        <td>{{ doc.clientName }}</td>
+                        <td>{{ doc.processName ?? '-' }}</td>
+                        <td>{{ doc.fte ?? '-' }}</td>
+                        <td>{{ doc.hourlyRate ?? '-' }}</td>
+                        <td>{{ doc.flatFee ?? '-' }}</td>
+                        <td>{{ doc.fileName }}</td>
+                        <td>{{ doc.createdByName }}</td>
+                        <td>{{ doc.createdDate }}</td>
                     </tr>
                 </ng-template>
                 <ng-template #emptymessage>
@@ -228,7 +228,7 @@
         <!-- MSA List -->
         <div class="space-y-3">
             <p-table [value]="msaDocuments()" dataKey="id" [loading]="isLoadingMSAs()" [scrollable]="true" showGridlines
-                [tableStyle]="{ 'min-width': '750px' }" size="small" styleClass="connect-compact-table">
+                [tableStyle]="{ 'min-width': '750px' }" size="small" class="connect-compact-table">
                 <ng-template #caption>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="relative w-full max-w-[250px]">
@@ -247,24 +247,24 @@
                 </ng-template>
                 <ng-template #header>
                     <tr class="bg-[#faf7ff]">
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="clientName">
+                        <th>Actions</th>
+                        <th pSortableColumn="clientName">
                             Client <p-sortIcon field="clientName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fileName">
+                        <th pSortableColumn="fileName">
                             MSA <p-sortIcon field="fileName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdBy">
+                        <th pSortableColumn="createdBy">
                             Created By <p-sortIcon field="createdBy" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdDate">
+                        <th pSortableColumn="createdDate">
                             Created Date <p-sortIcon field="createdDate" />
                         </th>
                     </tr>
                 </ng-template>
                 <ng-template #body let-doc>
                     <tr class="transition-colors hover:!bg-[#fcfaff]">
-                        <td class="!text-[12px] text-[#334155]">
+                        <td>
                             <div class="flex items-center gap-1">
                                 <button type="button" (click)="viewMSA(doc)" aria-label="View MSA" title="View"
                                     class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
@@ -276,10 +276,10 @@
                                 </button>
                             </div>
                         </td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.clientName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.fileName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.createdBy }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.createdDate }}</td>
+                        <td>{{ doc.clientName }}</td>
+                        <td>{{ doc.fileName }}</td>
+                        <td>{{ doc.createdBy }}</td>
+                        <td>{{ doc.createdDate }}</td>
                     </tr>
                 </ng-template>
                 <ng-template #emptymessage>
@@ -365,7 +365,7 @@
         <!-- SOP List -->
         <div class="space-y-3">
             <p-table [value]="filteredSopDocuments()" dataKey="id" [loading]="isLoadingSOPs()" [scrollable]="true"
-                showGridlines [tableStyle]="{ 'min-width': '1100px' }" size="small" styleClass="connect-compact-table">
+                showGridlines [tableStyle]="{ 'min-width': '1100px' }" size="small" class="connect-compact-table">
                 <ng-template #caption>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="relative w-full max-w-[250px]">
@@ -384,31 +384,31 @@
                 </ng-template>
                 <ng-template #header>
                     <tr class="bg-[#faf7ff]">
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="clientName">Client
+                        <th>Actions</th>
+                        <th pSortableColumn="clientName">Client
                             <p-sortIcon field="clientName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="processName">Process
+                        <th pSortableColumn="processName">Process
                             <p-sortIcon field="processName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="subprocessName">
+                        <th pSortableColumn="subprocessName">
                             Subprocess <p-sortIcon field="subprocessName" /></th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="activityName">Activity
+                        <th pSortableColumn="activityName">Activity
                             <p-sortIcon field="activityName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fileName">SOP Name
+                        <th pSortableColumn="fileName">SOP Name
                             <p-sortIcon field="fileName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="uploadedBy">Uploaded By
+                        <th pSortableColumn="uploadedBy">Uploaded By
                             <p-sortIcon field="uploadedBy" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="uploadedDate">Uploaded
+                        <th pSortableColumn="uploadedDate">Uploaded
                             Date <p-sortIcon field="uploadedDate" /></th>
                     </tr>
                 </ng-template>
                 <ng-template #body let-doc>
                     <tr class="transition-colors hover:!bg-[#fcfaff]">
-                        <td class="!text-[12px] text-[#334155]">
+                        <td>
                             <div class="flex items-center gap-1">
                                 <button type="button" (click)="viewSOP(doc)" aria-label="View SOP" title="View"
                                     class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]">
@@ -420,13 +420,13 @@
                                 </button>
                             </div>
                         </td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.clientName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.processName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.subprocessName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.activityName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.fileName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.uploadedBy || '-' }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.uploadedDate ? (doc.uploadedDate |
+                        <td>{{ doc.clientName }}</td>
+                        <td>{{ doc.processName }}</td>
+                        <td>{{ doc.subprocessName }}</td>
+                        <td>{{ doc.activityName }}</td>
+                        <td>{{ doc.fileName }}</td>
+                        <td>{{ doc.uploadedBy || '-' }}</td>
+                        <td>{{ doc.uploadedDate ? (doc.uploadedDate |
                             date:'MM/dd/yyyy') : '-' }}</td>
                     </tr>
                 </ng-template>
@@ -475,7 +475,7 @@
         <!-- Other Documents List -->
         <div class="space-y-3">
             <p-table [value]="otherDocuments()" dataKey="id" [loading]="isLoadingOthers()" [scrollable]="true"
-                showGridlines [tableStyle]="{ 'min-width': '750px' }" size="small" styleClass="connect-compact-table">
+                showGridlines [tableStyle]="{ 'min-width': '750px' }" size="small" class="connect-compact-table">
                 <ng-template #caption>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="relative w-full max-w-[250px]">
@@ -494,24 +494,24 @@
                 </ng-template>
                 <ng-template #header>
                     <tr class="bg-[#faf7ff]">
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="clientName">
+                        <th>Actions</th>
+                        <th pSortableColumn="clientName">
                             Client <p-sortIcon field="clientName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="fileName">
+                        <th pSortableColumn="fileName">
                             Other Docs <p-sortIcon field="fileName" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdBy">
+                        <th pSortableColumn="createdBy">
                             Created By <p-sortIcon field="createdBy" />
                         </th>
-                        <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]" pSortableColumn="createdDate">
+                        <th pSortableColumn="createdDate">
                             Created Date <p-sortIcon field="createdDate" />
                         </th>
                     </tr>
                 </ng-template>
                 <ng-template #body let-doc>
                     <tr class="transition-colors hover:!bg-[#fcfaff]">
-                        <td class="!text-[12px] text-[#334155]">
+                        <td>
                             <div class="flex items-center gap-1">
                                 <button type="button" (click)="viewOtherDocument(doc)" aria-label="View document"
                                     title="View"
@@ -525,10 +525,10 @@
                                 </button>
                             </div>
                         </td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.clientName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.fileName }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.createdBy }}</td>
-                        <td class="!text-[12px] text-[#334155]">{{ doc.createdDate }}</td>
+                        <td>{{ doc.clientName }}</td>
+                        <td>{{ doc.fileName }}</td>
+                        <td>{{ doc.createdBy }}</td>
+                        <td>{{ doc.createdDate }}</td>
                     </tr>
                 </ng-template>
                 <ng-template #emptymessage>

@@ -19,16 +19,9 @@ import { parseDate, formatDate } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { CommonModule } from '@angular/common';
 import { startWith } from 'rxjs';
+import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 
 // API Response and Data Models
-interface ApiResponse<T> {
-  data: T;
-  success: boolean;
-  message: string;
-  statusCode: number;
-  errors: string[];
-}
-
 interface ProcessRecord {
   compiledId: number;
   clientId: number;
