@@ -12,6 +12,7 @@ import { MessageService } from 'primeng/api';
 import { environment } from '../../../../../environments/environment';
 import { formatDate, parseDate } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
+import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 
 // API Models
 interface ClientTypeMaster {
@@ -38,14 +39,6 @@ interface ClientDetails {
   endDate: string | null;
   typeOfClient: string | null;
   active: number | boolean;
-}
-
-interface ApiResponse<T> {
-  data: T;
-  success: boolean;
-  message: string;
-  statusCode: number;
-  errors: string[];
 }
 
 interface ClientSaveResult {
