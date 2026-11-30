@@ -122,14 +122,12 @@ export class ClientlistAddupdate implements OnInit {
     this.currentStep.update(step => Math.max(0, step - 1));
   }
 
-  // Navigate by Clicking Step Heading
+  // Navigate by Clicking Any Step
   goToStep(step: number): void {
     if (this.isSubmitting()) return;
     if (step < 0 || step >= this.steps.length) return;
 
     const current = this.currentStep();
-
-    // Current step - no action
     if (step === current) return;
 
     // Previous steps - always allowed
@@ -138,15 +136,13 @@ export class ClientlistAddupdate implements OnInit {
       return;
     }
 
-    // Only the immediate next step is clickable
-    if (step !== current + 1) return;
-
-    // Follow the same enabled/disabled condition as Next
+    // Forward navigation - follow Next button enabled condition
     if (!this.canNavigateNext()) return;
 
-    // Validate the current step before navigation
+    // Validate current step before navigating
     if (!this.validateStep(current)) return;
 
+    // Allow direct navigation to any future step
     this.currentStep.set(step);
   }
 

@@ -20,7 +20,7 @@
             <div class="grid grid-cols-6 gap-1 sm:gap-3 lg:gap-4">
                 @for (step of steps; track $index) {
                 <button type="button" (click)="goToStep($index)"
-                    [disabled]="isSubmitting() || ($index > currentStep() && ($index !== currentStep() + 1 || !canNavigateNext()))"
+                    [disabled]="isSubmitting() || ($index > currentStep() && !canNavigateNext())"
                     class="flex min-w-0 flex-col items-center gap-2 border-0 bg-transparent text-center disabled:cursor-default enabled:cursor-pointer xl:flex-row xl:text-left">
                     <span
                         class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] sm:h-10 sm:w-10 lg:h-11 lg:w-11"
