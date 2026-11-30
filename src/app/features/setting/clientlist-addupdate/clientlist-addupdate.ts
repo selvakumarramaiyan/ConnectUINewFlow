@@ -8,13 +8,35 @@ import { ClientProcesses } from './client-processes/client-processes';
 import { ClientActivities } from './client-activities/client-activities';
 import { ClientDocuments } from './client-documents/client-documents';
 import { ClientWorkforce, WorkforceAssignment } from './client-workforce/client-workforce';
-import {
-  ClientActivity,
-  ClientContact,
-  ClientDocument,
-  ClientProcess,
-  ClientSubprocess
-} from '../client-data.store';
+
+interface ClientProcess {
+  id: number;
+  processName: string;
+  fte: number;
+  effectiveDate: string;
+  active: boolean;
+}
+interface ClientSubprocess {
+  id: number;
+  processName: string;
+  subprocessName: string;
+  effectiveDate: string;
+  active: boolean;
+}
+interface ClientActivity {
+  id: number;
+  activityName: string;
+  activityDate: string;
+  status: string;
+  remarks: string;
+}
+interface ClientDocument {
+  id: number;
+  fileName: string;
+  documentType: string;
+  addedDate: string;
+  size: number;
+}
 
 @Component({
   selector: 'app-clientlist-addupdate',
