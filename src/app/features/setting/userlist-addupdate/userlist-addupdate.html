@@ -131,12 +131,17 @@
                 </div>
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="reportingManager" class="sm:col-span-4">
-                        Reporting Manager
+                        Reporting Manager <span class="text-red-500">*</span>
                     </label>
                     <div class="min-w-0 sm:col-span-8">
                         <p-select inputId="reportingManager" formControlName="reportingManager"
                             [options]="managerOptions()" optionLabel="label" optionValue="value"
                             placeholder="Select reporting manager" [filter]="true" [showClear]="true" size="small" />
+                        @if (getFieldError('reportingManager')) {
+                        <small class="mt-1 block text-[11px] text-red-500">
+                            Reporting Manager is required.
+                        </small>
+                        }
                     </div>
                 </div>
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
