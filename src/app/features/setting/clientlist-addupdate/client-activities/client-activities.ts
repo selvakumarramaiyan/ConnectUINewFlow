@@ -440,7 +440,8 @@ export class ClientActivities implements OnInit, OnChanges {
       header: 'Delete Activity',
       message: `Are you sure you want to delete "${activity.activityName}"?`,
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Delete', rejectLabel: 'Cancel',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'connect-dialog-delete',
       rejectButtonStyleClass: 'connect-dialog-cancel',
       accept: () => {
