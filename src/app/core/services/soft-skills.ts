@@ -43,7 +43,7 @@ export class SoftSkillsService {
     request: SoftSkillsProcessRequest
   ): Observable<ServiceResultInfo<SoftSkillsProcessSaveResponse>> {
     return this.http.post<ServiceResultInfo<SoftSkillsProcessSaveResponse>>(
-      `${this.apiUrl}/processes/save`,
+      `${this.apiUrl}/processes`,
       request
     );
   }
@@ -60,7 +60,7 @@ export class SoftSkillsService {
     request: SoftSkillsModuleRequest
   ): Observable<ServiceResultInfo<SoftSkillsModuleSaveResponse>> {
     return this.http.post<ServiceResultInfo<SoftSkillsModuleSaveResponse>>(
-      `${this.apiUrl}/modules/save`,
+      `${this.apiUrl}/modules`,
       request
     );
   }
@@ -85,7 +85,7 @@ export class SoftSkillsService {
     request: SoftSkillsSubprocessRequest
   ): Observable<ServiceResultInfo<SoftSkillsSubprocessSaveResponse>> {
     return this.http.post<ServiceResultInfo<SoftSkillsSubprocessSaveResponse>>(
-      `${this.apiUrl}/subprocesses/save`,
+      `${this.apiUrl}/subprocesses`,
       request
     );
   }
