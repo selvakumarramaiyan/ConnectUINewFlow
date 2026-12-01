@@ -178,6 +178,12 @@ export class ClientActivities implements OnInit, OnChanges {
         if (selectedId <= 0 || this.clientId <= 0) return;
         this.loadSubprocesses(selectedId);
       });
+    // Termination Date Validation
+    this.activityForm.controls.active.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(active => {
+        this.updateTerminationDateValidation(active);
+      });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -204,6 +210,19 @@ export class ClientActivities implements OnInit, OnChanges {
 
   private showError(error: HttpErrorResponse, fallback: string): void {
     showMessage(this.messages, 'error', 'Request Failed', error.error?.message || fallback);
+  }
+
+  private updateTerminationDateValidation(active: boolean): void {
+    const control = this.activityForm.controls.terminationDate;
+
+    if (active) {
+      control.clearValidators();
+      control.setValue(null, { emitEvent: false });
+    } else {
+      control.setValidators(Validators.required);
+    }
+
+    control.updateValueAndValidity({ emitEvent: false });
   }
 
   // Dropdown API
@@ -353,7 +372,7 @@ export class ClientActivities implements OnInit, OnChanges {
       description: values.description.trim() || null,
       effDate: formatDate(values.effectiveDate),
       active: values.active ? 1 : 0,
-      termDate: null,
+      termDate: values.active ? null : formatDate(values.terminationDate),
       slaTat: values.turnAroundTime.trim() || null,
       slaAccuracy: accuracy,
       isStdTime: values.standardTime ? 1 : 0,
@@ -412,6 +431,7 @@ export class ClientActivities implements OnInit, OnChanges {
             description: data.description ?? '',
             effectiveDate: parseDate(data.effDate),
             active: data.active === 1,
+            terminationDate: data.active === 1 ? null : parseDate(data.termDate),
             turnAroundTime: data.slaTat ?? '',
             accuracy: data.slaAccuracy == null ? '' : String(data.slaAccuracy),
             standardTime: data.isStdTime === 1,
@@ -422,6 +442,8 @@ export class ClientActivities implements OnInit, OnChanges {
             clientSpoc2: data.clientSpocTwo ?? '',
             clientSpoc3: data.clientSpocThree ?? ''
           }, { emitEvent: false });
+
+          this.updateTerminationDateValidation(data.active === 1);
           this.isEditing.set(true);
           this.activityForm.markAsPristine();
           this.activityForm.markAsUntouched();
@@ -468,10 +490,26 @@ export class ClientActivities implements OnInit, OnChanges {
   // Form Reset
   resetForm(): void {
     this.activityForm.reset({
-      process: 0, subprocess: 0, activityName: '', frequency: '', description: '',
-      effectiveDate: null, active: true, turnAroundTime: '', accuracy: '', standardTime: false,
-      fte: null, bulkEntry: false, auditBilling: false, clientSpoc1: '', clientSpoc2: '', clientSpoc3: ''
+      process: 0,
+      subprocess: 0,
+      activityName: '',
+      frequency: '',
+      description: '',
+      effectiveDate: null,
+      active: true,
+      terminationDate: null,
+      turnAroundTime: '',
+      accuracy: '',
+      standardTime: false,
+      fte: null,
+      bulkEntry: false,
+      auditBilling: false,
+      clientSpoc1: '',
+      clientSpoc2: '',
+      clientSpoc3: ''
     }, { emitEvent: false });
+
+    this.updateTerminationDateValidation(true);
     this.selectedProcess.set(null);
     this.isEditing.set(false);
     this.editingId.set(null);
