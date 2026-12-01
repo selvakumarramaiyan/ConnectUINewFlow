@@ -1,0 +1,98 @@
+<p-toast position="top-right" [baseZIndex]="10000" />
+<p-confirmDialog [baseZIndex]="10000" class="connect-confirm-dialog" />
+
+<div class="space-y-3">
+  <!-- Page Header -->
+  <div class="flex flex-wrap items-center justify-between gap-4 mt-3">
+    <h1 class="text-[22px] font-medium text-[#7c1ac5]">Client Assign</h1>
+  </div>
+
+  <!-- Assignment Form -->
+  <div class="space-y-4 rounded-xl border border-[#e9e3f2] bg-white p-4 shadow-[0_4px_16px_rgba(47,20,90,0.04)]">
+    <h2 class="border-b-2 border-[#7c1ac5] pb-1 text-[14px] font-semiboeedld text-[#7c1ac5]">Assign Client</h2>
+    <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
+      <!-- Client -->
+      <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label for="assignClient" class="sm:col-span-4">Client <span class="text-red-500">*</span></label>
+        <div class="min-w-0 sm:col-span-8">
+          <p-select inputId="assignClient" [options]="clientOptions()" optionLabel="label" optionValue="value"
+            [ngModel]="selectedClient()" (ngModelChange)="selectedClient.set($event)" placeholder="Select client"
+            [filter]="true" [showClear]="true" [loading]="isLoading()" appendTo="body" size="small" [fluid]="true" />
+        </div>
+      </div>
+
+      <!-- Process -->
+      <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label for="assignProcess" class="sm:col-span-4">Process <span class="text-red-500">*</span></label>
+        <div class="min-w-0 sm:col-span-8">
+          <p-select inputId="assignProcess" [options]="processOptions()" optionLabel="label" optionValue="value"
+            [ngModel]="selectedProcess()" (ngModelChange)="selectedProcess.set($event)" placeholder="Select process"
+            [filter]="true" [showClear]="true" [loading]="isLoading()" appendTo="body" size="small" [fluid]="true" />
+        </div>
+      </div>
+
+      <!-- Reporting Manager -->
+      <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label for="assignManager" class="sm:col-span-4">Reporting Manager <span class="text-red-500">*</span></label>
+        <div class="min-w-0 sm:col-span-8">
+          <p-select inputId="assignManager" [options]="managerOptions()" optionLabel="label" optionValue="value"
+            [ngModel]="selectedReportingManager()" (ngModelChange)="selectedReportingManager.set($event)"
+            placeholder="Select reporting manager" [filter]="true" [showClear]="true" [loading]="isLoading()"
+            appendTo="body" size="small" [fluid]="true" />
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end">
+      <button type="button" (click)="addAssignment()" [disabled]="isLoading()"
+        class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white hover:bg-[#6815a8] disabled:cursor-not-allowed disabled:opacity-60">
+        <i class="pi pi-plus"></i> Add Assignment
+      </button>
+    </div>
+
+    <!-- <h2 class="mb-3 border-b-2 border-[#7c1ac5] pb-1 text-[14px] font-semibold text-[#7c1ac5]">Assigned Clients</h2> -->
+    <p-table [value]="filteredAssignments()" dataKey="id" [loading]="isLoading()" [scrollable]="true" showGridlines
+      [tableStyle]="{ 'min-width': '750px' }" size="small" class="connect-compact-table">
+      <ng-template #caption>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="relative w-full max-w-[250px]">
+            <i class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
+            <input pInputText type="search" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"
+              placeholder="Search assignments..." class="!bg-[#faf9ff] !pl-11 !pr-4" />
+          </div>
+        </div>
+      </ng-template>
+      <ng-template #header>
+        <tr>
+          <th>Actions</th>
+          <th pSortableColumn="clientName">Client <p-sortIcon field="clientName" /></th>
+          <th pSortableColumn="processName">Process <p-sortIcon field="processName" /></th>
+          <th pSortableColumn="reportingManagerName">Reporting Manager <p-sortIcon field="reportingManagerName" /></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-row>
+        <tr class="transition-colors hover:!bg-[#fcfaff]">
+          <td>
+            <button type="button" (click)="deleteAssignment(row)" aria-label="Delete assignment" title="Delete"
+              class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6]">
+              <i class="pi pi-trash !text-[13px]"></i>
+            </button>
+          </td>
+          <td>{{ row.clientName }}</td>
+          <td>{{ row.processName }}</td>
+          <td>{{ row.reportingManagerName }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="4">
+            <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
+              <i class="pi pi-list !text-[30px]"></i>
+              <span class="text-[13px]">No client assignments found.</span>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
