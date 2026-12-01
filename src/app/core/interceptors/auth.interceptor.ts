@@ -40,7 +40,7 @@ export const authInterceptor: HttpInterceptorFn = (
       const requestUrl = new URL(url, window.location.origin);
       const backendUrl = new URL(apiBaseUrl);
 
-      const basePath = backendUrl.pathname;
+      const basePath = backendUrl.pathname.replace(/\/+$/, '');
 
       return requestUrl.origin === backendUrl.origin &&
         (
