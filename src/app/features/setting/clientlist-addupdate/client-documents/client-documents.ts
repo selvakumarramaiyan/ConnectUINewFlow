@@ -1138,6 +1138,7 @@ export class ClientDocuments {
           return;
         }
 
+        this.onSopProcessChange(null);
         this.sopFile.set(null);
         this.clearFileInput('sopFile');
 
