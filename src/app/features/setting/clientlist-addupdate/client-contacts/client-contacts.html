@@ -1,5 +1,5 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
-<p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
+<p-confirmDialog [baseZIndex]="10000" class="connect-confirm-dialog" />
 
 <div class="space-y-3">
     <form [formGroup]="contactForm" (ngSubmit)="save()" novalidate class="space-y-3">
@@ -111,12 +111,12 @@
             <ng-template #header>
                 <tr class="bg-[#faf7ff]">
                     @if (!readOnly) {
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Actions</th>
+                    <th>Actions</th>
                     }
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Contact Name</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Designation</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Contact Number</th>
-                    <th class="!bg-[#faf7ff] !text-[12px] !text-[#596475]">Email ID</th>
+                    <th>Contact Name</th>
+                    <th>Designation</th>
+                    <th>Contact Number</th>
+                    <th>Email ID</th>
                 </tr>
             </ng-template>
 
@@ -139,10 +139,10 @@
                         </div>
                     </td>
                     }
-                    <td class="!text-[12px] text-[#334155]">{{ contact.contactName }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ contact.designation || '-' }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ contact.contactNumber || '-' }}</td>
-                    <td class="!text-[12px] text-[#334155]">{{ contact.emailId || '-' }}</td>
+                    <td>{{ contact.contactName }}</td>
+                    <td>{{ contact.designation || '-' }}</td>
+                    <td>{{ contact.contactNumber || '-' }}</td>
+                    <td>{{ contact.emailId || '-' }}</td>
                 </tr>
             </ng-template>
 

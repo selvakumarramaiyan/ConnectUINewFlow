@@ -169,9 +169,21 @@ label {
   white-space: nowrap;
 }
 
+/* Table Header */
+.p-datatable .p-datatable-thead > tr > th {
+  padding: 10px 12px;
+  white-space: nowrap;
+  background: #faf7ff !important;
+  color: #596475 !important;
+  font-size: 12px !important;
+}
+
 /* Compact table body rows */
 .p-datatable .p-datatable-tbody > tr > td {
   padding: 4px 10px;
+  white-space: nowrap;
+  color: #334155 !important;
+  font-size: 12px !important;
 }
 
 .p-tag {

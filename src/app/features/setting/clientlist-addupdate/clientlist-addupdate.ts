@@ -8,13 +8,35 @@ import { ClientProcesses } from './client-processes/client-processes';
 import { ClientActivities } from './client-activities/client-activities';
 import { ClientDocuments } from './client-documents/client-documents';
 import { ClientWorkforce, WorkforceAssignment } from './client-workforce/client-workforce';
-import {
-  ClientActivity,
-  ClientContact,
-  ClientDocument,
-  ClientProcess,
-  ClientSubprocess
-} from '../client-data.store';
+
+interface ClientProcess {
+  id: number;
+  processName: string;
+  fte: number;
+  effectiveDate: string;
+  active: boolean;
+}
+interface ClientSubprocess {
+  id: number;
+  processName: string;
+  subprocessName: string;
+  effectiveDate: string;
+  active: boolean;
+}
+interface ClientActivity {
+  id: number;
+  activityName: string;
+  activityDate: string;
+  status: string;
+  remarks: string;
+}
+interface ClientDocument {
+  id: number;
+  fileName: string;
+  documentType: string;
+  addedDate: string;
+  size: number;
+}
 
 @Component({
   selector: 'app-clientlist-addupdate',
@@ -122,14 +144,12 @@ export class ClientlistAddupdate implements OnInit {
     this.currentStep.update(step => Math.max(0, step - 1));
   }
 
-  // Navigate by Clicking Step Heading
+  // Navigate by Clicking Any Step
   goToStep(step: number): void {
     if (this.isSubmitting()) return;
     if (step < 0 || step >= this.steps.length) return;
 
     const current = this.currentStep();
-
-    // Current step - no action
     if (step === current) return;
 
     // Previous steps - always allowed
@@ -138,15 +158,13 @@ export class ClientlistAddupdate implements OnInit {
       return;
     }
 
-    // Only the immediate next step is clickable
-    if (step !== current + 1) return;
-
-    // Follow the same enabled/disabled condition as Next
+    // Forward navigation - follow Next button enabled condition
     if (!this.canNavigateNext()) return;
 
-    // Validate the current step before navigation
+    // Validate current step before navigating
     if (!this.validateStep(current)) return;
 
+    // Allow direct navigation to any future step
     this.currentStep.set(step);
   }
 

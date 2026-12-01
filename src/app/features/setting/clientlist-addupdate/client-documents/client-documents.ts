@@ -17,6 +17,7 @@ import {
   ConfirmationService,
   MessageService
 } from 'primeng/api';
+import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 
 type DocumentCategory = 'SOW' | 'MSA' | 'OTHER';
 export interface ClientDocumentRecord {
@@ -59,13 +60,6 @@ interface DocumentRow {
 }
 
 // ----------------------- SOW API MODELS -----------------------
-interface SowApiResponse<T> {
-  data: T;
-  success: boolean;
-  message: string;
-  statusCode: number;
-  errors: string[];
-}
 interface SowProcess {
   compiledId: number;
   process: string;
@@ -108,13 +102,6 @@ interface SowRow {
 }
 
 // ----------------------- SOP API MODELS -----------------------
-interface SopApiResponse<T> {
-  data: T;
-  success: boolean;
-  message: string;
-  statusCode: number;
-  errors: string[];
-}
 interface SopOption {
   label: string;
   value: number;
@@ -364,7 +351,7 @@ export class ClientDocuments {
   }
 
   private loadSowProcesses(clientId: number, version: number): void {
-    this.sopHttp.get<SowApiResponse<SowProcess[]>>(
+    this.sopHttp.get<ApiResponse<SowProcess[]>>(
       `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/Clients/${clientId}/processes`,
       { params: { includeInactive: 'false' } }
     ).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
@@ -389,7 +376,7 @@ export class ClientDocuments {
   private loadSows(clientId = this.clientId(), version = this.sowListVersion): void {
     if (clientId <= 0) return;
     this.isLoadingSows.set(true);
-    this.sopHttp.get<SowApiResponse<SowRecord[]>>(
+    this.sopHttp.get<ApiResponse<SowRecord[]>>(
       `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/${clientId}/sows`,
       { params: new HttpParams().set('includeInactive', 'false') }
     ).pipe(
@@ -469,8 +456,8 @@ export class ClientDocuments {
     const sowId = this.editingSowId();
     const endpoint = isUpdate ? `${this.sowEndpoint}/${sowId}` : this.sowEndpoint;
     const request = isUpdate
-      ? this.sopHttp.put<SowApiResponse<SowSaveResult>>(endpoint, formData)
-      : this.sopHttp.post<SowApiResponse<SowSaveResult>>(endpoint, formData);
+      ? this.sopHttp.put<ApiResponse<SowSaveResult>>(endpoint, formData)
+      : this.sopHttp.post<ApiResponse<SowSaveResult>>(endpoint, formData);
     const clientId = this.clientId();
     const version = this.sowListVersion;
     this.isSavingSow.set(true);
@@ -496,7 +483,7 @@ export class ClientDocuments {
   editSOW(row: SowRow): void {
     if (this.isSavingSow() || this.isLoadingSows() || this.isDeletingSow()) return;
     const version = this.sowListVersion;
-    this.sopHttp.get<SowApiResponse<SowRecord>>(`${this.sowEndpoint}/${row.id}`)
+    this.sopHttp.get<ApiResponse<SowRecord>>(`${this.sowEndpoint}/${row.id}`)
       .pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
         next: response => {
           if (version !== this.sowListVersion) return;
@@ -580,7 +567,7 @@ export class ClientDocuments {
         const clientId = this.clientId();
         const version = this.sowListVersion;
         this.isDeletingSow.set(true);
-        this.sopHttp.delete<SowApiResponse<unknown>>(`${this.sowEndpoint}/${row.id}`, {
+        this.sopHttp.delete<ApiResponse<unknown>>(`${this.sowEndpoint}/${row.id}`, {
           params: { clientId: String(clientId) }
         }).pipe(
           takeUntilDestroyed(this.sopDestroyRef),
@@ -664,7 +651,7 @@ export class ClientDocuments {
   private loadMSAs(clientId = this.clientId(), version = this.documentListVersion): void {
     if (clientId <= 0) return;
     this.isLoadingMSAs.set(true);
-    this.sopHttp.get<SowApiResponse<DocumentApiRecord[]>>(`${this.sopApiUrl}/${clientId}/msas`, {
+    this.sopHttp.get<ApiResponse<DocumentApiRecord[]>>(`${this.sopApiUrl}/${clientId}/msas`, {
       params: { includeInactive: 'false' }
     }).pipe(
       takeUntilDestroyed(this.sopDestroyRef),
@@ -697,7 +684,7 @@ export class ClientDocuments {
     payload.append('files', file, file.name);
     const version = this.documentListVersion;
     this.isSavingMSA.set(true);
-    this.sopHttp.post<SowApiResponse<unknown>>(this.msaEndpoint, payload).pipe(
+    this.sopHttp.post<ApiResponse<unknown>>(this.msaEndpoint, payload).pipe(
       takeUntilDestroyed(this.sopDestroyRef),
       finalize(() => this.isSavingMSA.set(false))
     ).subscribe({
@@ -734,7 +721,7 @@ export class ClientDocuments {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingMSA.set(true);
-        this.sopHttp.delete<SowApiResponse<unknown>>(`${this.msaEndpoint}/${row.id}`, {
+        this.sopHttp.delete<ApiResponse<unknown>>(`${this.msaEndpoint}/${row.id}`, {
           params: { clientId: String(clientId) }
         }).pipe(
           takeUntilDestroyed(this.sopDestroyRef),
@@ -759,7 +746,7 @@ export class ClientDocuments {
   private loadOtherDocuments(clientId = this.clientId(), version = this.documentListVersion): void {
     if (clientId <= 0) return;
     this.isLoadingOthers.set(true);
-    this.sopHttp.get<SowApiResponse<DocumentApiRecord[]>>(`${this.sopApiUrl}/${clientId}/otherdocs`, {
+    this.sopHttp.get<ApiResponse<DocumentApiRecord[]>>(`${this.sopApiUrl}/${clientId}/otherdocs`, {
       params: { includeInactive: 'false' }
     }).pipe(
       takeUntilDestroyed(this.sopDestroyRef),
@@ -792,7 +779,7 @@ export class ClientDocuments {
     payload.append('files', file, file.name);
     const version = this.documentListVersion;
     this.isSavingOther.set(true);
-    this.sopHttp.post<SowApiResponse<unknown>>(this.otherEndpoint, payload).pipe(
+    this.sopHttp.post<ApiResponse<unknown>>(this.otherEndpoint, payload).pipe(
       takeUntilDestroyed(this.sopDestroyRef),
       finalize(() => this.isSavingOther.set(false))
     ).subscribe({
@@ -829,7 +816,7 @@ export class ClientDocuments {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingOther.set(true);
-        this.sopHttp.delete<SowApiResponse<unknown>>(`${this.otherEndpoint}/${row.id}`, {
+        this.sopHttp.delete<ApiResponse<unknown>>(`${this.otherEndpoint}/${row.id}`, {
           params: { clientId: String(clientId) }
         }).pipe(
           takeUntilDestroyed(this.sopDestroyRef),
@@ -946,7 +933,7 @@ export class ClientDocuments {
     this.sopSubprocessOptions.set([]);
     this.sopActivityOptions.set([]);
     if (!clientId || clientId !== this.clientId()) return;
-    this.sopHttp.get<SopApiResponse<SopProcess[]>>(`${this.sopApiUrl}/${clientId}/processes`, {
+    this.sopHttp.get<ApiResponse<SopProcess[]>>(`${this.sopApiUrl}/${clientId}/processes`, {
       params: { includeInactive: 'false' }
     }).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
       next: response => {
@@ -976,7 +963,7 @@ export class ClientDocuments {
     this.sopActivityOptions.set([]);
     const clientId = this.sopClientId();
     if (!clientId || !processId) return;
-    this.sopHttp.get<SopApiResponse<SopSubprocess[]>>(`${this.sopApiUrl}/${clientId}/subprocesses`, {
+    this.sopHttp.get<ApiResponse<SopSubprocess[]>>(`${this.sopApiUrl}/${clientId}/subprocesses`, {
       params: { parentId: String(processId), includeInactive: 'false' }
     }).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
       next: response => {
@@ -1004,7 +991,7 @@ export class ClientDocuments {
     const clientId = this.sopClientId();
     const processId = this.sopProcessId();
     if (!clientId || !processId || !subprocessId) return;
-    this.sopHttp.get<SopApiResponse<SopActivity[]>>(`${this.sopApiUrl}/${clientId}/activities`, {
+    this.sopHttp.get<ApiResponse<SopActivity[]>>(`${this.sopApiUrl}/${clientId}/activities`, {
       params: {
         processId: String(processId),
         subProcessId: String(subprocessId),
@@ -1032,7 +1019,7 @@ export class ClientDocuments {
   private loadSOPs(clientId = this.clientId(), version = this.documentListVersion): void {
     if (clientId <= 0) return;
     this.isLoadingSOPs.set(true);
-    this.sopHttp.get<SopApiResponse<SopServerRecord[]>>(`${this.sopApiUrl}/${clientId}/sops`, {
+    this.sopHttp.get<ApiResponse<SopServerRecord[]>>(`${this.sopApiUrl}/${clientId}/sops`, {
       params: { includeInactive: 'false' }
     }).pipe(
       takeUntilDestroyed(this.sopDestroyRef),
@@ -1145,7 +1132,7 @@ export class ClientDocuments {
     this.isUploadingSOP.set(true);
 
     // Call Add SOP API
-    this.sopHttp.post<SopApiResponse<unknown>>(this.sopEndpoint, payload).pipe(
+    this.sopHttp.post<ApiResponse<unknown>>(this.sopEndpoint, payload).pipe(
       takeUntilDestroyed(this.sopDestroyRef),
       finalize(() => this.isUploadingSOP.set(false))
     ).subscribe({
@@ -1192,7 +1179,7 @@ export class ClientDocuments {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingSOP.set(true);
-        this.sopHttp.delete<SopApiResponse<unknown>>(`${this.sopEndpoint}/${doc.id}`, {
+        this.sopHttp.delete<ApiResponse<unknown>>(`${this.sopEndpoint}/${doc.id}`, {
           params: { clientId: String(clientId) }
         }).pipe(
           takeUntilDestroyed(this.sopDestroyRef),

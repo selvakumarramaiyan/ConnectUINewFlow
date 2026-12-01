@@ -20,15 +20,15 @@
             <div class="grid grid-cols-6 gap-1 sm:gap-3 lg:gap-4">
                 @for (step of steps; track $index) {
                 <button type="button" (click)="goToStep($index)"
-                    [disabled]="isSubmitting() || ($index > currentStep() && ($index !== currentStep() + 1 || !canNavigateNext()))"
+                    [disabled]="isSubmitting() || ($index > currentStep() && !canNavigateNext())"
                     class="flex min-w-0 flex-col items-center gap-2 border-0 bg-transparent text-center disabled:cursor-default enabled:cursor-pointer xl:flex-row xl:text-left">
                     <span
                         class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] sm:h-10 sm:w-10 lg:h-11 lg:w-11"
                         [class]="currentStep() === $index
-                        ? 'bg-[linear-gradient(135deg,#fe2c9e,#6d24e6)] text-white shadow-[0_3px_10px_rgba(150,45,210,0.18)]'
-                        : currentStep() > $index
-                            ? 'bg-[#f3e8ff] text-[#7c1ac5]'
-                            : 'bg-[#f2f2f5] text-[#9ca3af]'">
+        ? 'bg-[#7c1ac5] text-white shadow-[0_3px_10px_rgba(124,26,197,0.18)]'
+        : currentStep() > $index
+            ? 'bg-[#f3e8ff] text-[#7c1ac5]'
+            : 'bg-[#f2f2f5] text-[#9ca3af]'">
                         @if (currentStep() > $index) {
                         <i class="pi pi-check"></i>
                         } @else {

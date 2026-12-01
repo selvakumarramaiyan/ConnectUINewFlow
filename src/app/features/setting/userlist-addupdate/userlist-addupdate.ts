@@ -78,7 +78,7 @@ export class UserlistAddupdate implements OnInit {
     phone: this.fb.nonNullable.control(''),
     designation: this.fb.nonNullable.control('', Validators.required),
     location: this.fb.nonNullable.control(''),
-    reportingManager: this.fb.control<string | number | null>(null),
+    reportingManager: this.fb.control<string | number | null>(null, Validators.required),
     superManager: this.fb.control<string | number | null>(null),
     practiceArea: this.fb.control<string | number | null>(null),
     dateOfJoining: this.fb.control<Date | null>(null),

@@ -13,6 +13,7 @@ import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import * as ExcelJS from 'exceljs';
 import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
+import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 
 // Models
 interface ClientContact {
@@ -25,14 +26,6 @@ interface ClientContact {
   active?: number;
   createdDate?: string | null;
   createdByName?: string | null;
-}
-
-interface ApiResponse<T> {
-  data: T;
-  success: boolean;
-  message: string;
-  statusCode: number;
-  errors: string[];
 }
 
 // Component Configuration
