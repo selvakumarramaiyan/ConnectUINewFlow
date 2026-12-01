@@ -41,7 +41,7 @@ export class Setpassword implements OnInit {
   private readonly cryptoService = inject(CryptoService);
   private readonly recoveryState = inject(PasswordRecoveryStateService);
 
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private readonly activationUrl = `${this.baseUrl}/api/auth/UserActivationAsync`;
   private readonly passwordSetUrl = `${this.baseUrl}/api/auth/passwordSet`;
 

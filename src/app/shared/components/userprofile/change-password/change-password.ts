@@ -48,7 +48,7 @@ export class ChangePassword {
   private readonly cryptoService = inject(CryptoService);
   private readonly sessionState = inject(SessionStateService);
 
-  private readonly apiUrl = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/auth/passwordChange`;
+  private readonly apiUrl = `${environment.apiBaseUrl}/api/auth/passwordChange`;
   private readonly router = inject(Router);
   readonly isCompleted = signal(false);
 

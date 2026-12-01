@@ -29,7 +29,7 @@ export class SoftSkillsService {
   private readonly http = inject(HttpClient);
 
   private readonly apiUrl =
-    `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/SoftSkills`;
+    `${environment.apiBaseUrl}/api/SoftSkills`;
 
   // PROCESS
 

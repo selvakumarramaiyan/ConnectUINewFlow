@@ -226,7 +226,7 @@ export class Sidebar {
 
   // Expand parent menus for active route
   private syncMenuWithRoute(url: string): void {
-    const cleanUrl = url.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+    const cleanUrl = url.split('?')[0].split('#')[0] || '/';
 
     for (const project of this.projects()) {
       const path = this.findMenuPath(project.items, cleanUrl, []);

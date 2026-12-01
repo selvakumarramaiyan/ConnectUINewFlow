@@ -46,7 +46,7 @@ export class ClientList {
   @ViewChild(GlobalTable) grid?: GlobalTable<ClientRecord>;
 
   // API Endpoint
-  readonly endpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/Clients`;
+  readonly endpoint = `${environment.apiBaseUrl}/api/Clients`;
 
   // Add Client
   addClient(): void {

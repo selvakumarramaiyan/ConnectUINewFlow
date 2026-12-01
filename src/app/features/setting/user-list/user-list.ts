@@ -51,7 +51,7 @@ export class UserList {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isDeleting = signal(false);
-  readonly endpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/users`;
+  readonly endpoint = `${environment.apiBaseUrl}/api/users`;
 
   @ViewChild(GlobalTable) grid?: GlobalTable<UserRecord>;
 

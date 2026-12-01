@@ -108,7 +108,7 @@ export class Login {
     this.loadingService.show();
 
     this.http.post<LoginApiResponse>(
-      `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/auth/sessions`,
+      `${environment.apiBaseUrl}/api/auth/sessions`,
       request
     )
       .pipe(

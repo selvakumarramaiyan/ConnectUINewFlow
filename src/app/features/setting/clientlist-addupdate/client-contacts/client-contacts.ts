@@ -57,7 +57,7 @@ export class ClientContacts implements OnChanges {
   @Input() readOnly = false;
 
   // API Configuration
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private readonly contactsEndpoint = `${this.baseUrl}/api/Clients/contacts`;
   private requestVersion = 0;
 

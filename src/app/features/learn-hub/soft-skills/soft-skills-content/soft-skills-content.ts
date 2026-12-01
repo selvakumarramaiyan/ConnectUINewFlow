@@ -229,7 +229,7 @@ export class SoftSkillsContent {
       return '';
     }
     try {
-      const apiBaseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+      const apiBaseUrl = environment.apiBaseUrl;
       return new URL(imagePath, new URL(apiBaseUrl).origin).href;
     } catch {
       return '';

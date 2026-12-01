@@ -81,7 +81,7 @@ export class ClientDemographics implements OnInit, OnChanges {
   readonly clientTypeOptions = signal<ClientTypeOption[]>([]);
 
   // API Endpoints
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private readonly clientsEndpoint = `${this.baseUrl}/api/Clients`;
   private readonly miscellaneousEndpoint = `${this.baseUrl}/api/miscellaneous`;
 

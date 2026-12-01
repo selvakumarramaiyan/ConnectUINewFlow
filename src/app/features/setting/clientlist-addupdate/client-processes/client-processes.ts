@@ -114,7 +114,7 @@ export class ClientProcesses implements OnInit, OnChanges {
   );
 
   // API Endpoints
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private readonly processEndpoint = `${this.baseUrl}/api/Clients/processes`;
   private readonly subprocessEndpoint = `${this.baseUrl}/api/Clients/subprocesses`;
   private readonly processMasterEndpoint = `${this.baseUrl}/api/process?includeInactive=false`;
