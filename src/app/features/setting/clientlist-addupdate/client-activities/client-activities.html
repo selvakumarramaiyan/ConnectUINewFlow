@@ -62,7 +62,7 @@
                 <div class="min-w-0 sm:col-span-8">
                     <p-datepicker inputId="activityEffectiveDate" formControlName="effectiveDate" [showIcon]="true"
                         iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                        placeholder="Select effective date" [fluid]="true" appendTo="body"/>
+                        placeholder="Select effective date" [fluid]="true" appendTo="body" />
                 </div>
             </div>
             <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
@@ -74,6 +74,24 @@
                     </span>
                 </div>
             </div>
+            <!-- Termination Date -->
+            @if (!activityForm.controls.active.value) {
+            <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+                <label for="activityTerminationDate" class="sm:col-span-4">
+                    Termination Date <span class="text-red-500">*</span>
+                </label>
+                <div class="min-w-0 sm:col-span-8">
+                    <p-datepicker inputId="activityTerminationDate" formControlName="terminationDate" [showIcon]="true"
+                        iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
+                        placeholder="Select termination date" [fluid]="true" appendTo="body" />
+                    @if (getFieldError('terminationDate')) {
+                    <small class="mt-1 block text-[11px] text-red-500">
+                        Termination Date is required.
+                    </small>
+                    }
+                </div>
+            </div>
+            }
             <div class="grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-12 sm:gap-3 xl:col-span-2">
                 <label for="activityDescription" class="pt-2 sm:col-span-2">Description <span
                         class="text-red-500">*</span></label>
