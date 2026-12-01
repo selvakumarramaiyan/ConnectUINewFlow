@@ -81,7 +81,7 @@ export class ClientActivities implements OnInit, OnChanges {
   // API Endpoints
   private readonly baseUrl = environment.apiBaseUrl;
   private readonly clientsUrl = `${this.baseUrl}/api/Clients`;
-  private readonly activitiesUrl = `${this.clientsUrl}/activities`;
+  private get activitiesUrl(): string { return `${this.clientsUrl}/${this.clientId}/activities`; }
   private requestVersion = 0;
 
   // Component Inputs
@@ -446,8 +446,7 @@ export class ClientActivities implements OnInit, OnChanges {
       accept: () => {
         const version = this.requestVersion;
         this.isDeleting.set(true);
-        this.http.delete<ApiResponse<unknown> | null>(`${this.activitiesUrl}/${aid}`,
-          { params: { clientId: String(this.clientId) } })
+        this.http.delete<ApiResponse<unknown> | null>(`${this.activitiesUrl}/${aid}`)
           .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isDeleting.set(false)))
           .subscribe({
             next: response => {
