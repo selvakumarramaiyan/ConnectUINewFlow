@@ -58,7 +58,7 @@ export class ClientContacts implements OnChanges {
 
   // API Configuration
   private readonly baseUrl = environment.apiBaseUrl;
-  private readonly contactsEndpoint = `${this.baseUrl}/api/Clients/contacts`;
+  private readonly contactsEndpoint = `${this.baseUrl}/api/Clients`;
   private requestVersion = 0;
 
   // State Signals
@@ -148,7 +148,7 @@ export class ClientContacts implements OnChanges {
     const version = this.requestVersion;
     this.isLoading.set(true);
     this.http.get<ApiResponse<ClientContact[]>>(
-      `${this.baseUrl}/api/Clients/${clientId}/contacts`
+      `${this.contactsEndpoint}/${clientId}/contacts`
     )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -194,7 +194,7 @@ export class ClientContacts implements OnChanges {
     const version = this.requestVersion;
     this.isLoading.set(true);
     this.http.get<ApiResponse<ClientContact>>(
-      `${this.contactsEndpoint}/${ccid}`
+      `${this.contactsEndpoint}/${clientId}/contacts/${ccid}`
     )
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -284,7 +284,7 @@ export class ClientContacts implements OnChanges {
       emailId: values.emailId.trim()
     };
     this.isSaving.set(true);
-    this.http.post<ApiResponse<unknown>>(this.contactsEndpoint, payload)
+    this.http.post<ApiResponse<unknown>>(`${this.contactsEndpoint}/${clientId}/contacts`, payload)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isSaving.set(false))
@@ -344,12 +344,7 @@ export class ClientContacts implements OnChanges {
         const version = this.requestVersion;
         this.isDeleting.set(true);
         this.http.delete<ApiResponse<unknown> | null>(
-          `${this.contactsEndpoint}/${ccid}`,
-          {
-            params: {
-              clientId: String(clientId)
-            }
-          }
+          `${this.contactsEndpoint}/${clientId}/contacts/${ccid}`
         )
           .pipe(
             takeUntilDestroyed(this.destroyRef),

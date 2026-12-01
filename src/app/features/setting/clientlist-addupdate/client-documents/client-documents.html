@@ -1,5 +1,5 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
-<p-confirmDialog [baseZIndex]="10000" />
+<p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
 <div class="space-y-6">
     <!-- ==================== MSA SECTION ==================== -->
     <section class="space-y-3">
@@ -305,8 +305,8 @@
                 <label for="sopClient" class="sm:col-span-4">Client <span class="text-red-500">*</span></label>
                 <div class="min-w-0 sm:col-span-8">
                     <p-select inputId="sopClient" [options]="sopClientOptions()" optionLabel="label" optionValue="value"
-                        [ngModel]="sopClientId()" (ngModelChange)="onSopClientChange($event)"
-                        placeholder="Select client" [filter]="true" [showClear]="true" appendTo="body" size="small"
+                        [ngModel]="sopClientId()" (ngModelChange)="onSopClientChange($event)" readonly="true"
+                        placeholder="Select client" [filter]="true" appendTo="body" size="small"
                         [fluid]="true" />
                 </div>
             </div>

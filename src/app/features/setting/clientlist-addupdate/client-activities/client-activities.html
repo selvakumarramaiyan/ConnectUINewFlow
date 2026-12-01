@@ -1,10 +1,10 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
-<p-confirmDialog [baseZIndex]="10000" class="connect-confirm-dialog" />
+<p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
 
 <div class="space-y-3">
     <form [formGroup]="activityForm" (ngSubmit)="saveActivity()" novalidate class="space-y-3">
         <h3 class="text-[14px] font-semibold text-[#7c1ac5]">
-            Process
+            Activity Details
         </h3>
         <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
 
@@ -62,7 +62,7 @@
                 <div class="min-w-0 sm:col-span-8">
                     <p-datepicker inputId="activityEffectiveDate" formControlName="effectiveDate" [showIcon]="true"
                         iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                        placeholder="Select effective date" [fluid]="true" />
+                        placeholder="Select effective date" [fluid]="true" appendTo="body"/>
                 </div>
             </div>
             <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">

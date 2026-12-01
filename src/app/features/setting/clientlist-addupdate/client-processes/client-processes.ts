@@ -115,8 +115,12 @@ export class ClientProcesses implements OnInit, OnChanges {
 
   // API Endpoints
   private readonly baseUrl = environment.apiBaseUrl;
-  private readonly processEndpoint = `${this.baseUrl}/api/Clients/processes`;
-  private readonly subprocessEndpoint = `${this.baseUrl}/api/Clients/subprocesses`;
+  private get processEndpoint(): string {
+    return `${this.baseUrl}/api/Clients/${this.clientId}/processes`;
+  }
+  private get subprocessEndpoint(): string {
+    return `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses`;
+  }
   private readonly processMasterEndpoint = `${this.baseUrl}/api/process?includeInactive=false`;
   private requestVersion = 0;
 
@@ -492,12 +496,10 @@ export class ClientProcesses implements OnInit, OnChanges {
       rejectButtonStyleClass: 'connect-dialog-cancel',
       accept: () => {
         if (this.deleting()) return;
-        const clientId = this.clientId;
         const version = this.requestVersion;
         this.deleting.set(true);
         this.http.delete<ApiResponse<unknown> | null>(
-          `${this.processEndpoint}/${compiledId}`,
-          { params: { clientId: String(clientId) } }
+          `${this.processEndpoint}/${compiledId}`
         )
           .pipe(
             takeUntilDestroyed(this.destroyRef),
@@ -642,12 +644,10 @@ export class ClientProcesses implements OnInit, OnChanges {
       rejectButtonStyleClass: 'connect-dialog-cancel',
       accept: () => {
         if (this.deleting()) return;
-        const clientId = this.clientId;
         const version = this.requestVersion;
         this.deleting.set(true);
         this.http.delete<ApiResponse<unknown> | null>(
-          `${this.subprocessEndpoint}/${compiledId}`,
-          { params: { clientId: String(clientId) } }
+          `${this.subprocessEndpoint}/${compiledId}`
         )
           .pipe(
             takeUntilDestroyed(this.destroyRef),

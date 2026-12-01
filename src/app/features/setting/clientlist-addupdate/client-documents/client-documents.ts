@@ -179,10 +179,10 @@ export class ClientDocuments {
   private readonly sopHttp = inject(HttpClient);
   private readonly sopDestroyRef = inject(DestroyRef);
   private readonly sopExcelExport = inject(ExcelExportService);
-  private readonly sowEndpoint = `${environment.apiBaseUrl}/api/clients/sows`;
-  private readonly msaEndpoint = `${environment.apiBaseUrl}/api/clients/msas`;
-  private readonly otherEndpoint = `${environment.apiBaseUrl}/api/clients/otherdocs`;
-  private readonly sopEndpoint = `${environment.apiBaseUrl}/api/clients/sops`;
+  private get sowEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sows`; }
+  private get msaEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/msas`; }
+  private get otherEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/otherdocs`; }
+  private get sopEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sops`; }
   private documentListVersion = 0;
   readonly isLoadingMSAs = signal(false);
   readonly isSavingMSA = signal(false);
@@ -567,9 +567,7 @@ export class ClientDocuments {
         const clientId = this.clientId();
         const version = this.sowListVersion;
         this.isDeletingSow.set(true);
-        this.sopHttp.delete<ApiResponse<unknown>>(`${this.sowEndpoint}/${row.id}`, {
-          params: { clientId: String(clientId) }
-        }).pipe(
+        this.sopHttp.delete<ApiResponse<unknown>>(`${this.sowEndpoint}/${row.id}`).pipe(
           takeUntilDestroyed(this.sopDestroyRef),
           finalize(() => this.isDeletingSow.set(false))
         ).subscribe({
@@ -721,9 +719,7 @@ export class ClientDocuments {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingMSA.set(true);
-        this.sopHttp.delete<ApiResponse<unknown>>(`${this.msaEndpoint}/${row.id}`, {
-          params: { clientId: String(clientId) }
-        }).pipe(
+        this.sopHttp.delete<ApiResponse<unknown>>(`${this.msaEndpoint}/${row.id}`).pipe(
           takeUntilDestroyed(this.sopDestroyRef),
           finalize(() => this.isDeletingMSA.set(false))
         ).subscribe({
@@ -816,9 +812,7 @@ export class ClientDocuments {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingOther.set(true);
-        this.sopHttp.delete<ApiResponse<unknown>>(`${this.otherEndpoint}/${row.id}`, {
-          params: { clientId: String(clientId) }
-        }).pipe(
+        this.sopHttp.delete<ApiResponse<unknown>>(`${this.otherEndpoint}/${row.id}`).pipe(
           takeUntilDestroyed(this.sopDestroyRef),
           finalize(() => this.isDeletingOther.set(false))
         ).subscribe({
@@ -1179,9 +1173,7 @@ export class ClientDocuments {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingSOP.set(true);
-        this.sopHttp.delete<ApiResponse<unknown>>(`${this.sopEndpoint}/${doc.id}`, {
-          params: { clientId: String(clientId) }
-        }).pipe(
+        this.sopHttp.delete<ApiResponse<unknown>>(`${this.sopEndpoint}/${doc.id}`).pipe(
           takeUntilDestroyed(this.sopDestroyRef),
           finalize(() => this.isDeletingSOP.set(false))
         ).subscribe({
