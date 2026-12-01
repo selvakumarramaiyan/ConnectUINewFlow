@@ -31,7 +31,7 @@ export const authInterceptor: HttpInterceptorFn = (
   const router = inject(Router);
   const sessionState = inject(SessionStateService);
 
-  const apiBaseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  const apiBaseUrl = environment.apiBaseUrl;
   const refreshUrl = `${apiBaseUrl}/api/auth/tokens`;
 
   // Attach tokens only to CONNECT backend requests
@@ -40,7 +40,7 @@ export const authInterceptor: HttpInterceptorFn = (
       const requestUrl = new URL(url, window.location.origin);
       const backendUrl = new URL(apiBaseUrl);
 
-      const basePath = backendUrl.pathname.replace(/\/+$/, '');
+      const basePath = backendUrl.pathname;
 
       return requestUrl.origin === backendUrl.origin &&
         (

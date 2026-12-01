@@ -179,10 +179,10 @@ export class ClientDocuments {
   private readonly sopHttp = inject(HttpClient);
   private readonly sopDestroyRef = inject(DestroyRef);
   private readonly sopExcelExport = inject(ExcelExportService);
-  private readonly sowEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/sows`;
-  private readonly msaEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/msas`;
-  private readonly otherEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/otherdocs`;
-  private readonly sopEndpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/sops`;
+  private readonly sowEndpoint = `${environment.apiBaseUrl}/api/clients/sows`;
+  private readonly msaEndpoint = `${environment.apiBaseUrl}/api/clients/msas`;
+  private readonly otherEndpoint = `${environment.apiBaseUrl}/api/clients/otherdocs`;
+  private readonly sopEndpoint = `${environment.apiBaseUrl}/api/clients/sops`;
   private documentListVersion = 0;
   readonly isLoadingMSAs = signal(false);
   readonly isSavingMSA = signal(false);
@@ -195,7 +195,7 @@ export class ClientDocuments {
   readonly msaRecords = signal<DocumentRow[]>([]);
   readonly otherRecords = signal<DocumentRow[]>([]);
   private sowListVersion = 0;
-  private readonly sopApiUrl = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/Clients`;
+  private readonly sopApiUrl = `${environment.apiBaseUrl}/api/Clients`;
   private sopRequestVersion = 0;
   private sopProcessVersion = 0;
   private sopSubprocessVersion = 0;
@@ -352,7 +352,7 @@ export class ClientDocuments {
 
   private loadSowProcesses(clientId: number, version: number): void {
     this.sopHttp.get<ApiResponse<SowProcess[]>>(
-      `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/Clients/${clientId}/processes`,
+      `${environment.apiBaseUrl}/api/Clients/${clientId}/processes`,
       { params: { includeInactive: 'false' } }
     ).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
       next: response => {
@@ -377,7 +377,7 @@ export class ClientDocuments {
     if (clientId <= 0) return;
     this.isLoadingSows.set(true);
     this.sopHttp.get<ApiResponse<SowRecord[]>>(
-      `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/clients/${clientId}/sows`,
+      `${environment.apiBaseUrl}/api/clients/${clientId}/sows`,
       { params: new HttpParams().set('includeInactive', 'false') }
     ).pipe(
       takeUntilDestroyed(this.sopDestroyRef),

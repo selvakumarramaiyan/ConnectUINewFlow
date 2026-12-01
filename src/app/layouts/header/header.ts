@@ -78,7 +78,7 @@ export class Header {
     this.clearProfilePhoto();
 
     this.http.get(
-      `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/users/${userId}/photo`,
+      `${environment.apiBaseUrl}/api/users/${userId}/photo`,
       { responseType: 'blob' }
     ).pipe(
       takeUntilDestroyed(this.destroyRef)
@@ -138,7 +138,7 @@ export class Header {
     this.isLoggingOut.set(true);
 
     this.http.delete(
-      `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/auth/sessions/current`,
+      `${environment.apiBaseUrl}/api/auth/sessions/current`,
       {
         body: { refreshToken }
       }

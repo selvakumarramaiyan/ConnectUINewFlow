@@ -48,7 +48,7 @@ export class Otp implements OnInit {
   private readonly loginMfaState = inject(LoginMfaStateService);
   private readonly recoveryState = inject(PasswordRecoveryStateService);
 
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private readonly loginVerifyUrl = `${this.baseUrl}/api/auth/mfa/verifications`;
   private readonly passwordSetUrl = `${this.baseUrl}/api/auth/passwordSet`;
   private readonly resendUrl = `${this.baseUrl}/api/auth/mfa/challenges`;

@@ -40,7 +40,7 @@ export class ClientAssign {
   private readonly destroyRef = inject(DestroyRef);
   private readonly messages = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private nextAssignmentId = 3;
 
   // Dropdowns and form

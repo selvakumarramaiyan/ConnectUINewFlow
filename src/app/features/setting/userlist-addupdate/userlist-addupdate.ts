@@ -44,7 +44,7 @@ export class UserlistAddupdate implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly messageService = inject(MessageService);
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private readonly usersUrl = `${this.baseUrl}/api/users`;
   private readonly location = inject(Location);
 

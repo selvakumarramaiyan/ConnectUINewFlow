@@ -44,7 +44,7 @@ export class CapaTracker {
 
   @ViewChild(GlobalTable) grid?: GlobalTable<CapaRecord>;
 
-  readonly endpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/CAPALog/grid`;
+  readonly endpoint = `${environment.apiBaseUrl}/api/CAPALog/grid`;
 
   readonly dropdownResolvers: Record<string, DropdownResolver> = {
     getCAPAStatusList: () => this.getStatusList()

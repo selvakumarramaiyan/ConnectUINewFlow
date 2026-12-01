@@ -79,7 +79,7 @@ export class ClientActivities implements OnInit, OnChanges {
   private readonly excelExport = inject(ExcelExportService);
 
   // API Endpoints
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private readonly clientsUrl = `${this.baseUrl}/api/Clients`;
   private readonly activitiesUrl = `${this.clientsUrl}/activities`;
   private requestVersion = 0;
