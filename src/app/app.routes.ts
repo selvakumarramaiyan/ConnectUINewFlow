@@ -281,6 +281,17 @@ export const routes: Routes = [
           import('./features/connect/capa/capa-landing/capa-landing')
             .then(m => m.CapaLanding)
       },
+      {
+        path: 'connect/capa-tracker/add-update',
+        title: 'CAPA Tracker | CONNECT',
+        data: {
+          pageTitle: 'CAPA Tracker',
+          allowedRoles: CONNECT_ROLES
+        },
+        loadComponent: () =>
+          import('./features/connect/capa/capalog-addupdate/capalog-addupdate')
+            .then(m => m.CapalogAddupdate)
+      },
       // ====================================
       // CONNECT - ANALYTICS
       // SUPER ADMIN + MANAGER ONLY

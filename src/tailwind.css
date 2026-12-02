@@ -170,7 +170,7 @@ label {
 }
 
 /* Table Header */
-.p-datatable .p-datatable-thead > tr > th {
+.p-datatable .p-datatable-thead>tr>th {
   padding: 10px 12px;
   white-space: nowrap;
   background: #faf7ff !important;
@@ -179,7 +179,7 @@ label {
 }
 
 /* Compact table body rows */
-.p-datatable .p-datatable-tbody > tr > td {
+.p-datatable .p-datatable-tbody>tr>td {
   padding: 4px 10px;
   white-space: nowrap;
   color: #334155 !important;
@@ -216,4 +216,17 @@ textarea.p-inputtext {
 .connect-field-label {
   font-size: 14px;
   color: #344054;
+}
+
+.tab_card {
+  padding: 0px 12px;
+  border: 1px solid var(--surface-border);
+  margin-bottom: 1rem;
+  border-radius: 8px;
+   box-shadow: rgba(0, 0, 0, 0.12) 0px 0px 2px, rgba(0, 0, 0, 0.14) 0px 2px 4px;
+   background-color: #ffffff;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
