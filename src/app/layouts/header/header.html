@@ -45,12 +45,17 @@
                     class="bg-[linear-gradient(120deg,#7022e8_0%,#a524c5_52%,#ed1998_100%)] px-[22px] pt-[22px] pb-[20px] text-white">
                     <div class="flex items-center gap-3">
                         <span
-                            class="grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full border-[3px] border-white/80 bg-white text-[20px] font-bold text-[#8427de] shadow-sm">
-                            VM
+                            class="grid h-[48px] w-[48px] shrink-0 place-items-center overflow-hidden rounded-full border-[3px] border-white/80 bg-white text-[20px] font-bold text-[#8427de] shadow-sm">
+                            @if (profileImage(); as photo) {
+                            <img [src]="photo" alt="Profile" (error)="onProfileImageError()"
+                                class="h-full w-full object-cover" />
+                            } @else {
+                            {{ profileInitials() }}
+                            }
                         </span>
                         <div class="min-w-0 flex-1">
                             <h3 class="truncate text-[16px] font-bold text-white">
-                                Veera Manikandan
+                                {{ profileName() }}
                             </h3>
                             <p class="mt-1 text-[12px] text-white/90">
                                 {{ userRoleName() }}
@@ -58,12 +63,11 @@
                         </div>
                     </div>
 
-                    <!-- Email -->
+                    <!-- Dynamic Email -->
                     <div class="mt-[12px] flex min-w-0 items-center gap-3 rounded-xl bg-white/15 px-3 py-[11px]">
                         <i class="pi pi-envelope shrink-0 !text-[16px] text-white"></i>
-                        <span class="min-w-0 truncate text-[12px] font-medium text-white"
-                            title="veeramanikandan@cognethro.com">
-                            veeramanikandan@cognethro.com
+                        <span class="min-w-0 truncate text-[12px] font-medium text-white" [title]="profileEmail()">
+                            {{ profileEmail() }}
                         </span>
                     </div>
                 </div>
