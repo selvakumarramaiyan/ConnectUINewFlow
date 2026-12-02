@@ -1243,7 +1243,7 @@ export class ClientDocuments {
       severity,
       summary,
       detail,
-      life: 3000
+      life: 2000
     });
   }
 }

@@ -76,7 +76,7 @@ export class ClientList {
           severity: 'warn',
           summary: 'Action Not Configured',
           detail: `No handler is configured for ${event.method}.`,
-          life: 3000
+          life: 2000
         });
     }
   }
@@ -158,7 +158,7 @@ export class ClientList {
                   severity: 'error',
                   summary: 'Delete Failed',
                   detail: response.message || 'Unable to delete client.',
-                  life: 3000
+                  life: 2000
                 });
                 return;
               }
@@ -167,7 +167,7 @@ export class ClientList {
                 severity: 'success',
                 summary: 'Client Deleted',
                 detail: response?.message || 'Client deleted successfully.',
-                life: 3000
+                life: 2000
               });
 
               // Refresh GlobalTable using the API
@@ -178,7 +178,7 @@ export class ClientList {
                 severity: 'error',
                 summary: 'Delete Failed',
                 detail: error.error?.message || 'Unable to delete client. Please try again.',
-                life: 3000
+                life: 2000
               });
             }
           });
@@ -199,7 +199,7 @@ export class ClientList {
       severity: 'info',
       summary: 'Restore Not Configured',
       detail: 'Client restore API integration is pending.',
-      life: 3000
+      life: 2000
     });
   }
 
@@ -219,7 +219,7 @@ export class ClientList {
       severity: 'error',
       summary: 'Error',
       detail,
-      life: 3000
+      life: 2000
     });
   }
 }

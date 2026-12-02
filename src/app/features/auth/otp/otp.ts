@@ -345,7 +345,7 @@ export class Otp implements OnInit {
             'Unable to open the dashboard. Please sign in again.'
           );
         }
-      }, 3000);
+      }, 2000);
     } catch (error) {
       this.isCompleted.set(false);
       this.sessionState.clearSession();
@@ -405,7 +405,7 @@ export class Otp implements OnInit {
             void this.router.navigateByUrl('/login', {
               replaceUrl: true
             });
-          }, 3000);
+          }, 2000);
         },
         error: (error: HttpErrorResponse) => {
           this.showMessage('error', 'Verification Failed', this.getErrorMessage(error));
@@ -519,7 +519,7 @@ export class Otp implements OnInit {
       severity,
       summary,
       detail,
-      life: 3000
+      life: 2000
     });
   }
 }

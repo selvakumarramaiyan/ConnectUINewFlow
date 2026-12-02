@@ -7,6 +7,15 @@ import { environment } from '../../../environments/environment';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+interface UserProfileResponse {
+  first_Name: string | null;
+  last_Name: string | null;
+  title: string | null;
+  email: string | null;
+  contentType: string | null;
+  photo: string | null;
+}
+
 @Component({
   selector: 'app-header',
   standalone: true,
@@ -26,13 +35,38 @@ export class Header {
   private readonly http = inject(HttpClient);
   // Profile Photo
   private readonly destroyRef = inject(DestroyRef);
-  private profilePhotoUrl: string | null = null;
+  readonly isLoggingOut = signal(false);
+  readonly profileOpen = signal(false);
+
+
   private photoRequestVersion = 0;
 
   readonly profileImage = signal<string | null>(null);
+  readonly profileDetails = signal<UserProfileResponse | null>(null);
 
-  readonly isLoggingOut = signal(false);
-  readonly profileOpen = signal(false);
+  readonly profileName = computed(() => {
+    const user = this.profileDetails();
+
+    const name = [
+      user?.first_Name?.trim(),
+      user?.last_Name?.trim()
+    ].filter(Boolean).join(' ');
+
+    return name || 'User';
+  });
+
+  readonly profileEmail = computed(() =>
+    this.profileDetails()?.email?.trim() || '-'
+  );
+
+  readonly profileInitials = computed(() => {
+    const user = this.profileDetails();
+
+    const first = user?.first_Name?.trim()?.charAt(0) ?? '';
+    const last = user?.last_Name?.trim()?.charAt(0) ?? '';
+
+    return (first + last).toUpperCase() || 'U';
+  });
 
   // Dynamic role from authenticated session
   readonly userRoleName = computed(() => {
@@ -71,48 +105,45 @@ export class Header {
     });
   }
 
-  // Load User Profile Photo
+  // Load User Profile Details and Photo
   private loadProfilePhoto(userId: number): void {
     const version = ++this.photoRequestVersion;
 
     this.clearProfilePhoto();
 
-    this.http.get(
-      `${environment.apiBaseUrl}/api/users/${userId}/photo`,
-      { responseType: 'blob' }
+    this.http.get<UserProfileResponse>(
+      `${environment.apiBaseUrl}/api/users/${userId}/photo`
     ).pipe(
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
-      next: (blob: Blob) => {
+      next: response => {
         if (version !== this.photoRequestVersion) return;
 
-        if (!blob.size || !blob.type.startsWith('image/')) {
-          return;
+        this.profileDetails.set(response);
+
+        if (response.photo && response.contentType?.startsWith('image/')) {
+          this.profileImage.set(
+            `data:${response.contentType};base64,${response.photo}`
+          );
         }
-
-        this.profilePhotoUrl = URL.createObjectURL(blob);
-        this.profileImage.set(this.profilePhotoUrl);
       },
-      error: () => {
+      error: error => {
         if (version !== this.photoRequestVersion) return;
+        console.error('Profile load failed:', error);
         this.clearProfilePhoto();
       }
     });
   }
 
-  // Reset Profile Photo
+  // Clear Profile Details and Photo
   private clearProfilePhoto(): void {
     this.profileImage.set(null);
-
-    if (this.profilePhotoUrl) {
-      URL.revokeObjectURL(this.profilePhotoUrl);
-      this.profilePhotoUrl = null;
-    }
+    this.profileDetails.set(null);
   }
 
-  // Handle Invalid Image
+  // Handle Invalid Profile Image
   onProfileImageError(): void {
-    this.clearProfilePhoto();
+    this.profileImage.set(null);
   }
 
   toggleProfile(): void {

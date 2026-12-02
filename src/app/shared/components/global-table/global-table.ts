@@ -399,7 +399,6 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   private buildParams(): HttpParams {
-    // debugger
     let params = new HttpParams()
       .set('page', String(this.page()))
       .set('pageSize', String(this.pageSize));

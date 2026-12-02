@@ -242,7 +242,7 @@ export class ChangePassword {
       severity,
       summary,
       detail,
-      life: 3000
+      life: 2000
     });
   }
 }

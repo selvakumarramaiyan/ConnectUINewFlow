@@ -195,6 +195,6 @@ export class ClientWorkforce {
     summary: string,
     detail: string
   ): void {
-    this.messageService.add({ severity, summary, detail, life: 3000 });
+    this.messageService.add({ severity, summary, detail, life: 2000 });
   }
 }
