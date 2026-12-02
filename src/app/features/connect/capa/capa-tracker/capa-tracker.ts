@@ -4,8 +4,8 @@ import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { environment } from '../../../../environments/environment';
-import { GlobalTable, GridActionEvent, DropdownResolver } from '../../../shared/components/global-table/global-table';
+import { environment } from '../../../../../environments/environment';
+import { GlobalTable, GridActionEvent, DropdownResolver } from '../../../../shared/components/global-table/global-table';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
@@ -88,7 +88,7 @@ export class CapaTracker {
           severity: 'warn',
           summary: 'Action Not Configured',
           detail: `No handler is configured for ${event.method}.`,
-          life: 3000
+          life: 2000
         });
     }
   }
@@ -103,7 +103,7 @@ export class CapaTracker {
         severity: 'error',
         summary: 'Export Failed',
         detail: 'Unable to export users to Excel.',
-        life: 3000
+        life: 2000
       });
     }
   }

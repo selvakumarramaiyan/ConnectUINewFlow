@@ -278,7 +278,7 @@ export const routes: Routes = [
           allowedRoles: CONNECT_ROLES
         },
         loadComponent: () =>
-          import('./features/connect/capa-tracker/capa-tracker')
+          import('./features/connect/capa/capa-tracker/capa-tracker')
             .then(m => m.CapaTracker)
       },
       // ====================================
