@@ -302,7 +302,7 @@ export class Setpassword implements OnInit {
       void this.router.navigateByUrl('/login', {
         replaceUrl: true
       });
-    }, 3000);
+    }, 2000);
   }
 
   private getErrorMessage(error: HttpErrorResponse): string {
@@ -330,7 +330,7 @@ export class Setpassword implements OnInit {
       severity,
       summary,
       detail,
-      life: 3000
+      life: 2000
     });
   }
 }

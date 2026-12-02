@@ -433,7 +433,7 @@ export class UserlistAddupdate implements OnInit {
   }
 
   private showMessage(severity: 'success' | 'warn' | 'error', summary: string, detail: string): void {
-    this.messageService.add({ severity, summary, detail, life: 3000 });
+    this.messageService.add({ severity, summary, detail, life: 2000 });
   }
 
   cancel(): void {
