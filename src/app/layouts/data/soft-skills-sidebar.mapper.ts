@@ -2,71 +2,55 @@
 import { SidebarMenuItem } from '../models/sidebar-menu.model';
 
 export interface SoftSkillsSidebarRecord {
-    vId: number;
-    training: string;
-    processTraining: number | null;
-    moduleId: number | null;
-    videoId: string | null;
-    vFlag: number | null;
-    orderId: number | null;
-    parentId: number | null;
-    active: number | null;
-    navigationPath: string | null;
-    children: SoftSkillsSidebarRecord[];
+  vId: number;
+  training: string;
+  processTraining: number | null;
+  moduleId: number | null;
+  videoId: string | null;
+  vFlag: number | null;
+  orderId: number | null;
+  parentId: number | null;
+  active: number | null;
+  navigationPath: string | null;
+  children: SoftSkillsSidebarRecord[];
 }
 
-function mapMenu(
-    record: SoftSkillsSidebarRecord
-): SidebarMenuItem {
+const LEARN_HUB_BASE_ROUTE = '/app/learn-hub';
+const DASHBOARD_VID = 2;
 
-    // Map active children recursively
-    const children = (record.children ?? [])
-        .filter(child =>
-            child.active === 1 &&
-            !!child.training?.trim()
-        )
-        .map(mapMenu);
+function getNavigationRoute(record: SoftSkillsSidebarRecord): string {
+  const navigationPath = record.navigationPath?.trim();
 
-    const isVideo = record.vFlag === 1;
+  if (navigationPath?.startsWith(`${LEARN_HUB_BASE_ROUTE}/`)) {
+    return navigationPath;
+  }
 
-    const isModule =
-        record.processTraining !== null &&
-        record.vFlag === null;
+  if (record.vId === DASHBOARD_VID) {
+    return `${LEARN_HUB_BASE_ROUTE}/dashboard`;
+  }
 
-    return {
-        id: `soft-skills-dynamic-${record.vId}`,
-        label: record.training.trim(),
-
-        icon: children.length > 0
-            ? 'pi pi-folder'
-            : isVideo
-                ? 'pi pi-video'
-                : isModule
-                    ? 'pi pi-folder'
-                    : 'pi pi-file',
-
-        // Nodes with children expand.
-        // Nodes without children navigate by database VId.
-        ...(children.length > 0
-            ? {
-                children
-            }
-            : {
-                route: `/app/learn-hub/soft-skills/content/${record.vId}`
-            })
-    };
+  return `${LEARN_HUB_BASE_ROUTE}/content/${record.vId}`;
 }
 
-export function buildSoftSkillsResourceMenu(
-    records: SoftSkillsSidebarRecord[]
-): SidebarMenuItem[] {
+function mapMenu(record: SoftSkillsSidebarRecord): SidebarMenuItem {
+  const children = (record.children ?? [])
+    .filter(child => child.active === 1 && !!child.training?.trim())
+    .map(mapMenu);
 
-    return records
-        .filter(record =>
-            record.active === 1 &&
-            record.processTraining === null &&
-            record.parentId === null &&
-            !!record.training?.trim()
-        )
-        .map(mapMenu);
+  const isVideo = record.vFlag === 1;
+  const isModule = record.processTraining !== null && record.vFlag === null;
+  const isDashboard = record.vId === DASHBOARD_VID;
+
+  return {
+    id: `soft-skills-dynamic-${record.vId}`,
+    label: record.training.trim(),
+    icon: isDashboard ? 'pi pi-chart-bar' : children.length > 0 || isModule ? 'pi pi-folder' : isVideo ? 'pi pi-video' : 'pi pi-file',
+    ...(children.length > 0 ? { children } : { route: getNavigationRoute(record) })
+  };
+}
+
+export function buildSoftSkillsResourceMenu(records: SoftSkillsSidebarRecord[]): SidebarMenuItem[] {
+  return records
+    .filter(record => record.active === 1 && record.processTraining === null && record.parentId === null && !!record.training?.trim())
+    .map(mapMenu);
 }

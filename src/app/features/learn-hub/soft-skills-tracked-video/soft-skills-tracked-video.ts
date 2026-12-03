@@ -14,23 +14,56 @@ import {
 import Player from '@vimeo/player';
 import { firstValueFrom } from 'rxjs';
 
-import { SoftSkillsService } from '../../../../../core/services/soft-skills';
-import {
-  SoftSkillsVideoDetails,
-  VideoCompletionProgress
-} from '../../models/soft-skills-video.model';
-
+import { SoftSkillsService } from '../../../core/services/soft-skills';
 /**
  * The parent SoftSkillsContent owns navigation and calls [vId].
  * This component owns exactly one Vimeo player and one playback attempt.
  * The API, not the browser, decides whether progress/completion is valid.
  */
+
+export interface SoftSkillsVideoDetails {
+  vId: number;
+  training: string;
+  videoId: string;
+  trackCompletion: boolean;
+}
+
+export interface VideoPlaybackToken {
+  token: string;
+}
+
+export interface VideoPlaybackValidation {
+  isValid: boolean;
+  message: string;
+}
+
+export interface VideoHeartbeatRequest {
+  vId: number;
+  token: string;
+  currentTime: number;
+}
+
+export interface VideoTokenRequest {
+  vId: number;
+  token: string;
+}
+
+export interface VideoCompletionProgress {
+  completedCount: number;
+  requiredCount: number;
+  certificateEligible: boolean;
+  employeeName: string | null;
+  completionDate: string | null;
+}
+
 @Component({
   selector: 'app-soft-skills-tracked-video',
   standalone: true,
   imports: [],
   templateUrl: './soft-skills-tracked-video.html'
 })
+
+
 export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
   @Input({ required: true }) vId = 0;
 
