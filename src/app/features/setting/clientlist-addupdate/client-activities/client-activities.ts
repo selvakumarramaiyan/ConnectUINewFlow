@@ -17,6 +17,7 @@ import { ExcelExportService } from '../../../../core/downloads/excel-export.serv
 import { formatDate, parseDate } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
+import { ButtonModule } from 'primeng/button';
 
 type Option<T extends string | number> = { label: string; value: T };
 
@@ -63,7 +64,7 @@ interface SubprocessRecord {
   selector: 'app-client-activities',
   standalone: true,
   imports: [ReactiveFormsModule, DatePipe, TableModule, InputTextModule, SelectModule,
-    DatePickerModule, ToggleSwitchModule, ToastModule, ConfirmDialogModule],
+    DatePickerModule, ToggleSwitchModule, ToastModule, ConfirmDialogModule, ButtonModule],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-activities.html'
 })

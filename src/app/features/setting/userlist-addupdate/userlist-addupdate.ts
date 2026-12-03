@@ -14,6 +14,8 @@ import { environment } from '../../../../environments/environment';
 import { Location } from '@angular/common';
 import { InputMaskModule } from 'primeng/inputmask';
 import { removePhoneFormat } from '../../../shared/validators/phone.validator';
+import { ClientAssign } from "../client-assign/client-assign";
+import { ButtonModule } from 'primeng/button';
 
 interface DropdownOption {
   label: string;
@@ -31,7 +33,7 @@ interface ApiResponse<T> {
 @Component({
   selector: 'app-userlist-addupdate',
   standalone: true,
-  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule, InputMaskModule],
+  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule, InputMaskModule, ClientAssign, ButtonModule],
   providers: [MessageService],
   templateUrl: './userlist-addupdate.html',
   styleUrl: './userlist-addupdate.scss'

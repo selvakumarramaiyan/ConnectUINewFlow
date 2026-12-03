@@ -11,11 +11,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { TooltipModule } from 'primeng/tooltip';
 
-
 export interface CapaRecord {
+  capaId: number;
   [key: string]: any;
 }
-
 
 @Component({
   selector: 'app-capa-tracker',
@@ -33,7 +32,6 @@ export interface CapaRecord {
 })
 
 export class CapaTracker {
-
   private readonly router = inject(Router);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
@@ -60,27 +58,19 @@ export class CapaTracker {
   }
 
   onAction(event: GridActionEvent<Record<string, any>>): void {
-    const user = event.row as CapaRecord;
+    const row = event.row as CapaRecord;
 
     switch (event.method) {
-      // case 'viewUser':
-      //   //this.viewUser(user);
-      //   break;
+      case 'viewCapa':
+        this.viewCapa(row);
+        break;
 
-      // case 'editUser':
-      //  // this.editUser(user);
-      //   break;
+      case 'editCapa':
+        this.editCapa(row);
+        break;
 
       // case 'deleteUser':
       //   this.deleteUser(user);
-      //   break;
-
-      // case 'deactivateUser':
-      //   this.deleteUser(user);
-      //   break;
-
-      // case 'resetPassword':
-      //   this.resetPassword(user);
       //   break;
 
       default:
@@ -91,6 +81,58 @@ export class CapaTracker {
           life: 2000
         });
     }
+  }
+
+  // CAPA Add
+  addCapa(): void {
+    void this.router.navigate(
+      ['/app/connect/capa-tracker/add-update'],
+      { queryParams: { mode: 'add' } }
+    );
+  }
+
+  // CAPA Edit
+  editCapa(row: CapaRecord): void {
+    const id = this.getCapaId(row);
+    if (id === null) return;
+
+    void this.router.navigate(
+      ['/app/connect/capa-tracker/add-update'],
+      {
+        queryParams: { mode: 'edit', id },
+        state: { capaData: { ...row } }
+      }
+    );
+  }
+
+  // CAPA View
+  viewCapa(row: CapaRecord): void {
+    const id = this.getCapaId(row);
+    if (id === null) return;
+
+    void this.router.navigate(
+      ['/app/connect/capa-tracker/add-update'],
+      {
+        queryParams: { mode: 'view', id },
+        state: { capaData: { ...row } }
+      }
+    );
+  }
+
+  // Adjust the ID property to match your CAPA grid API response
+  private getCapaId(row: CapaRecord): number | null {
+    const id = Number(row['capaId'] ?? row['id']);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Invalid CAPA',
+        detail: 'CAPA record ID is unavailable.'
+      });
+      return null;
+    }
+
+    return id;
   }
 
   async exportExcel(): Promise<void> {

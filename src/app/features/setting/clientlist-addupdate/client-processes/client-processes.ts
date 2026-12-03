@@ -20,6 +20,7 @@ import { showMessage } from '../../../../shared/utils/notification.utils';
 import { CommonModule } from '@angular/common';
 import { startWith } from 'rxjs';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
+import { ButtonModule } from 'primeng/button';
 
 // API Response and Data Models
 interface ProcessRecord {
@@ -68,7 +69,7 @@ interface ProcessMaster {
     TagModule,
     ToastModule,
     ConfirmDialogModule,
-    CommonModule
+    CommonModule, ButtonModule
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-processes.html'
