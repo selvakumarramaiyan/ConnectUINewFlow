@@ -151,8 +151,6 @@ export class CapalogAddupdate implements OnInit {
         const detail = await firstValueFrom(this.api.getById(this.capaId));
         if (this.destroyed) return;
         await this.patchCapaDetail(detail);
-      } else {
-        await this.populateReportedBy();
       }
     } catch (error) {
       this.showError('Unable to initialize CAPA', error);
@@ -290,19 +288,6 @@ export class CapalogAddupdate implements OnInit {
       if (this.isViewMode) this.capaForm.disable({ emitEvent: false });
     } finally {
       this.loadingDetail = false;
-    }
-  }
-
-  private async populateReportedBy(): Promise<void> {
-    const userId = Number(this.session.userId());
-    if (!Number.isSafeInteger(userId) || userId <= 0) return;
-    try {
-      const profile = await firstValueFrom(this.api.getProfile(userId));
-      if (this.destroyed) return;
-      const name = [profile.first_Name, profile.last_Name].filter(Boolean).join(' ').trim();
-      this.capaForm.controls.reportedBy.setValue(name, { emitEvent: false });
-    } catch (error) {
-      this.showError('Unable to load logged-in user name', error);
     }
   }
 
