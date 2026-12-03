@@ -48,7 +48,7 @@ export interface CapaSaveRequest {
 
 export interface CapaDetail extends Partial<CapaSaveRequest> {
   capaId: number;
-  // Optional legacy/grid variants. Save DTO fields above take precedence.
+  referenceID?: number | null;
   createdByName?: string;
   errorId?: number;
   errorSubId?: number;

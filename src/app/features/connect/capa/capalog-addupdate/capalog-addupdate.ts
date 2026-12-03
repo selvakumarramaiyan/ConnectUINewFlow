@@ -80,7 +80,10 @@ export class CapalogAddupdate implements OnInit {
       { value: null, disabled: true },
       Validators.required
     ),
-    referenceId: ['', Validators.pattern(/^\d*$/)],
+    referenceId: this.fb.control<number | null>(null, [
+      Validators.min(0),
+      Validators.pattern(/^\d+$/)
+    ]),
     issueDate: this.fb.control<Date | null>(new Date(), Validators.required),
     hasFinancialImpact: [false],
     frequencyOfIssue: [''],
@@ -273,7 +276,7 @@ export class CapalogAddupdate implements OnInit {
         process: processId,
         subprocess: subProcessId,
         activity: detail.activityId ?? null,
-        referenceId: detail.referenceId == null ? '' : String(detail.referenceId),
+        referenceId: detail.referenceID ?? detail.referenceId ?? null,
         issueDate: this.parseDate(detail.issueDate) ?? new Date(),
         hasFinancialImpact: critical === 'critical' || critical === 'high' || critical === 'yes',
         frequencyOfIssue: detail.frequencyOfIssue ?? '',
@@ -351,7 +354,6 @@ export class CapalogAddupdate implements OnInit {
 
   // ==================== Create / Update ====================
   async save(): Promise<void> {
-    debugger
     if (this.isSaving || this.isViewMode || this.isLoading()) return;
     this.submitted.set(true);
     this.capaForm.markAllAsTouched();
@@ -360,7 +362,6 @@ export class CapalogAddupdate implements OnInit {
     const values = this.capaForm.getRawValue();
     const issueDate = this.formatDate(values.issueDate);
     if (!issueDate || values.numberOfErrors == null || values.client == null || values.processor == null) return;
-    const reference = values.referenceId?.trim();
     const criticality = this.criticalityOptions().find(option => {
       const name = option.value.toLowerCase().replace(/\s+/g, '');
       return values.hasFinancialImpact ? (name === 'critical' || name === 'high') : (name === 'noncritical' || name === 'low');
@@ -372,7 +373,7 @@ export class CapalogAddupdate implements OnInit {
 
     const payload: CapaSaveRequest = {
       capaId: this.isUpdate ? (this.capaId ?? 0) : 0,
-      referenceId: reference ? Number(reference) : null,
+      referenceId: values.referenceId,
       issueType: values.issueType ?? '',
       errorCategory: values.errorCategory ?? '',
       errorSubCategory: values.errorSubCategory ?? '',

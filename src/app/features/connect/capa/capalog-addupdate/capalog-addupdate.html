@@ -165,8 +165,8 @@
                             Reference ID
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <input pInputText id="referenceId" formControlName="referenceId" type="number" 
-                                placeholder="Enter reference ID" class="w-full" />
+                            <input pInputText id="referenceId" type="number" min="0" step="1"
+                                formControlName="referenceId" placeholder="Enter Reference ID" class="w-full" />
                             <small class="mt-1 block text-[11px] text-[#8590a3]">
                                 Optional reference to the source record.
                             </small>
