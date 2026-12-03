@@ -268,16 +268,16 @@
                 <tr class="transition-colors hover:!bg-[#fcfaff]">
                     <td>
                         <div class="flex items-center gap-1">
-                            <button type="button" (click)="editActivity(activity)" aria-label="Edit activity"
-                                title="Edit" [disabled]="readOnly || isLoading() || isSaving() || isDeleting()"
-                                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
-                                <i class="pi pi-pencil !text-[13px]"></i>
-                            </button>
-                            <button type="button" (click)="deleteActivity(activity)" aria-label="Delete activity"
-                                title="Delete" [disabled]="readOnly || isLoading() || isSaving() || isDeleting()"
-                                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] transition-colors hover:bg-[#ffe4e6]">
-                                <i class="pi pi-trash !text-[13px]"></i>
-                            </button>
+                            <p-button type="button" icon="pi pi-pencil" styleClass="connect-action-edit"
+                                ariaLabel="Edit activity" pTooltip="Edit" tooltipPosition="top"
+                                [disabled]="readOnly || isLoading() || isSaving() || isDeleting()"
+                                (onClick)="editActivity(activity)" />
+
+                            <!-- Delete Activity -->
+                            <p-button type="button" icon="pi pi-trash" styleClass="connect-action-delete"
+                                ariaLabel="Delete activity" pTooltip="Delete" tooltipPosition="top"
+                                [disabled]="readOnly || isLoading() || isSaving() || isDeleting()"
+                                (onClick)="deleteActivity(activity)" />
                         </div>
                     </td>
                     <td>{{ activity.clientName || clientName() }}</td>

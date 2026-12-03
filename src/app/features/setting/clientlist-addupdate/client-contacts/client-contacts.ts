@@ -14,6 +14,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import * as ExcelJS from 'exceljs';
 import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
+import { ButtonModule } from 'primeng/button';
 
 // Models
 interface ClientContact {
@@ -38,7 +39,7 @@ interface ClientContact {
     InputMaskModule,
     TableModule,
     ToastModule,
-    ConfirmDialogModule
+    ConfirmDialogModule, ButtonModule
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-contacts.html'

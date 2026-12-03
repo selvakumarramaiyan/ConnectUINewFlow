@@ -8,6 +8,7 @@ import { ClientProcesses } from './client-processes/client-processes';
 import { ClientActivities } from './client-activities/client-activities';
 import { ClientDocuments } from './client-documents/client-documents';
 import { ClientWorkforce, WorkforceAssignment } from './client-workforce/client-workforce';
+import { ButtonModule } from 'primeng/button';
 
 interface ClientProcess {
   id: number;
@@ -48,7 +49,7 @@ interface ClientDocument {
     ClientProcesses,
     ClientActivities,
     ClientDocuments,
-    ClientWorkforce
+    ClientWorkforce, ButtonModule
   ],
   providers: [MessageService],
   templateUrl: './clientlist-addupdate.html'

@@ -10,6 +10,7 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
+import { ButtonModule } from 'primeng/button';
 
 interface SelectOption {
   label: string;
@@ -29,7 +30,7 @@ interface ClientAssignment {
 @Component({
   selector: 'app-client-assign',
   standalone: true,
-  imports: [FormsModule, TableModule, SelectModule, InputTextModule, ToastModule, ConfirmDialogModule],
+  imports: [FormsModule, TableModule, SelectModule, InputTextModule, ToastModule, ConfirmDialogModule, ButtonModule],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-assign.html',
   styleUrl: './client-assign.scss'

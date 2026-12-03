@@ -170,7 +170,7 @@ label {
 }
 
 /* Table Header */
-.p-datatable .p-datatable-thead > tr > th {
+.p-datatable .p-datatable-thead>tr>th {
   padding: 10px 12px;
   white-space: nowrap;
   background: #faf7ff !important;
@@ -179,7 +179,7 @@ label {
 }
 
 /* Compact table body rows */
-.p-datatable .p-datatable-tbody > tr > td {
+.p-datatable .p-datatable-tbody>tr>td {
   padding: 4px 10px;
   white-space: nowrap;
   color: #334155 !important;
@@ -216,4 +216,142 @@ textarea.p-inputtext {
 .connect-field-label {
   font-size: 14px;
   color: #344054;
+}
+
+.tab_card {
+  padding: 0px 12px;
+  border: 1px solid var(--surface-border);
+  margin-bottom: 1rem;
+  border-radius: 8px;
+  box-shadow: rgba(0, 0, 0, 0.12) 0px 0px 2px, rgba(0, 0, 0, 0.14) 0px 2px 4px;
+  background-color: #ffffff;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* ==================== Global PrimeNG Primary Button ==================== */
+.p-button:not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-warn):not(.p-button-info):not(.p-button-help):not(.p-button-contrast):not(.p-button-text):not(.p-button-outlined):not(.p-button-link):not(.connect-action-edit):not(.connect-action-view):not(.connect-action-delete) {
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #7c1ac5;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 7px 18px rgba(124, 26, 197, 0.18);
+  transition: background-color 150ms ease;
+}
+
+.p-button:not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-warn):not(.p-button-info):not(.p-button-help):not(.p-button-contrast):not(.p-button-text):not(.p-button-outlined):not(.p-button-link):not(.connect-action-edit):not(.connect-action-view):not(.connect-action-delete):hover:not(:disabled) {
+  background: #6815a8;
+}
+
+.p-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ==================== CONNECT Secondary Button ==================== */
+.p-button.p-button-secondary {
+  height: 40px;
+  padding: 0 20px;
+  border: 1px solid #e9e3f2;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #596475;
+  font-size: 13px;
+  font-weight: 600;
+  /* box-shadow: 0 7px 18px rgba(124, 26, 197, 0.18); */
+  transition: background-color 150ms ease;
+}
+
+.p-button.p-button-secondary:hover:not(:disabled) {
+  background: #faf7ff;
+  border-color: #e9e3f2;
+  color: #596475;
+}
+
+.p-button.p-button-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ==================== CONNECT Danger Button ==================== */
+.p-button.p-button-danger {
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  /* box-shadow: 0 7px 18px rgba(220, 38, 38, 0.18); */
+  transition: background-color 150ms ease;
+}
+
+.p-button.p-button-danger:hover:not(:disabled) {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.p-button.p-button-danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ==================== Global Grid Action Buttons ==================== */
+.p-button.connect-action-edit,
+.p-button.connect-action-view,
+.p-button.connect-action-delete {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  transition: background-color 150ms ease;
+}
+
+/* Edit and View */
+.p-button.connect-action-edit,
+.p-button.connect-action-view {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+
+.p-button.connect-action-edit:hover:not(:disabled),
+.p-button.connect-action-view:hover:not(:disabled) {
+  background: #e9d5ff;
+  color: #7c3aed;
+}
+
+/* Delete */
+.p-button.connect-action-delete {
+  background: #fff1f2;
+  color: #e11d48;
+}
+
+.p-button.connect-action-delete:hover:not(:disabled) {
+  background: #ffe4e6;
+  color: #e11d48;
+}
+
+/* Icon size */
+.p-button.connect-action-edit .p-button-icon,
+.p-button.connect-action-view .p-button-icon,
+.p-button.connect-action-delete .p-button-icon {
+  font-size: 13px;
+}
+
+/* Disabled */
+.p-button.connect-action-edit:disabled,
+.p-button.connect-action-view:disabled,
+.p-button.connect-action-delete:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
