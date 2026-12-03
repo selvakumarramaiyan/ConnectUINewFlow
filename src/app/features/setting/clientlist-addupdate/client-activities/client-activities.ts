@@ -1,505 +1,551 @@
-
-import {
-  Component,
-  computed,
-  inject,
-  input,
-  model,
-  signal
-} from '@angular/core';
-
+import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, computed, inject, input, model, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
-
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, forkJoin } from 'rxjs';
 import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { environment } from '../../../../../environments/environment';
+import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
+import { formatDate, parseDate } from '../../../../shared/utils/date.utils';
+import { showMessage } from '../../../../shared/utils/notification.utils';
+import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 
-import {
-  ConfirmationService,
-  MessageService
-} from 'primeng/api';
+type Option<T extends string | number> = { label: string; value: T };
 
-//import * as XLSX from 'xlsx';
+interface ClientProcess { compiledId: number; clientId: number; psid: number | null; process: string; active: number; }
+
+interface ClientSubprocess { compiledId: number; clientId: number; parentId: number; subProcess: string; active: number; }
+
+interface ProcessMaster { id: number; processName: string; }
+
+interface FrequencyMaster { miscellaneousId: number; masterName: string; isActive: boolean; }
+
+interface ActivityRecord {
+  aid: number; clientId: number; clientName: string | null;
+  processId: number; processName: string | null;
+  subProcessId: number; subProcessName: string | null;
+  activityName: string; active: number;
+  frequency: string | null; description: string | null;
+  effDate: string | null; termDate: string | null;
+  slaTat: string | null; slaAccuracy: number | null;
+  isStdTime: number | null; stdTime: string | null;
+  fte: string | null; bulkTime: number | null; auditBilling: number | null;
+  clientSpocOne: string | null; clientSpocTwo: string | null; clientSpocThree: string | null;
+  addedById?: number | null; addedDate?: string | null;
+  updatedById?: number | null; updatedDate?: string | null;
+}
+
+interface ActivityRow extends ActivityRecord {
+  id: number; process: string; subprocess: string;
+  effectiveDate: string | null; createdBy: string | number | null;
+  createdDate: string | null;
+}
+
+interface SubprocessRecord {
+  compiledId: number;
+  clientId: number;
+  parentId: number;
+  subProcess: string;
+  active: number;
+  effDate: string | null;
+  termDate?: string | null;
+}
 
 @Component({
   selector: 'app-client-activities',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    DatePipe,
-    TableModule,
-    InputTextModule,
-    SelectModule,
-    DatePickerModule,
-    ToggleSwitchModule,
-    ButtonModule,
-    ToastModule,
-    ConfirmDialogModule
-  ],
-  providers: [
-    MessageService,
-    ConfirmationService
-  ],
+  imports: [ReactiveFormsModule, DatePipe, TableModule, InputTextModule, SelectModule,
+    DatePickerModule, ToggleSwitchModule, ToastModule, ConfirmDialogModule],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './client-activities.html'
 })
-export class ClientActivities {
 
+export class ClientActivities implements OnInit, OnChanges {
+
+  // Dependencies
   private readonly fb = inject(FormBuilder);
-  private readonly messageService = inject(MessageService);
+  private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly messages = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
+  private readonly excelExport = inject(ExcelExportService);
 
-  // Parent values
+  // API Endpoints
+  private readonly baseUrl = environment.apiBaseUrl;
+  private readonly clientsUrl = `${this.baseUrl}/api/Clients`;
+  private get activitiesUrl(): string { return `${this.clientsUrl}/${this.clientId}/activities`; }
+  private requestVersion = 0;
+
+  // Component Inputs
+  @Input() clientId = 0;
+  @Input() readOnly = false;
   readonly clientName = input<string>('New Client');
-
-  // Flexible demo binding to avoid conflicting
-  // with the existing ClientDataStore activity model.
   readonly activities = model<any[]>([]);
 
+  // UI State
   readonly isEditing = signal(false);
   readonly editingId = signal<number | null>(null);
   readonly searchText = signal('');
+  readonly isLoading = signal(false);
+  readonly isSaving = signal(false);
+  readonly isDeleting = signal(false);
+  readonly isLoadingOptions = signal(false);
 
-  // Demo process data
-  readonly processDefinitions = [
-    {
-      name: 'Sales Administration',
-      subprocesses: [
-        'Sales Support',
-        'Quote Management',
-        'Proposal Processing'
-      ]
-    },
-    {
-      name: 'Finance & Accounts',
-      subprocesses: [
-        'Accounting',
-        'Accounts Receivable',
-        'Accounts Payable'
-      ]
-    },
-    {
-      name: 'Benefits Administration',
-      subprocesses: [
-        'Reports',
-        'Renewals',
-        'Reconciliations'
-      ]
-    },
-    {
-      name: 'Payroll Administration',
-      subprocesses: [
-        'ACH Payment Release',
-        'Payroll Processing',
-        'Payroll Reconciliation'
-      ]
-    },
-    {
-      name: 'HR Administration',
-      subprocesses: [
-        'Employee Onboarding',
-        'Employee Records',
-        'HR Operations'
-      ]
-    }
-  ];
+  // Dropdown State
+  readonly processOptions = signal<Option<number>[]>([]);
+  readonly frequencyOptions = signal<Option<string>[]>([]);
+  private readonly clientProcesses = signal<ClientProcess[]>([]);
+  private readonly clientSubprocesses = signal<ClientSubprocess[]>([]);
+  private readonly masterProcesses = signal<ProcessMaster[]>([]);
+  readonly selectedProcess = signal<number | null>(null);
 
-  readonly processOptions = this.processDefinitions.map(item => ({
-    label: item.name,
-    value: item.name
-  }));
-
-  readonly frequencyOptions = [
-    { label: 'Daily', value: 'Daily' },
-    { label: 'Weekly', value: 'Weekly' },
-    { label: 'Bi-Weekly', value: 'Bi-Weekly' },
-    { label: 'Monthly', value: 'Monthly' },
-    { label: 'Quarterly', value: 'Quarterly' },
-    { label: 'Half-Yearly', value: 'Half-Yearly' },
-    { label: 'Yearly', value: 'Yearly' },
-    { label: 'As Required', value: 'As Required' }
-  ];
-
+  // Activity Form
   readonly activityForm = this.fb.nonNullable.group({
-    process: ['', Validators.required],
-    subprocess: ['', Validators.required],
+    process: [0, [Validators.required, Validators.min(1)]],
+    subprocess: [0, [Validators.required, Validators.min(1)]],
     activityName: ['', Validators.required],
-    frequency: [''],
-    description: [''],
-
-    effectiveDate: this.fb.control<Date | null>(null),
+    frequency: ['', Validators.required],
+    description: ['', Validators.required],
+    effectiveDate: this.fb.control<Date | null>(null, Validators.required),
     active: [true],
-
-    turnAroundTime: [''],
-    accuracy: [''],
+    terminationDate: this.fb.control<Date | null>(null),
+    turnAroundTime: ['', Validators.required],
+    accuracy: ['', [Validators.required, Validators.pattern(/^\d+(\.\d+)?$/)]],
     standardTime: [false],
-    fte: this.fb.control<number | null>(null),
-
+    fte: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
     bulkEntry: [false],
     auditBilling: [false],
-
-    clientSpoc1: [''],
+    clientSpoc1: ['', Validators.required],
     clientSpoc2: [''],
     clientSpoc3: ['']
   });
 
-  readonly selectedProcess = signal('');
-
-  readonly subprocessOptions = computed(() => {
-    const selected = this.processDefinitions.find(
-      item => item.name === this.selectedProcess()
-    );
-
-    return (selected?.subprocesses ?? []).map(name => ({
-      label: name,
-      value: name
-    }));
-  });
-
+  // Computed Options
+  readonly subprocessOptions = computed(() =>
+    this.clientSubprocesses().map(item => ({
+      label: item.subProcess,
+      value: item.compiledId
+    }))
+  );
   readonly filteredActivities = computed(() => {
     const term = this.searchText().trim().toLowerCase();
-
-    if (!term) {
-      return this.activities();
-    }
-
-    return this.activities().filter(item =>
-      [
-        item.clientName,
-        item.process,
-        item.subprocess,
-        item.activityName,
-        item.frequency,
-        item.description,
-        item.createdBy,
-        item.effectiveDate
-      ].some(value =>
-        String(value ?? '').toLowerCase().includes(term)
-      )
-    );
+    if (!term) return this.activities() as ActivityRow[];
+    return (this.activities() as ActivityRow[]).filter(item => [
+      item.clientName, item.process, item.subprocess, item.activityName, item.frequency,
+      item.description, item.createdBy, item.effectiveDate
+    ].some(value => String(value ?? '').toLowerCase().includes(term)));
   });
 
-  constructor() {
-    this.activityForm.controls.process.valueChanges.subscribe(process => {
-      this.selectedProcess.set(process);
+  // Lifecycle
+  ngOnInit(): void {
+    this.loadFrequencyOptions();
+    this.activityForm.controls.process.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(processId => {
+        const selectedId = Number(processId) || 0;
+        this.selectedProcess.set(selectedId);
+        this.activityForm.controls.subprocess.setValue(0, { emitEvent: false });
+        this.clientSubprocesses.set([]);
+        if (selectedId <= 0 || this.clientId <= 0) return;
+        const selectedProcess = this.clientProcesses().find(
+          item => item.compiledId === selectedId
+        );
+        if (!selectedProcess) return;
+        const masterProcess = this.masterProcesses().find(
+          item => item.processName.trim().toLowerCase() ===
+            selectedProcess.process.trim().toLowerCase()
+        );
+        const parentId = masterProcess?.id ?? selectedProcess.psid;
+        if (parentId && parentId > 0) {
+          this.loadSubprocesses(parentId);
+        }
+      });
+    this.activityForm.controls.process.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(processId => {
+        const selectedId = Number(processId) || 0;
+        this.selectedProcess.set(selectedId);
+        this.activityForm.controls.subprocess.setValue(0, { emitEvent: false });
+        this.clientSubprocesses.set([]);
+        if (selectedId <= 0 || this.clientId <= 0) return;
+        this.loadSubprocesses(selectedId);
+      });
+    // Termination Date Validation
+    this.activityForm.controls.active.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(active => {
+        this.updateTerminationDateValidation(active);
+      });
+  }
 
-      const allowed = this.processDefinitions
-        .find(item => item.name === process)
-        ?.subprocesses ?? [];
-
-      const currentSubprocess =
-        this.activityForm.controls.subprocess.value;
-
-      if (
-        currentSubprocess &&
-        !allowed.includes(currentSubprocess)
-      ) {
-        this.activityForm.controls.subprocess.setValue('');
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['readOnly']) this.applyReadOnly();
+    if (changes['clientId']) {
+      this.requestVersion++;
+      this.resetForm();
+      this.activities.set([]);
+      this.processOptions.set([]);
+      this.clientProcesses.set([]);
+      this.clientSubprocesses.set([]);
+      if (this.clientId > 0) {
+        this.loadDropdowns();
+        this.loadActivities();
       }
+    }
+  }
+
+  // UI Helpers
+  private applyReadOnly(): void {
+    if (this.readOnly) this.activityForm.disable({ emitEvent: false });
+    else this.activityForm.enable({ emitEvent: false });
+  }
+
+  private showError(error: HttpErrorResponse, fallback: string): void {
+    showMessage(this.messages, 'error', 'Request Failed', error.error?.message || fallback);
+  }
+
+  private updateTerminationDateValidation(active: boolean): void {
+    const control = this.activityForm.controls.terminationDate;
+
+    if (active) {
+      control.clearValidators();
+      control.setValue(null, { emitEvent: false });
+    } else {
+      control.setValidators(Validators.required);
+    }
+
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  // Dropdown API
+  private loadDropdowns(): void {
+    const version = this.requestVersion;
+    this.isLoadingOptions.set(true);
+    forkJoin({
+      processes: this.http.get<ApiResponse<ClientProcess[]>>(`${this.clientsUrl}/${this.clientId}/processes`,
+        { params: { includeInactive: 'false' } }),
+      subprocesses: this.http.get<ApiResponse<ClientSubprocess[]>>(`${this.clientsUrl}/${this.clientId}/subprocesses`,
+        { params: { includeInactive: 'false' } }),
+      masters: this.http.get<ApiResponse<ProcessMaster[]>>(`${this.baseUrl}/api/process`,
+        { params: { includeInactive: 'false' } })
+    }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+      if (version === this.requestVersion) this.isLoadingOptions.set(false);
+    })).subscribe({
+      next: ({ processes, subprocesses, masters }) => {
+        if (version !== this.requestVersion) return;
+        if (!processes.success || !subprocesses.success || !masters.success) {
+          showMessage(this.messages, 'error', 'Load Failed', 'Unable to load activity dropdowns.');
+          return;
+        }
+        this.clientProcesses.set(processes.data ?? []);
+        this.clientSubprocesses.set(subprocesses.data ?? []);
+        this.masterProcesses.set(masters.data ?? []);
+        this.processOptions.set((processes.data ?? []).filter(p => p.active === 1)
+          .map(p => ({ label: p.process, value: p.compiledId })));
+      },
+      error: error => this.showError(error, 'Unable to load activity dropdowns.')
     });
   }
 
+  loadSubprocesses(parentId: number): void {
+    this.clientSubprocesses.set([]);
+    if (this.clientId <= 0 || parentId <= 0) return;
+    this.http.get<ApiResponse<SubprocessRecord[]>>(
+      `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses`,
+      {
+        params: {
+          parentId: String(parentId),
+          includeInactive: 'false'
+        }
+      }
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: response => {
+          if (response.success && Array.isArray(response.data)) {
+            this.clientSubprocesses.set(response.data);
+          } else {
+            showMessage(
+              this.messages,
+              'error',
+              'Load Failed',
+              response.message || 'Unable to load subprocesses.'
+            );
+          }
+        },
+        error: (error: HttpErrorResponse) => {
+          showMessage(
+            this.messages,
+            'error',
+            'Load Failed',
+            error.error?.message || 'Unable to load subprocesses.'
+          );
+        }
+      });
+  }
+
+  // Frequency API
+  private loadFrequencyOptions(): void {
+    this.http.get<ApiResponse<FrequencyMaster[]>>(`${this.baseUrl}/api/miscellaneous`,
+      { params: { masterType: 'Client_Frequency', includeInactive: 'false' } })
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: response => {
+          if (response.success && Array.isArray(response.data)) {
+            this.frequencyOptions.set(response.data.filter(item => item.isActive)
+              .map(item => ({ label: item.masterName, value: item.masterName })));
+          } else showMessage(this.messages, 'error', 'Load Failed', response.message || 'Unable to load frequencies.');
+        },
+        error: error => this.showError(error, 'Unable to load frequencies.')
+      });
+  }
+
+  // Activity Mapping
+  private toRow(record: ActivityRecord): ActivityRow {
+    return {
+      ...record,
+      id: record.aid,
+      process: record.processName ?? this.clientProcesses().find(p => p.compiledId === record.processId)?.process ?? '',
+      subprocess: record.subProcessName ?? this.clientSubprocesses().find(p => p.compiledId === record.subProcessId)?.subProcess ?? '',
+      effectiveDate: record.effDate,
+      createdBy: record.addedById ?? null,
+      createdDate: record.addedDate ?? null
+    };
+  }
+
+  // Activity List API
+  loadActivities(): void {
+    if (this.clientId <= 0) return;
+    const version = this.requestVersion;
+    this.isLoading.set(true);
+    this.http.get<ApiResponse<ActivityRecord[]>>(`${this.clientsUrl}/${this.clientId}/activities`,
+      { params: { includeInactive: 'false' } })
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+        if (version === this.requestVersion) this.isLoading.set(false);
+      })).subscribe({
+        next: response => {
+          if (version !== this.requestVersion) return;
+          if (response.success && Array.isArray(response.data)) {
+            this.activities.set(response.data.map(record => this.toRow(record)));
+          } else showMessage(this.messages, 'error', 'Load Failed', response.message || 'Unable to load activities.');
+        },
+        error: error => this.showError(error, 'Unable to load activities.')
+      });
+  }
+
+  // Form Validation
   getFieldError(field: string): boolean {
     const control = this.activityForm.get(field);
-
-    return !!control &&
-      control.invalid &&
-      (control.touched || control.dirty);
+    return !!control && control.invalid && (control.touched || control.dirty);
   }
 
-  // Add / Update activity
+  // Save Activity
   saveActivity(): void {
+    if (this.readOnly || this.isSaving() || this.isLoading() || this.clientId <= 0) return;
     this.activityForm.markAllAsTouched();
-
     if (this.activityForm.invalid) {
-      this.showMessage(
-        'warn',
-        'Validation Required',
-        'Please enter Process, Sub Process, and Activity.'
-      );
+      showMessage(this.messages, 'warn', 'Validation Required', 'Please complete all required activity fields.');
       return;
     }
-
-    const formValue = this.activityForm.getRawValue();
-
-    if (
-      formValue.fte !== null &&
-      (!Number.isFinite(formValue.fte) || formValue.fte < 0)
-    ) {
-      this.showMessage(
-        'warn',
-        'Invalid FTE',
-        'FTE must be a valid non-negative number.'
-      );
+    const values = this.activityForm.getRawValue();
+    const accuracy = Number(values.accuracy);
+    if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) {
+      showMessage(this.messages, 'warn', 'Invalid Accuracy', 'Accuracy must be between 0 and 100.');
       return;
     }
-
-    const existing = this.activities().find(
-      item => item.id === this.editingId()
-    );
-
-    if (this.isEditing() && !existing) {
-      this.showMessage(
-        'error',
-        'Not Found',
-        'The selected activity no longer exists.'
-      );
-      return;
-    }
-
-    const nextId =
-      Math.max(
-        0,
-        ...this.activities().map(item => Number(item.id) || 0)
-      ) + 1;
-
-    const activity = {
-      ...(existing ?? {}),
-      id: existing?.id ?? nextId,
-      clientName: this.clientName(),
-
-      process: formValue.process.trim(),
-      subprocess: formValue.subprocess.trim(),
-      activityName: formValue.activityName.trim(),
-      frequency: formValue.frequency,
-      description: formValue.description.trim(),
-
-      effectiveDate: formValue.effectiveDate,
-      active: formValue.active,
-
-      turnAroundTime: formValue.turnAroundTime,
-      accuracy: formValue.accuracy,
-      standardTime: formValue.standardTime,
-      fte: formValue.fte,
-
-      bulkEntry: formValue.bulkEntry,
-      auditBilling: formValue.auditBilling,
-
-      clientSpoc1: formValue.clientSpoc1,
-      clientSpoc2: formValue.clientSpoc2,
-      clientSpoc3: formValue.clientSpoc3,
-
-      createdBy: existing?.createdBy ?? 'Demo User',
-      createdDate: existing?.createdDate ?? new Date()
+    const version = this.requestVersion;
+    const updating = this.editingId() !== null;
+    const payload = {
+      aid: this.editingId() ?? 0,
+      clientId: this.clientId,
+      processId: values.process,
+      subProcessId: values.subprocess,
+      activityName: values.activityName.trim(),
+      frequency: values.frequency || null,
+      description: values.description.trim() || null,
+      effDate: formatDate(values.effectiveDate),
+      active: values.active ? 1 : 0,
+      termDate: values.active ? null : formatDate(values.terminationDate),
+      slaTat: values.turnAroundTime.trim() || null,
+      slaAccuracy: accuracy,
+      isStdTime: values.standardTime ? 1 : 0,
+      stdTime: null,
+      fte: values.fte == null ? null : String(values.fte),
+      bulkTime: values.bulkEntry ? 1 : 0,
+      auditBilling: values.auditBilling ? 1 : 0,
+      clientSpocOne: values.clientSpoc1.trim() || null,
+      clientSpocTwo: values.clientSpoc2.trim() || null,
+      clientSpocThree: values.clientSpoc3.trim() || null
     };
-
-    if (existing) {
-      this.activities.update(items =>
-        items.map(item =>
-          item.id === existing.id ? activity : item
-        )
-      );
-    } else {
-      this.activities.update(items => [
-        ...items,
-        activity
-      ]);
-    }
-
-    this.showMessage(
-      'success',
-      'Success',
-      existing
-        ? 'Activity updated successfully.'
-        : 'Activity added successfully.'
-    );
-
-    this.resetForm();
+    this.isSaving.set(true);
+    this.http.post<ApiResponse<unknown> | null>(this.activitiesUrl, payload)
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isSaving.set(false)))
+      .subscribe({
+        next: response => {
+          if (version !== this.requestVersion) return;
+          if (response?.success === false) {
+            showMessage(this.messages, 'error', 'Save Failed', response.message || 'Unable to save activity.');
+            return;
+          }
+          showMessage(this.messages, 'success', updating ? 'Activity Updated' : 'Activity Added',
+            response?.message || 'Activity saved successfully.');
+          this.resetForm();
+          this.loadActivities();
+        },
+        error: error => this.showError(error, 'Unable to save activity.')
+      });
   }
 
-  // Edit activity
-  editActivity(activity: any): void {
-    this.isEditing.set(true);
-    this.editingId.set(activity.id);
+  // Edit Activity
+  editActivity(activity: ActivityRow): void {
+    if (this.readOnly || this.isLoading() || this.isSaving() || this.isDeleting()) return;
+    const aid = activity.aid ?? activity.id;
+    if (!Number.isSafeInteger(aid) || aid <= 0) return;
+    const version = this.requestVersion;
+    this.isLoading.set(true);
+    this.http.get<ApiResponse<ActivityRecord>>(`${this.activitiesUrl}/${aid}`)
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+        if (version === this.requestVersion) this.isLoading.set(false);
+      })).subscribe({
+        next: response => {
+          if (version !== this.requestVersion) return;
+          if (!response.success || !response.data || response.data.clientId !== this.clientId) {
+            showMessage(this.messages, 'error', 'Load Failed', 'Unable to load the selected activity.');
+            return;
+          }
+          const data = response.data;
+          this.editingId.set(data.aid);
+          this.selectedProcess.set(data.processId);
+          this.activityForm.patchValue({
+            process: data.processId,
+            subprocess: data.subProcessId,
+            activityName: data.activityName ?? '',
+            frequency: data.frequency ?? '',
+            description: data.description ?? '',
+            effectiveDate: parseDate(data.effDate),
+            active: data.active === 1,
+            terminationDate: data.active === 1 ? null : parseDate(data.termDate),
+            turnAroundTime: data.slaTat ?? '',
+            accuracy: data.slaAccuracy == null ? '' : String(data.slaAccuracy),
+            standardTime: data.isStdTime === 1,
+            fte: data.fte == null || data.fte === '' ? null : Number(data.fte),
+            bulkEntry: data.bulkTime === 1,
+            auditBilling: data.auditBilling === 1,
+            clientSpoc1: data.clientSpocOne ?? '',
+            clientSpoc2: data.clientSpocTwo ?? '',
+            clientSpoc3: data.clientSpocThree ?? ''
+          }, { emitEvent: false });
 
-    this.selectedProcess.set(activity.process ?? '');
-
-    this.activityForm.patchValue({
-      process: activity.process ?? '',
-      subprocess: activity.subprocess ?? '',
-      activityName: activity.activityName ?? '',
-      frequency: activity.frequency ?? '',
-      description: activity.description ?? '',
-
-      effectiveDate: activity.effectiveDate
-        ? new Date(activity.effectiveDate)
-        : null,
-
-      active: activity.active ?? true,
-
-      turnAroundTime: activity.turnAroundTime ?? '',
-      accuracy: activity.accuracy ?? '',
-      standardTime: activity.standardTime ?? false,
-      fte: activity.fte ?? null,
-
-      bulkEntry: activity.bulkEntry ?? false,
-      auditBilling: activity.auditBilling ?? false,
-
-      clientSpoc1: activity.clientSpoc1 ?? '',
-      clientSpoc2: activity.clientSpoc2 ?? '',
-      clientSpoc3: activity.clientSpoc3 ?? ''
-    });
-
-    this.activityForm.markAsPristine();
+          this.updateTerminationDateValidation(data.active === 1);
+          this.isEditing.set(true);
+          this.activityForm.markAsPristine();
+          this.activityForm.markAsUntouched();
+        },
+        error: error => this.showError(error, 'Unable to load activity details.')
+      });
   }
 
-  // Delete activity
-  deleteActivity(activity: any): void {
+  // Delete Activity
+  deleteActivity(activity: ActivityRow): void {
+    if (this.readOnly || this.isDeleting() || this.isSaving()) return;
+    const aid = activity.aid ?? activity.id;
+    if (!Number.isSafeInteger(aid) || aid <= 0) return;
     this.confirmationService.confirm({
       header: 'Delete Activity',
       message: `Are you sure you want to delete "${activity.activityName}"?`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Delete',
       rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-danger',
+      acceptButtonStyleClass: 'connect-dialog-delete',
+      rejectButtonStyleClass: 'connect-dialog-cancel',
       accept: () => {
-        this.activities.update(items =>
-          items.filter(item => item.id !== activity.id)
-        );
-
-        if (this.editingId() === activity.id) {
-          this.resetForm();
-        }
-
-        this.showMessage(
-          'success',
-          'Deleted',
-          'Activity deleted from demo data.'
-        );
+        const version = this.requestVersion;
+        this.isDeleting.set(true);
+        this.http.delete<ApiResponse<unknown> | null>(`${this.activitiesUrl}/${aid}`)
+          .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isDeleting.set(false)))
+          .subscribe({
+            next: response => {
+              if (version !== this.requestVersion) return;
+              if (response?.success === false) {
+                showMessage(this.messages, 'error', 'Delete Failed', response.message || 'Unable to delete activity.');
+                return;
+              }
+              if (this.editingId() === aid) this.resetForm();
+              showMessage(this.messages, 'success', 'Activity Deleted', response?.message || 'Activity deleted successfully.');
+              this.loadActivities();
+            },
+            error: error => this.showError(error, 'Unable to delete activity.')
+          });
       }
     });
   }
 
-  // Clear form
+  // Form Reset
   resetForm(): void {
     this.activityForm.reset({
-      process: '',
-      subprocess: '',
+      process: 0,
+      subprocess: 0,
       activityName: '',
       frequency: '',
       description: '',
       effectiveDate: null,
       active: true,
-
+      terminationDate: null,
       turnAroundTime: '',
       accuracy: '',
       standardTime: false,
       fte: null,
-
       bulkEntry: false,
       auditBilling: false,
-
       clientSpoc1: '',
       clientSpoc2: '',
       clientSpoc3: ''
-    });
+    }, { emitEvent: false });
 
-    this.selectedProcess.set('');
+    this.updateTerminationDateValidation(true);
+    this.selectedProcess.set(null);
     this.isEditing.set(false);
     this.editingId.set(null);
+    this.applyReadOnly();
   }
 
-  // Export activity records as Excel
-  exportExcel(): void {
-    const records = this.filteredActivities();
-
-    if (!records.length) {
-      this.showMessage(
-        'warn',
-        'No Records',
-        'No activities available to export.'
-      );
+  // Excel Export
+  async exportExcel(): Promise<void> {
+    const data = this.filteredActivities();
+    if (!data.length) {
+      showMessage(this.messages, 'warn', 'No Records', 'No activities available to export.');
       return;
     }
-
-    const rows = records.map(item => ({
-      'Client': item.clientName,
-      'Process': item.process,
-      'Subprocess': item.subprocess,
-      'Activity Name': item.activityName,
-      'Frequency': item.frequency,
-      'Description': item.description,
-
-      'Effective Date': item.effectiveDate
-        ? new Date(item.effectiveDate).toLocaleDateString('en-US')
-        : '',
-
-      'Status': item.active ? 'Active' : 'Inactive',
-
-      'Turn Around Time': item.turnAroundTime,
-      'Accuracy': item.accuracy,
-      'Standard Time': item.standardTime ? 'Yes' : 'No',
-      'FTE': item.fte ?? '',
-
-      'Bulk Entry': item.bulkEntry ? 'Yes' : 'No',
-      'Audit Billing': item.auditBilling ? 'Yes' : 'No',
-
-      'Client SPOC 1': item.clientSpoc1,
-      'Client SPOC 2': item.clientSpoc2,
-      'Client SPOC 3': item.clientSpoc3,
-
-      'Created By': item.createdBy,
-      'Created Date': item.createdDate
-        ? new Date(item.createdDate).toLocaleString('en-US')
-        : ''
-    }));
-
-    // const worksheet = XLSX.utils.json_to_sheet(rows);
-    // const workbook = XLSX.utils.book_new();
-
-    // worksheet['!cols'] = [
-    //   { wch: 28 },
-    //   { wch: 28 },
-    //   { wch: 28 },
-    //   { wch: 35 },
-    //   { wch: 18 },
-    //   { wch: 40 },
-    //   { wch: 18 },
-    //   { wch: 14 },
-    //   { wch: 22 },
-    //   { wch: 16 },
-    //   { wch: 18 },
-    //   { wch: 12 }
-    // ];
-
-    // XLSX.utils.book_append_sheet(
-    //   workbook,
-    //   worksheet,
-    //   'Client Activities'
-    // );
-
-    // XLSX.writeFile(
-    //   workbook,
-    //   'CONNECT_Client_Activities.xlsx'
-    // );
-
-    this.showMessage(
-      'success',
-      'Export Completed',
-      'Activity records exported successfully.'
-    );
-  }
-
-  private showMessage(
-    severity: 'success' | 'warn' | 'error',
-    summary: string,
-    detail: string
-  ): void {
-    this.messageService.add({
-      severity,
-      summary,
-      detail,
-      life: 3000
-    });
+    try {
+      await this.excelExport.export({
+        fileName: `CONNECT_Client_Activities_${this.clientId}.xlsx`,
+        sheetName: 'Activities',
+        columns: [
+          { header: 'Client', key: 'clientName', width: 30 },
+          { header: 'Process', key: 'process', width: 30 },
+          { header: 'Subprocess', key: 'subprocess', width: 30 },
+          { header: 'Activity Name', key: 'activityName', width: 35 },
+          { header: 'Frequency', key: 'frequency', width: 18 },
+          { header: 'Description', key: 'description', width: 40 },
+          { header: 'Effective Date', key: 'effectiveDate', width: 20, type: 'date' },
+          { header: 'Status', key: 'active', width: 12, type: 'number' },
+          { header: 'SLA TAT', key: 'slaTat', width: 22 },
+          { header: 'SLA Accuracy', key: 'slaAccuracy', width: 18, type: 'number' },
+          { header: 'FTE', key: 'fte', width: 15 },
+          { header: 'Client SPOC 1', key: 'clientSpocOne', width: 25 }
+        ],
+        data
+      });
+    } catch (error) {
+      console.error('Activity Excel export failed:', error);
+      showMessage(this.messages, 'error', 'Export Failed', 'Unable to export activities.');
+    }
   }
 }

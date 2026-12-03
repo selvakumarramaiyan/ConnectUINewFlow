@@ -1,226 +1,200 @@
 
-import {
-  Component,
-  computed,
-  input,
-  model,
-  signal
-} from '@angular/core';
-
+import { Component, computed, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TableModule } from 'primeng/table';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ToastModule } from 'primeng/toast';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
-export interface WorkforceUser {
-  id: number;
-  username: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  designation: string;
-  active: boolean;
+interface DropdownOption {
+  label: string;
+  value: number;
 }
 
 export interface WorkforceAssignment {
   id: number;
   userId: number;
-  username: string;
-  fullName: string;
-  email: string;
-  designation: string;
-  assignmentType: string;
-  assignedDate: string;
-  active: boolean;
+  userName: string;
+  processId: number;
+  processName: string;
+  reportingManagerId: number;
+  reportingManagerName: string;
 }
 
 @Component({
   selector: 'app-client-workforce',
   standalone: true,
-  imports: [FormsModule],
+  imports: [
+    FormsModule,
+    TableModule,
+    InputTextModule,
+    SelectModule,
+    ConfirmDialogModule,
+    ToastModule
+  ],
+  providers: [ConfirmationService, MessageService],
   templateUrl: './client-workforce.html'
 })
 export class ClientWorkforce {
-
-  // Values passed from Client Management
+  // Inputs
   readonly clientId = input<number>(0);
   readonly clientName = input<string>('');
+  readonly readOnly = input<boolean>(false);
 
-  // Parent can bind using [(assignments)]
-  readonly assignments = model<WorkforceAssignment[]>([]);
+  // Sample Dropdown Data
+  readonly userOptions = signal<DropdownOption[]>([
+    { label: 'John Smith', value: 101 },
+    { label: 'David Wilson', value: 102 },
+    { label: 'Michael Johnson', value: 103 },
+    { label: 'Sarah Thomas', value: 104 },
+    { label: 'Robert James', value: 105 }
+  ]);
 
-  // Demo users - replace with User Management API later
-  readonly users = signal<WorkforceUser[]>([
+  readonly processOptions = signal<DropdownOption[]>([
+    { label: 'Claims Processing', value: 201 },
+    { label: 'Benefits Administration', value: 202 },
+    { label: 'Payroll Processing', value: 203 },
+    { label: 'Employee Onboarding', value: 204 }
+  ]);
+
+  readonly managerOptions = signal<DropdownOption[]>([
+    { label: 'James Anderson', value: 301 },
+    { label: 'William Brown', value: 302 },
+    { label: 'Emily Davis', value: 303 }
+  ]);
+
+  // Form State
+  readonly selectedUser = signal<number | null>(null);
+  readonly selectedProcess = signal<number | null>(null);
+  readonly selectedManager = signal<number | null>(null);
+  readonly searchText = signal('');
+
+  // Sample Table Data
+
+  // Sample Workforce Table Data
+  readonly assignments = signal<WorkforceAssignment[]>([
     {
       id: 1,
-      username: 'john.smith',
-      firstName: 'John',
-      lastName: 'Smith',
-      email: 'john@example.com',
-      designation: 'Processor',
-      active: true
+      userId: 101,
+      userName: 'John Smith',
+      processId: 201,
+      processName: 'Claims Processing',
+      reportingManagerId: 301,
+      reportingManagerName: 'James Anderson'
     },
     {
       id: 2,
-      username: 'mary.johnson',
-      firstName: 'Mary',
-      lastName: 'Johnson',
-      email: 'mary@example.com',
-      designation: 'Team Lead',
-      active: true
-    },
-    {
-      id: 3,
-      username: 'david.wilson',
-      firstName: 'David',
-      lastName: 'Wilson',
-      email: 'david@example.com',
-      designation: 'Senior Processor',
-      active: true
-    },
-    {
-      id: 4,
-      username: 'sarah.brown',
-      firstName: 'Sarah',
-      lastName: 'Brown',
-      email: 'sarah@example.com',
-      designation: 'Quality Analyst',
-      active: true
-    },
-    {
-      id: 5,
-      username: 'michael.davis',
-      firstName: 'Michael',
-      lastName: 'Davis',
-      email: 'michael@example.com',
-      designation: 'Manager',
-      active: true
+      userId: 102,
+      userName: 'David Wilson',
+      processId: 202,
+      processName: 'Benefits Administration',
+      reportingManagerId: 302,
+      reportingManagerName: 'William Brown'
     }
   ]);
 
-  readonly selectedUserId = signal<number | null>(null);
-  readonly assignmentType = signal('Permanent');
-  readonly searchText = signal('');
-  readonly message = signal('');
-  readonly messageType = signal<'success' | 'error'>('success');
 
-  readonly assignmentTypes = [
-    'Permanent',
-    'Temporary',
-    'Backup'
-  ];
-
-  // Users not currently assigned to this client
-  readonly availableUsers = computed(() => {
-    const assignedIds = new Set(
-      this.assignments().map(x => x.userId)
-    );
-
-    return this.users().filter(
-      user => user.active && !assignedIds.has(user.id)
-    );
-  });
-
+  // Filter Table
   readonly filteredAssignments = computed(() => {
     const search = this.searchText().trim().toLowerCase();
 
-    if (!search) {
-      return this.assignments();
-    }
+    if (!search) return this.assignments();
 
     return this.assignments().filter(item =>
-      item.username.toLowerCase().includes(search) ||
-      item.fullName.toLowerCase().includes(search) ||
-      item.email.toLowerCase().includes(search) ||
-      item.designation.toLowerCase().includes(search)
+      [
+        item.userName,
+        item.processName,
+        item.reportingManagerName
+      ].some(value => value.toLowerCase().includes(search))
     );
   });
 
-  readonly totalAssigned = computed(
-    () => this.assignments().length
-  );
+  constructor(
+    private readonly confirmationService: ConfirmationService,
+    private readonly messageService: MessageService
+  ) { }
 
-  readonly activeAssigned = computed(
-    () => this.assignments().filter(x => x.active).length
-  );
+  // Add Workforce Assignment
+  addAssignment(): void {
+    if (this.readOnly()) return;
 
-  assignUser(): void {
+    const userId = this.selectedUser();
+    const processId = this.selectedProcess();
+    const managerId = this.selectedManager();
 
-    const userId = this.selectedUserId();
-
-    if (userId === null) {
-      this.showMessage('error', 'Please select a user.');
+    if (userId === null || processId === null || managerId === null) {
+      this.showMessage('warn', 'Validation Required', 'Please select User, Process and Reporting Manager.');
       return;
     }
 
-    const user = this.users().find(x => x.id === userId);
-
-    if (!user || !user.active) {
-      this.showMessage('error', 'Selected user is unavailable.');
-      return;
-    }
-
-    const alreadyAssigned = this.assignments().some(
-      x => x.userId === userId
+    const exists = this.assignments().some(item =>
+      item.userId === userId &&
+      item.processId === processId &&
+      item.reportingManagerId === managerId
     );
 
-    if (alreadyAssigned) {
-      this.showMessage('error', 'User already assigned.');
+    if (exists) {
+      this.showMessage('warn', 'Duplicate Assignment', 'This workforce assignment already exists.');
       return;
     }
 
-    const newId =
-      Math.max(0, ...this.assignments().map(x => x.id)) + 1;
+    const user = this.userOptions().find(item => item.value === userId);
+    const process = this.processOptions().find(item => item.value === processId);
+    const manager = this.managerOptions().find(item => item.value === managerId);
 
-    const newAssignment: WorkforceAssignment = {
-      id: newId,
-      userId: user.id,
-      username: user.username,
-      fullName: `${user.firstName} ${user.lastName}`,
-      email: user.email,
-      designation: user.designation,
-      assignmentType: this.assignmentType(),
-      assignedDate: new Date().toISOString().slice(0, 10),
-      active: true
+    if (!user || !process || !manager) return;
+
+    const nextId = Math.max(0, ...this.assignments().map(item => item.id)) + 1;
+
+    const assignment: WorkforceAssignment = {
+      id: nextId,
+      userId,
+      userName: user.label,
+      processId,
+      processName: process.label,
+      reportingManagerId: managerId,
+      reportingManagerName: manager.label
     };
 
-    this.assignments.update(current => [
-      ...current,
-      newAssignment
-    ]);
-
-    this.selectedUserId.set(null);
-    this.assignmentType.set('Permanent');
-
-    this.showMessage('success', 'User assigned successfully.');
+    this.assignments.update(items => [assignment, ...items]);
+    this.clearForm();
+    this.showMessage('success', 'Success', 'Workforce assignment added successfully.');
   }
 
-  removeAssignment(id: number): void {
+  // Delete Workforce Assignment
+  deleteAssignment(row: WorkforceAssignment): void {
+    if (this.readOnly()) return;
 
-    this.assignments.update(current =>
-      current.filter(item => item.id !== id)
-    );
-
-    this.showMessage('success', 'User unassigned successfully.');
+    this.confirmationService.confirm({
+      header: 'Delete Assignment',
+      message: `Are you sure you want to delete the assignment for "${row.userName}"?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'connect-dialog-delete',
+      rejectButtonStyleClass: 'connect-dialog-cancel',
+      accept: () => {
+        this.assignments.update(items => items.filter(item => item.id !== row.id));
+        this.showMessage('success', 'Deleted', 'Workforce assignment deleted successfully.');
+      }
+    });
   }
 
-  toggleStatus(id: number): void {
-
-    this.assignments.update(current =>
-      current.map(item =>
-        item.id === id
-          ? { ...item, active: !item.active }
-          : item
-      )
-    );
+  // Reset Form
+  clearForm(): void {
+    this.selectedUser.set(null);
+    this.selectedProcess.set(null);
+    this.selectedManager.set(null);
   }
 
+  // Notification Helper
   private showMessage(
-    type: 'success' | 'error',
-    text: string
+    severity: 'success' | 'warn' | 'error',
+    summary: string,
+    detail: string
   ): void {
-    this.messageType.set(type);
-    this.message.set(text);
-  }
-
-  clearMessage(): void {
-    this.message.set('');
+    this.messageService.add({ severity, summary, detail, life: 2000 });
   }
 }

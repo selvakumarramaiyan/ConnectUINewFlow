@@ -44,7 +44,7 @@ export class UserlistAddupdate implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly messageService = inject(MessageService);
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private readonly usersUrl = `${this.baseUrl}/api/users`;
   private readonly location = inject(Location);
 
@@ -78,7 +78,7 @@ export class UserlistAddupdate implements OnInit {
     phone: this.fb.nonNullable.control(''),
     designation: this.fb.nonNullable.control('', Validators.required),
     location: this.fb.nonNullable.control(''),
-    reportingManager: this.fb.control<string | number | null>(null),
+    reportingManager: this.fb.control<string | number | null>(null, Validators.required),
     superManager: this.fb.control<string | number | null>(null),
     practiceArea: this.fb.control<string | number | null>(null),
     dateOfJoining: this.fb.control<Date | null>(null),
@@ -182,7 +182,7 @@ export class UserlistAddupdate implements OnInit {
     return forkJoin({
       managers: this.fetchOptions(`${this.baseUrl}/api/users/managers`, ['userId'], ['fullName']),
       practices: this.fetchOptions(`${this.baseUrl}/api/process?includeInactive=false`, ['id'], ['processName']),
-      shifts: this.fetchOptions(`${this.baseUrl}/api/miscellaneous?masterType=User_Shift_Type&includeInactive=false`, ['masterCode'], ['masterName']),
+      shifts: this.fetchOptions(`${this.baseUrl}/api/miscellaneous?masterType=User_Shift_Type&includeInactive=false`, ['masterName'], ['masterName']),
       roles: this.fetchOptions(`${this.baseUrl}/api/roles`, ['roleId'], ['roleName'])
     });
   }
@@ -378,7 +378,11 @@ export class UserlistAddupdate implements OnInit {
     append('RoleId', values.role);
     const selectedRole = this.roleOptions().find(r => String(r.value) === String(values.role));
     append('RoleName', selectedRole?.label ?? '');
-    if (this.photoFile) body.append('photo', this.photoFile, this.photoFile.name);
+    append('Active', this.isEditMode() ? values.active : true);
+
+    if (this.photoFile) {
+      body.append('photo', this.photoFile, this.photoFile.name);
+    }
 
     this.isSubmitting.set(true);
     const request$ = this.isEditMode()
@@ -390,13 +394,20 @@ export class UserlistAddupdate implements OnInit {
       finalize(() => this.isSubmitting.set(false))
     ).subscribe({
       next: response => {
-        if (response?.success === false || (response?.data === false)) {
-          this.showError(response.message || 'Unable to save user.');
+        if (response?.success === false || response?.data === false) {
+          this.showError(response?.message || 'Unable to save user.');
           return;
         }
-        this.showMessage('success', 'Success', response?.message || (this.isEditMode() ? 'User updated successfully.' : 'User created successfully.'));
-        // Navigate after the request succeeds; the list reloads from its API.
-        void this.router.navigateByUrl('/app/connect/setting/user-management');
+        this.messageService.add({
+          severity: 'success', summary: 'Success', detail: response?.message || (this.isEditMode()
+            ? 'User updated successfully.'
+            : 'User created successfully.'),
+          life: 2000
+        });
+
+        setTimeout(() => {
+          void this.router.navigateByUrl('/app/connect/setting/user-management');
+        }, 2000);
       },
       error: (error: HttpErrorResponse) => {
         const message = this.apiErrorMessage(error, 'Unable to save user.');
@@ -422,7 +433,7 @@ export class UserlistAddupdate implements OnInit {
   }
 
   private showMessage(severity: 'success' | 'warn' | 'error', summary: string, detail: string): void {
-    this.messageService.add({ severity, summary, detail, life: 3000 });
+    this.messageService.add({ severity, summary, detail, life: 2000 });
   }
 
   cancel(): void {

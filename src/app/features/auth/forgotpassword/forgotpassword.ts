@@ -39,7 +39,7 @@ export class Forgotpassword {
   private readonly recoveryState = inject(PasswordRecoveryStateService);
   private readonly cryptoService = inject(CryptoService);
 
-  private readonly apiUrl = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/auth/passwordSet`;
+  private readonly apiUrl = `${environment.apiBaseUrl}/api/auth/passwordSet`;
 
   readonly isSubmitting = signal(false);
   readonly showNewPassword = signal(false);

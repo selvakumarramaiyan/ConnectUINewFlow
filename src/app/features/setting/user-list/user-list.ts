@@ -51,10 +51,9 @@ export class UserList {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isDeleting = signal(false);
+  readonly endpoint = `${environment.apiBaseUrl}/api/users`;
 
   @ViewChild(GlobalTable) grid?: GlobalTable<UserRecord>;
-
-  readonly endpoint = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/users`;
 
   addUser(): void {
     void this.router.navigateByUrl('/app/connect/setting/user-management/add');
@@ -81,16 +80,12 @@ export class UserList {
         this.deleteUser(user);
         break;
 
-      case 'resetPassword':
-        this.resetPassword(user);
-        break;
-
       default:
         this.messageService.add({
           severity: 'warn',
           summary: 'Action Not Configured',
           detail: `No handler is configured for ${event.method}.`,
-          life: 3000
+          life: 2000
         });
     }
   }
@@ -143,7 +138,7 @@ export class UserList {
                   severity: 'error',
                   summary: 'Delete Failed',
                   detail: response.message || 'Unable to delete user.',
-                  life: 3000
+                  life: 2000
                 });
                 return;
               }
@@ -152,7 +147,7 @@ export class UserList {
                 severity: 'success',
                 summary: 'User Deleted',
                 detail: response?.message || 'User deleted successfully.',
-                life: 3000
+                life: 2000
               });
 
               // Reload GlobalTable from API
@@ -163,7 +158,7 @@ export class UserList {
                 severity: 'error',
                 summary: 'Delete Failed',
                 detail: error.error?.message || 'Unable to delete user. Please try again.',
-                life: 3000
+                life: 2000
               });
             }
           });
@@ -176,7 +171,7 @@ export class UserList {
       severity: 'info',
       summary: 'Reset Password',
       detail: `Password reset action selected for ${user.username}.`,
-      life: 3000
+      life: 2000
     });
   }
 
@@ -190,7 +185,7 @@ export class UserList {
         severity: 'error',
         summary: 'Export Failed',
         detail: 'Unable to export users to Excel.',
-        life: 3000
+        life: 2000
       });
     }
   }

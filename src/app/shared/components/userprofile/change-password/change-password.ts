@@ -11,20 +11,13 @@ import { environment } from '../../../../../environments/environment';
 import { CryptoService } from '../../../../core/security/crypto.service';
 import { SessionStateService } from '../../../../core/services/session-state.service';
 import { Router } from '@angular/router';
+import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 
 
 interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
-}
-
-interface ChangePasswordResponse {
-  data: boolean | null;
-  success: boolean;
-  message: string;
-  statusCode: number;
-  errors: string[];
 }
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
@@ -55,7 +48,7 @@ export class ChangePassword {
   private readonly cryptoService = inject(CryptoService);
   private readonly sessionState = inject(SessionStateService);
 
-  private readonly apiUrl = `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/auth/passwordChange`;
+  private readonly apiUrl = `${environment.apiBaseUrl}/api/auth/passwordChange`;
   private readonly router = inject(Router);
   readonly isCompleted = signal(false);
 
@@ -164,7 +157,7 @@ export class ChangePassword {
 
     this.isSubmitting.set(true);
 
-    this.http.put<ChangePasswordResponse>(
+    this.http.put<ApiResponse>(
       this.apiUrl,
       request,
       { headers }
@@ -249,7 +242,7 @@ export class ChangePassword {
       severity,
       summary,
       detail,
-      life: 3000
+      life: 2000
     });
   }
 }

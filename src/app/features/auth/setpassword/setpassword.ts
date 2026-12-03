@@ -11,6 +11,7 @@ import { MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { CryptoService } from '../../../core/security/crypto.service';
 import { PasswordRecoveryStateService, PasswordSetRequest, PasswordSetResponse } from '../../../core/services/password-recovery.service';
+import { ApiResponse } from '../../../core/auth/models/api-response.model';
 
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
@@ -19,14 +20,6 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
 
   if (!password || !confirmPassword) return null;
   return password === confirmPassword ? null : { passwordMismatch: true };
-}
-
-interface ActivationResponse {
-  data: boolean;
-  success: boolean;
-  message: string;
-  statusCode: number;
-  errors: string[];
 }
 
 @Component({
@@ -48,7 +41,7 @@ export class Setpassword implements OnInit {
   private readonly cryptoService = inject(CryptoService);
   private readonly recoveryState = inject(PasswordRecoveryStateService);
 
-  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiBaseUrl;
   private readonly activationUrl = `${this.baseUrl}/api/auth/UserActivationAsync`;
   private readonly passwordSetUrl = `${this.baseUrl}/api/auth/passwordSet`;
 
@@ -126,7 +119,7 @@ export class Setpassword implements OnInit {
     this.isActivated.set(false);
     this.activationError.set(null);
 
-    this.http.put<ActivationResponse>(
+    this.http.put<ApiResponse>(
       this.activationUrl,
       null,
       { params }
@@ -309,7 +302,7 @@ export class Setpassword implements OnInit {
       void this.router.navigateByUrl('/login', {
         replaceUrl: true
       });
-    }, 3000);
+    }, 2000);
   }
 
   private getErrorMessage(error: HttpErrorResponse): string {
@@ -337,7 +330,7 @@ export class Setpassword implements OnInit {
       severity,
       summary,
       detail,
-      life: 3000
+      life: 2000
     });
   }
 }

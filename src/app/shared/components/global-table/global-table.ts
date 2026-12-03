@@ -7,12 +7,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, debounceTime, distinctUntilChanged, finalize, of, startWith, switchMap } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, finalize, of, startWith, switchMap, from as rxFrom } from 'rxjs';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
 import ExcelJS from 'exceljs';
-
+import { DatePickerModule } from 'primeng/datepicker';
 export type SortDirection = 'asc' | 'desc';
 
 export interface GridColumn {
@@ -46,6 +46,7 @@ export interface GridActionEvent<T> {
 export interface GridPagedResult<T> {
   columns: GridColumn[];
   actions: GridAction[];
+  filters: GridFilter[];
   items: T[];
   page: number;
   pageSize: number;
@@ -61,10 +62,28 @@ export interface GridApiResponse<T> {
   errors: string[];
 }
 
+export interface GridFilter {
+  field: string;
+  label: string;
+  inputType: 'text' | 'number' | 'date' | 'dropdown' | 'checkbox' | 'hidden' | string;
+  format?: string | null;            // 'MM' | 'YYYY'
+  dropdownFunction?: string | null;  // key into dropdownResolvers
+  isRequired: boolean;
+  defaultValue?: string | null;
+}
+
+export interface DropdownOption {
+  label: string;
+  value: string | number | boolean | null;
+}
+
+export type DropdownResolver =
+  () => Observable<DropdownOption[]> | Promise<DropdownOption[]> | DropdownOption[];
+
 @Component({
   selector: 'app-global-table',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableModule, TagModule, SelectModule],
+  imports: [CommonModule, FormsModule, TableModule, TagModule, SelectModule, DatePickerModule],
   templateUrl: './global-table.html',
   styleUrl: './global-table.scss'
 })
@@ -83,6 +102,20 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   @Input() searchPlaceholder = 'Search...';
   @Input() exportFileName = 'Export.xlsx';
   @Input() extraParams: Record<string, string | number | boolean | null | undefined> = {};
+  // Parent supplies functions keyed by the SP's DropdownFunction name
+  @Input() dropdownResolvers: Record<string, DropdownResolver> = {};
+  readonly filters = signal<GridFilter[]>([]);
+  readonly filterValues = signal<Record<string, unknown>>({});
+  readonly dropdownOptions = signal<Record<string, DropdownOption[]>>({});
+
+  readonly visibleFilters = computed(() =>
+    this.filters().filter(f => f.inputType?.toLowerCase() !== 'hidden')
+  );
+
+  private readonly filterChange$ = new Subject<void>();
+  private readonly filterDefaults: Record<string, unknown> = {};
+  private readonly loadedDropdowns = new Set<string>();
+  //END
 
   @Output() actionClick = new EventEmitter<GridActionEvent<T>>();
   @Output() rowClick = new EventEmitter<T>();
@@ -127,6 +160,14 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   ngOnInit(): void {
     this.sortBy.set(this.defaultSortBy);
     this.sortDirection.set(this.defaultSortDirection);
+    //karthi
+    this.filterChange$
+      .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.page.set(1);
+        this.reload();
+      });
+    //End
 
     this.search$
       .pipe(
@@ -187,6 +228,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
         this.columns.set(data.columns ?? []);
         this.actions.set(data.actions ?? []);
+        //karthi
+        this.filters.set(data.filters ?? []);
+        this.initFilters(data.filters ?? []);
+        //End
         this.rows.set(data.items ?? []);
         this.page.set(data.page);
         this.pageSize = data.pageSize;
@@ -200,6 +245,9 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.initialized) return;
 
+    if (changes['endpoint']) {
+      this.resetFilterState();
+    }
     if (changes['endpoint'] || changes['extraParams']) {
       this.page.set(1);
       this.reload();
@@ -350,51 +398,6 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     return row['user_ID'] ?? row['id'] ?? index;
   }
 
-  // Export only the current page returned by the API
-  async exportExcel(): Promise<void> {
-    if (!this.rows().length) return;
-
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Data');
-
-    worksheet.columns = this.columns().map(column => ({
-      header: column.header,
-      key: column.field,
-      width: 22
-    }));
-
-    for (const row of this.rows()) {
-      const values: Record<string, string | number | boolean | null> = {};
-
-      for (const column of this.columns()) {
-        const value = this.getValue(row, column.field);
-        values[column.field] = value instanceof Date
-          ? value.toISOString()
-          : value == null ? null : typeof value === 'object'
-            ? JSON.stringify(value)
-            : value;
-      }
-
-      worksheet.addRow(values);
-    }
-
-    worksheet.getRow(1).font = { bold: true };
-
-    const buffer = await workbook.xlsx.writeBuffer();
-
-    const blob = new Blob(
-      [new Uint8Array(buffer)],
-      { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
-    );
-
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = this.exportFileName;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  }
-
   private buildParams(): HttpParams {
     let params = new HttpParams()
       .set('page', String(this.page()))
@@ -416,6 +419,331 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
       }
     }
 
+    //filter
+    const values = this.filterValues();
+    for (const f of this.filters()) {
+      if (f.inputType?.toLowerCase() === 'hidden') continue;   // e.g. loggedInUserId comes from the token
+
+      const serialized = this.serializeFilter(f, values[f.field]);
+      if (serialized !== null) {
+        params = params.set(f.field, serialized);
+      } else {
+        params = params.delete(f.field);
+      }
+    }
+
+    //end
     return params;
   }
+
+  // Export only the current page returned by the API
+  async exportExcel(): Promise<void> {
+    if (!this.rows().length || !this.columns().length) return;
+
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Data');
+    const columns = this.columns();
+
+    // Excel columns
+    worksheet.columns = columns.map(column => ({
+      header: column.header,
+      key: column.field,
+      width: 22
+    }));
+
+    // CONNECT dark purple header
+    const headerRow = worksheet.getRow(1);
+    headerRow.height = 20;
+
+    headerRow.eachCell(cell => {
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF54258B' }
+      };
+
+      cell.font = {
+        name: 'Calibri',
+        size: 10,
+        bold: true,
+        color: { argb: 'FFFFFFFF' }
+      };
+
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: 'center'
+      };
+    });
+
+    // Export rows with correct Excel data types
+    for (const row of this.rows()) {
+      const excelRow = worksheet.addRow([]);
+
+      columns.forEach((column, index) => {
+        const cell = excelRow.getCell(index + 1);
+        const value = this.getValue(row, column.field);
+        const fieldName = column.field.toLowerCase();
+
+        // Phone - remove formatting and preserve leading zeros
+        if (fieldName === 'phone' || fieldName === 'phonenumber') {
+          cell.value = value == null || value === ''
+            ? null
+            : String(value).replace(/\D/g, '');
+
+          cell.numFmt = '@';
+        }
+
+        // Empty values
+        else if (value === null || value === undefined || value === '') {
+          cell.value = null;
+        }
+
+        // Number columns
+        else if (column.type === 'number') {
+          const numberValue = typeof value === 'number'
+            ? value
+            : Number(String(value).replace(/,/g, '').trim());
+
+          if (Number.isFinite(numberValue)) {
+            cell.value = numberValue;
+
+            // Integer: 201, Decimal: 1250.50
+            cell.numFmt = Number.isInteger(numberValue)
+              ? '0'
+              : '#,##0.00';
+          } else {
+            cell.value = String(value);
+          }
+        }
+
+        // Date columns
+        else if (column.type === 'date') {
+          const dateValue = this.toExcelDate(value);
+
+          if (dateValue) {
+            cell.value = dateValue;
+            cell.numFmt = 'dd/mm/yyyy';
+          } else {
+            cell.value = String(value);
+          }
+        }
+
+        // Other columns
+        else {
+          cell.value = value instanceof Date
+            ? value.toISOString()
+            : typeof value === 'object'
+              ? JSON.stringify(value)
+              : value as string | number | boolean;
+        }
+
+        cell.alignment = {
+          vertical: 'middle',
+          horizontal: column.type === 'number' ? 'right' : 'left'
+        };
+      });
+    }
+
+    // Freeze the header row (no filters)
+    worksheet.views = [
+      { state: 'frozen', ySplit: 1 }
+    ];
+
+    // Generate Excel file
+    const buffer = await workbook.xlsx.writeBuffer();
+
+    const blob = new Blob(
+      [new Uint8Array(buffer)],
+      {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+
+    anchor.href = url;
+    anchor.download = this.exportFileName;
+    anchor.click();
+
+    URL.revokeObjectURL(url);
+  }
+
+  // Convert API dates into Excel date values
+  private toExcelDate(value: unknown): Date | null {
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? null : value;
+    }
+
+    if (typeof value !== 'string') return null;
+
+    const text = value.trim();
+
+    // ISO date: yyyy-MM-dd or yyyy-MM-ddTHH:mm:ss
+    const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/.exec(text);
+
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+
+      const date = new Date(year, month - 1, day);
+
+      if (
+        date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+      ) {
+        return date;
+      }
+
+      return null;
+    }
+
+    const timestamp = Date.parse(text);
+
+    return Number.isNaN(timestamp)
+      ? null
+      : new Date(timestamp);
+  }
+
+
+  // ---------- Filters ----------
+
+  private resetFilterState(): void {
+    this.filters.set([]);
+    this.filterValues.set({});
+    this.dropdownOptions.set({});
+    this.loadedDropdowns.clear();
+    Object.keys(this.filterDefaults).forEach(k => delete this.filterDefaults[k]);
+  }
+
+  // Runs on every response, but only seeds values the first time a field is seen.
+  // Later responses echo the applied values, so they must not overwrite user input.
+  // Seeds each filter once from DefaultValue. If a seeded value would change
+  // the request that was already sent, reload once so the data matches the UI.
+  private initFilters(filters: GridFilter[]): void {
+    const values = { ...this.filterValues() };
+    let seeded = false;
+
+    for (const f of filters) {
+      if (!(f.field in values)) {
+        const parsed = this.parseDefault(f);
+        values[f.field] = parsed;
+        this.filterDefaults[f.field] = parsed;
+        seeded = true;
+      }
+      this.loadDropdown(f);
+    }
+
+    if (!seeded) return;
+
+    this.filterValues.set(values);
+
+    // Compare what the defaults would send with what extraParams already sent
+    const needsReload = filters.some(f => {
+      if (f.inputType?.toLowerCase() === 'hidden') return false;
+
+      const wouldSend = this.serializeFilter(f, values[f.field]) ?? '';
+      const alreadySent = this.extraParams[f.field];
+      const sent = alreadySent === null || alreadySent === undefined ? '' : String(alreadySent);
+
+      return wouldSend !== sent;
+    });
+
+    if (needsReload) {
+      // Deferred so it doesn't re-enter the reload$ pipeline from inside its own subscribe
+      queueMicrotask(() => this.reload());
+    }
+  }
+
+  private loadDropdown(f: GridFilter): void {
+    const name = f.dropdownFunction;
+    if (f.inputType?.toLowerCase() !== 'dropdown' || !name || this.loadedDropdowns.has(name)) return;
+
+    const resolver = this.dropdownResolvers[name];
+    if (!resolver) {
+      console.warn(`No dropdown resolver provided for "${name}".`);
+      return;
+    }
+
+    this.loadedDropdowns.add(name);
+
+    const result = resolver();
+
+    const source$: Observable<DropdownOption[]> = Array.isArray(result)
+      ? of(result)
+      : rxFrom(result as Observable<DropdownOption[]> | Promise<DropdownOption[]>);
+
+    source$
+      .pipe(
+        catchError(() => {
+          this.loadedDropdowns.delete(name);
+          return of([] as DropdownOption[]);
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((options: DropdownOption[]) =>
+        this.dropdownOptions.update(o => ({ ...o, [name]: options ?? [] }))
+      );
+  }
+  onFilterChange(filter: GridFilter, value: unknown): void {
+    this.filterValues.update(v => ({ ...v, [filter.field]: value }));
+    this.filterChange$.next();
+  }
+
+  resetFilters(): void {
+    this.filterValues.set({ ...this.filterDefaults });
+    this.search.set('');
+    this.page.set(1);
+    this.reload();
+  }
+
+  datePickerView(f: GridFilter): 'month' | 'year' {
+    return f.format?.toUpperCase() === 'MM' ? 'month' : 'year';
+  }
+
+  datePickerFormat(f: GridFilter): string {
+    return f.format?.toUpperCase() === 'MM' ? 'mm' : 'yy';   // PrimeNG tokens
+  }
+
+  private parseDefault(f: GridFilter): unknown {
+    const v = f.defaultValue;
+    if (v === null || v === undefined || v === '') return null;
+
+    switch (f.inputType?.toLowerCase()) {
+      case 'checkbox':
+        return v === '1' || v.toLowerCase() === 'true';
+      case 'number':
+        return Number(v);
+      case 'date': {
+        const n = Number(v);
+        if (!Number.isFinite(n)) return null;
+        return f.format?.toUpperCase() === 'MM' ? new Date(2000, n - 1, 1) : new Date(n, 0, 1);
+      }
+      default:
+        return v;
+    }
+  }
+
+  private serializeFilter(f: GridFilter, value: unknown): string | null {
+    if (value === null || value === undefined || value === '') return null;
+
+    switch (f.inputType?.toLowerCase()) {
+      case 'checkbox':
+        // checked -> true; unchecked -> omitted (API passes NULL = show all)
+        return value === true ? 'true' : null;
+      case 'date': {
+        if (!(value instanceof Date)) return null;
+        return f.format?.toUpperCase() === 'MM'
+          ? String(value.getMonth() + 1)
+          : String(value.getFullYear());
+      }
+      default:
+        return String(value);
+    }
+  }
+
+  //END
+
 }

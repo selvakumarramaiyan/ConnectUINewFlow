@@ -1,324 +1,124 @@
 
-<div class="space-y-5">
+<p-toast position="top-right" [baseZIndex]="10000" />
+<p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
 
-    <!-- WORKFORCE HEADER -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
+<div class="space-y-4">
+  
 
-        <div class="flex items-center gap-2">
-            <i class="pi pi-users text-[#7c1ac5]"></i>
-
-            <h2 class="text-[15px] font-semibold text-[#0a102b]">
-                Workforce Management
-            </h2>
+    <!-- Assignment Form -->
+    <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
+        <!-- All Users -->
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+            <label for="workforceUser" class="sm:col-span-4">
+                All Users <span class="text-red-500">*</span>
+            </label>
+            <div class="min-w-0 sm:col-span-8">
+                <p-select inputId="workforceUser" [options]="userOptions()"
+                    optionLabel="label" optionValue="value"
+                    [ngModel]="selectedUser()" (ngModelChange)="selectedUser.set($event)"
+                    placeholder="Select user" [filter]="true" [showClear]="true"
+                    [disabled]="readOnly()" appendTo="body" size="small" [fluid]="true" />
+            </div>
         </div>
 
-        <span class="rounded-lg bg-[#f3e8ff] px-3 py-1.5 text-[12px] font-medium text-[#7c1ac5]">
-            {{ clientName() || 'New Client' }}
-        </span>
+        <!-- Process -->
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+            <label for="workforceProcess" class="sm:col-span-4">
+                Process <span class="text-red-500">*</span>
+            </label>
+            <div class="min-w-0 sm:col-span-8">
+                <p-select inputId="workforceProcess" [options]="processOptions()"
+                    optionLabel="label" optionValue="value"
+                    [ngModel]="selectedProcess()" (ngModelChange)="selectedProcess.set($event)"
+                    placeholder="Select process" [filter]="true" [showClear]="true"
+                    [disabled]="readOnly()" appendTo="body" size="small" [fluid]="true" />
+            </div>
+        </div>
 
+        <!-- Reporting Manager -->
+        <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+            <label for="workforceManager" class="sm:col-span-4">
+                Reporting Manager <span class="text-red-500">*</span>
+            </label>
+            <div class="min-w-0 sm:col-span-8">
+                <p-select inputId="workforceManager" [options]="managerOptions()"
+                    optionLabel="label" optionValue="value"
+                    [ngModel]="selectedManager()" (ngModelChange)="selectedManager.set($event)"
+                    placeholder="Select reporting manager" [filter]="true" [showClear]="true"
+                    [disabled]="readOnly()" appendTo="body" size="small" [fluid]="true" />
+            </div>
+        </div>
     </div>
 
-    <!-- MESSAGE -->
-    @if (message()) {
-        <div
-            class="flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-[12px]"
-            [class]="messageType() === 'success'
-                ? 'border-green-200 bg-green-50 text-green-700'
-                : 'border-red-200 bg-red-50 text-red-700'">
-
-            <span>{{ message() }}</span>
-
-            <button
-                type="button"
-                (click)="clearMessage()"
-                class="cursor-pointer border-0 bg-transparent">
-                <i class="pi pi-times"></i>
-            </button>
-        </div>
+    <!-- Add Button -->
+    @if (!readOnly()) {
+    <div class="flex justify-end">
+        <button type="button" (click)="addAssignment()"
+            class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#7c1ac5] px-6 text-[13px] font-semibold text-white hover:bg-[#6815a8]">
+            <i class="pi pi-plus"></i>
+            Add Assignment
+        </button>
+    </div>
     }
 
-    <!-- ASSIGN USER FORM -->
-    <section class="space-y-4">
+    <!-- Workforce Table -->
+    <p-table [value]="filteredAssignments()" dataKey="id"
+        [scrollable]="true" showGridlines
+        [tableStyle]="{ 'min-width': '800px' }"
+        size="small">
 
-        <h3 class="text-[14px] font-semibold text-[#0a102b]">
-            Assign User to Client
-        </h3>
-
-        <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
-
-            <!-- SELECT USER -->
-            <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-
-                <label
-                    for="workforceUser"
-                    class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-
-                    Select User
-                    <span class="text-red-500">*</span>
-
-                </label>
-
-                <div class="min-w-0 sm:col-span-8">
-
-                    <select
-                        id="workforceUser"
-                        [ngModel]="selectedUserId()"
-                        (ngModelChange)="selectedUserId.set($event)"
-                        class="h-9 w-full rounded-lg border border-[#d1d9e6]
-                               bg-white px-3 text-[13px] text-[#344054]
-                               outline-none transition-colors
-                               focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]">
-
-                        <option [ngValue]="null">
-                            Select user
-                        </option>
-
-                        @for (user of availableUsers(); track user.id) {
-                            <option [ngValue]="user.id">
-                                {{ user.firstName }} {{ user.lastName }}
-                                ({{ user.username }})
-                            </option>
-                        }
-
-                    </select>
-
+        <ng-template #caption>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="relative w-full max-w-[250px]">
+                    <i class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
+                    <input pInputText type="search"
+                        [ngModel]="searchText()"
+                        (ngModelChange)="searchText.set($event)"
+                        placeholder="Search assignments..."
+                        class="!pl-11 !pr-4 !bg-[#faf9ff] focus:!border-[#a855f7]" />
                 </div>
             </div>
-
-            <!-- ASSIGNMENT TYPE -->
-            <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-
-                <label
-                    for="assignmentType"
-                    class="text-[13px] font-medium text-[#344054] sm:col-span-4">
-                    Assignment Type
-                </label>
-
-                <div class="min-w-0 sm:col-span-8">
-
-                    <select
-                        id="assignmentType"
-                        [ngModel]="assignmentType()"
-                        (ngModelChange)="assignmentType.set($event)"
-                        class="h-9 w-full rounded-lg border border-[#d1d9e6]
-                               bg-white px-3 text-[13px] text-[#344054]
-                               outline-none transition-colors
-                               focus:border-[#7c1ac5] focus:ring-1 focus:ring-[#7c1ac5]">
-
-                        @for (type of assignmentTypes; track type) {
-                            <option [value]="type">{{ type }}</option>
-                        }
-
-                    </select>
-
-                </div>
-            </div>
-
-        </div>
-
-        <!-- ASSIGN BUTTON -->
-        <div class="flex justify-end border-t border-[#edf0f5] pt-4">
-
-            <button
-                type="button"
-                (click)="assignUser()"
-                class="flex h-9 cursor-pointer items-center gap-2
-                       rounded-lg border-0 bg-[#7c1ac5] px-6
-                       text-[13px] font-semibold text-white
-                       shadow-[0_7px_18px_rgba(124,26,197,0.18)]
-                       transition-colors hover:bg-[#6815a8]">
-
-                <i class="pi pi-user-plus"></i>
-                Assign User
-
-            </button>
-
-        </div>
-
-    </section>
-
-    <!-- SUMMARY -->
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-
-        <div class="rounded-xl border border-[#e9e3f2] bg-[#faf7ff] p-4">
-            <p class="text-[12px] text-[#7a83a0]">
-                Total Assigned
-            </p>
-            <p class="mt-1 text-[22px] font-bold text-[#7c1ac5]">
-                {{ totalAssigned() }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-[#e9e3f2] bg-white p-4">
-            <p class="text-[12px] text-[#7a83a0]">
-                Active Workforce
-            </p>
-            <p class="mt-1 text-[22px] font-bold text-[#15803d]">
-                {{ activeAssigned() }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-[#e9e3f2] bg-white p-4">
-            <p class="text-[12px] text-[#7a83a0]">
-                Available Users
-            </p>
-            <p class="mt-1 text-[22px] font-bold text-[#0a102b]">
-                {{ availableUsers().length }}
-            </p>
-        </div>
-
-    </div>
-
-    <!-- ASSIGNED USERS TABLE -->
-    <section class="overflow-hidden rounded-xl border border-[#e9e3f2] bg-white">
-
-        <div class="flex flex-wrap items-center justify-between gap-3
-                    border-b border-[#f0ebf7] px-4 py-3">
-
-            <div>
-                <h3 class="text-[15px] font-semibold text-[#0a102b]">
-                    Assigned Users
-                </h3>
-
-                <p class="mt-1 text-[12px] text-[#7a83a0]">
-                    {{ filteredAssignments().length }} user records
-                </p>
-            </div>
-
-        </div>
-
-        <!-- SEARCH -->
-        <div class="px-4 py-3">
-
-            <div class="relative w-full max-w-[360px]">
-
-                <i class="pi pi-search absolute top-1/2 left-4
-                          -translate-y-1/2 text-[#9ca3af]"></i>
-
-                <input
-                    type="text"
-                    placeholder="Search assigned users..."
-                    [ngModel]="searchText()"
-                    (ngModelChange)="searchText.set($event)"
-                    class="h-9 w-full rounded-lg border border-[#d1d9e6]
-                           bg-[#faf9ff] pr-3 pl-11 text-[13px]
-                           outline-none focus:border-[#7c1ac5]" />
-
-            </div>
-
-        </div>
-
-        <!-- TABLE -->
-        <div class="overflow-x-auto">
-
-            <table class="w-full min-w-[900px] text-left text-[12px]">
-
-                <thead class="bg-[#faf7ff] text-[#596475]">
-
-                    <tr>
-                        <th class="px-4 py-3 font-semibold">Actions</th>
-                        <th class="px-4 py-3 font-semibold">Username</th>
-                        <th class="px-4 py-3 font-semibold">Full Name</th>
-                        <th class="px-4 py-3 font-semibold">Email</th>
-                        <th class="px-4 py-3 font-semibold">Designation</th>
-                        <th class="px-4 py-3 font-semibold">Assignment Type</th>
-                        <th class="px-4 py-3 font-semibold">Assigned Date</th>
-                        <th class="px-4 py-3 font-semibold">Status</th>
-                    </tr>
-
-                </thead>
-
-                <tbody>
-
-                    @for (item of filteredAssignments(); track item.id) {
-
-                        <tr class="border-t border-[#f0ebf7] transition-colors hover:bg-[#fcfaff]">
-
-                            <!-- ACTION -->
-                            <td class="whitespace-nowrap px-4 py-3">
-
-                                <button
-                                    type="button"
-                                    (click)="removeAssignment(item.id)"
-                                    aria-label="Unassign user"
-                                    title="Unassign user"
-                                    class="grid h-8 w-8 cursor-pointer place-items-center
-                                           rounded-lg border-0 bg-[#fff1f2]
-                                           text-[#e11d48] hover:bg-[#ffe4e6]">
-
-                                    <i class="pi pi-trash text-[13px]"></i>
-
-                                </button>
-
-                            </td>
-
-                            <!-- USERNAME -->
-                            <td class="px-4 py-3">
-                                <span class="font-semibold text-[#7c1ac5]">
-                                    {{ item.username }}
-                                </span>
-                            </td>
-
-                            <td class="px-4 py-3">
-                                {{ item.fullName }}
-                            </td>
-
-                            <td class="px-4 py-3">
-                                {{ item.email }}
-                            </td>
-
-                            <td class="px-4 py-3">
-                                {{ item.designation }}
-                            </td>
-
-                            <td class="px-4 py-3">
-                                {{ item.assignmentType }}
-                            </td>
-
-                            <td class="px-4 py-3">
-                                {{ item.assignedDate }}
-                            </td>
-
-                            <!-- STATUS -->
-                            <td class="px-4 py-3">
-
-                                <button
-                                    type="button"
-                                    (click)="toggleStatus(item.id)"
-                                    class="cursor-pointer rounded-lg border-0
-                                           px-2.5 py-1 text-[11px] font-semibold"
-                                    [class]="item.active
-                                        ? 'bg-[#dcfce7] text-[#15803d]'
-                                        : 'bg-[#f1f5f9] text-[#64748b]'">
-
-                                    {{ item.active ? 'Active' : 'Inactive' }}
-
-                                </button>
-
-                            </td>
-
-                        </tr>
-
-                    } @empty {
-
-                        <tr>
-                            <td colspan="8" class="px-4 py-10 text-center text-[13px] text-[#7a83a0]">
-
-                                <i class="pi pi-users mb-3 block text-[24px]"></i>
-
-                                No users assigned to this client.
-
-                            </td>
-                        </tr>
-
-                    }
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    </section>
-
+        </ng-template>
+
+        <ng-template #header>
+            <tr>
+                <th>Actions</th>
+                <th pSortableColumn="userName">
+                    User <p-sortIcon field="userName" />
+                </th>
+                <th pSortableColumn="processName">
+                    Process <p-sortIcon field="processName" />
+                </th>
+                <th pSortableColumn="reportingManagerName">
+                    Reporting Manager <p-sortIcon field="reportingManagerName" />
+                </th>
+            </tr>
+        </ng-template>
+
+        <ng-template #body let-row>
+            <tr class="transition-colors hover:!bg-[#fcfaff]">
+                <td>
+                    <button type="button" (click)="deleteAssignment(row)"
+                        [disabled]="readOnly()" aria-label="Delete assignment" title="Delete"
+                        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6] disabled:cursor-not-allowed disabled:opacity-50">
+                        <i class="pi pi-trash !text-[13px]"></i>
+                    </button>
+                </td>
+                <td>{{ row.userName }}</td>
+                <td>{{ row.processName }}</td>
+                <td>{{ row.reportingManagerName }}</td>
+            </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+            <tr>
+                <td colspan="4">
+                    <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
+                        <i class="pi pi-users !text-[30px]"></i>
+                        <span class="text-[13px]">No workforce assignments found.</span>
+                    </div>
+                </td>
+            </tr>
+        </ng-template>
+    </p-table>
 </div>

@@ -108,7 +108,7 @@ export class Login {
     this.loadingService.show();
 
     this.http.post<LoginApiResponse>(
-      `${environment.apiBaseUrl.replace(/\/+$/, '')}/api/auth/sessions`,
+      `${environment.apiBaseUrl}/api/auth/sessions`,
       request
     )
       .pipe(
@@ -242,7 +242,17 @@ export class Login {
         break;
     }
 
-    this.showMessage('error', 'Login Failed', detail);
+    // Display the actual API error message when available
+    const apiMessage =
+      typeof error.error?.message === 'string'
+        ? error.error.message.trim()
+        : '';
+
+    this.showMessage(
+      'error',
+      'Login Failed',
+      apiMessage || detail
+    );
   }
 
   private stopLoading(): void {
