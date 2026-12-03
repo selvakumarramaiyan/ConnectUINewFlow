@@ -68,18 +68,9 @@ export class CapalogAddupdate implements OnInit {
     errorSubCategory: ['', Validators.required],
     numberOfErrors: this.fb.control<number | null>(null, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]),
     client: this.fb.control<number | null>(null, Validators.required),
-    process: this.fb.control<number | null>(
-      { value: null, disabled: true },
-      Validators.required
-    ),
-    subprocess: this.fb.control<number | null>(
-      { value: null, disabled: true },
-      Validators.required
-    ),
-    activity: this.fb.control<number | null>(
-      { value: null, disabled: true },
-      Validators.required
-    ),
+    process: this.fb.control<number | null>({ value: null, disabled: true }, Validators.required),
+    subprocess: this.fb.control<number | null>({ value: null, disabled: true }, Validators.required),
+    activity: this.fb.control<number | null>({ value: null, disabled: true }, Validators.required),
     referenceId: this.fb.control<number | null>(null, [
       Validators.min(0),
       Validators.pattern(/^\d+$/)

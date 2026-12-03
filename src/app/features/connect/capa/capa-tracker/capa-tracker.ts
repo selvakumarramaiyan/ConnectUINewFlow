@@ -91,7 +91,6 @@ export class CapaTracker {
     void this.router.navigate(['/app/connect/capa-tracker/add-update'], { queryParams: { mode: 'view', id } });
   }
 
-
   // ==================== Delete CAPA ====================
   deleteCapa(row: CapaRecord): void {
     const capaId = this.getCapaId(row);
@@ -150,10 +149,6 @@ export class CapaTracker {
       }
     });
   }
-
-
-
-
 
   // ==================== Export ====================
   async exportExcel(): Promise<void> {
