@@ -9,11 +9,7 @@
             Add CAPA Log
             }
         </h1>
-        <button type="button" (click)="backToCapaLog()"
-            class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e9e3f2] bg-white px-4 text-[13px] font-medium text-[#596475] transition-colors hover:bg-[#faf7ff] disabled:cursor-not-allowed disabled:opacity-60">
-            <i class="pi pi-arrow-left"></i>
-            Back to CAPA Log
-        </button>
+        <p-button severity="secondary" label="Back to CAPA Log" icon="pi pi-arrow-left" (onClick)="backToCapaLog()" />
     </div>
 
     <div
@@ -425,8 +421,7 @@
             <!-- Form Actions -->
             <div class="flex flex-wrap items-center justify-end gap-3 border-t border-[#edf0f5] bg-[#fefcff] p-3 mt-3">
 
-                <p-button type="button" label="Cancel" severity="secondary" [outlined]="true" [disabled]="isSaving"
-                    (onClick)="backToCapaLog()" />
+                <p-button label="Cancel" severity="secondary" [disabled]="isSaving" (onClick)="backToCapaLog()" />
 
                 @if (!isViewMode) {
                 <p-button type="submit" [label]="isUpdate ? 'Update CAPA' : 'Create CAPA'"

@@ -71,14 +71,12 @@
                     <tr class="transition-colors hover:!bg-[#fcfaff]">
                         <td>
                             <div class="flex items-center gap-1">
-                                <button type="button" (click)="viewMSA(doc)" aria-label="View MSA" title="View"
-                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff]">
-                                    <i class="pi pi-eye !text-[13px]"></i>
-                                </button>
-                                <button type="button" (click)="deleteMSA(doc)" aria-label="Delete MSA" title="Delete"
-                                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] transition-colors hover:bg-[#ffe4e6]">
-                                    <i class="pi pi-trash !text-[13px]"></i>
-                                </button>
+                                <p-button type="button" icon="pi pi-eye" styleClass="connect-action-view"
+                                    ariaLabel="View MSA" pTooltip="View" tooltipPosition="top"
+                                    (onClick)="viewMSA(doc)" />
+                                <p-button type="button" icon="pi pi-trash" styleClass="connect-action-delete"
+                                    ariaLabel="Delete MSA" pTooltip="Delete" tooltipPosition="top"
+                                    (onClick)="deleteMSA(doc)" />
                             </div>
                         </td>
                         <td>{{ doc.clientName }}</td>

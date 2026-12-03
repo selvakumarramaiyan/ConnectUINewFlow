@@ -7,6 +7,7 @@ import { SelectModule } from 'primeng/select';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
 
 interface DropdownOption {
   label: string;
@@ -32,7 +33,7 @@ export interface WorkforceAssignment {
     InputTextModule,
     SelectModule,
     ConfirmDialogModule,
-    ToastModule
+    ToastModule, ButtonModule
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './client-workforce.html'
