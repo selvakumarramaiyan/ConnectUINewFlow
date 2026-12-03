@@ -1,3 +1,4 @@
+<p-toast position="top-right" [baseZIndex]="10000" />
 <div class="space-y-2">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <h1 class="text-[22px] font-medium text-[#7c1ac5]">
@@ -42,7 +43,7 @@
                             Issue Type <span class="text-red-500">*</span>
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <p-select inputId="issueType" formControlName="issueType" [options]="issueTypeOptions"
+                            <p-select inputId="issueType" formControlName="issueType" [options]="issueTypeOptions()"
                                 optionLabel="label" optionValue="value" placeholder="Select issue type"
                                 [showClear]="true" [fluid]="true" appendTo="body" />
                             @if (getFieldError('issueType')) {
@@ -58,7 +59,7 @@
                         </label>
                         <div class="min-w-0 sm:col-span-8">
                             <p-select inputId="errorCategory" formControlName="errorCategory"
-                                [options]="errorCategoryOptions" optionLabel="label" optionValue="value"
+                                [options]="errorCategoryOptions()" optionLabel="label" optionValue="value"
                                 placeholder="Select error category" [filter]="true" [showClear]="true" [fluid]="true"
                                 appendTo="body" />
                             @if (getFieldError('errorCategory')) {
@@ -74,7 +75,7 @@
                         </label>
                         <div class="min-w-0 sm:col-span-8">
                             <p-select inputId="errorSubCategory" formControlName="errorSubCategory"
-                                [options]="errorSubCategoryOptions" optionLabel="label" optionValue="value"
+                                [options]="errorSubCategoryOptions()" optionLabel="label" optionValue="value"
                                 placeholder="Select error sub category" [filter]="true" [showClear]="true"
                                 [fluid]="true" appendTo="body" />
                             @if (getFieldError('errorSubCategory')) {
@@ -103,7 +104,7 @@
                             Client <span class="text-red-500">*</span>
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <p-select inputId="capaClient" formControlName="client" [options]="clientOptions"
+                            <p-select inputId="capaClient" formControlName="client" [options]="clientOptions()"
                                 optionLabel="label" optionValue="value" placeholder="Select client" [filter]="true"
                                 [showClear]="true" [fluid]="true" appendTo="body" />
                             @if (getFieldError('client')) {
@@ -118,10 +119,9 @@
                             Process <span class="text-red-500">*</span>
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <p-select inputId="capaProcess" formControlName="process" [options]="processOptions"
+                            <p-select inputId="capaProcess" formControlName="process" [options]="processOptions()"
                                 optionLabel="label" optionValue="value" placeholder="Select process" [filter]="true"
-                                [showClear]="true" [disabled]="!capaForm.controls.client.value" [fluid]="true"
-                                appendTo="body" />
+                                [showClear]="true" [fluid]="true" appendTo="body" />
                             @if (getFieldError('process')) {
                             <small class="text-[11px] text-red-500">Process is required.</small>
                             }
@@ -135,9 +135,9 @@
                         </label>
                         <div class="min-w-0 sm:col-span-8">
                             <p-select inputId="capaSubprocess" formControlName="subprocess"
-                                [options]="subprocessOptions" optionLabel="label" optionValue="value"
-                                placeholder="Select subprocess" [filter]="true" [showClear]="true"
-                                [disabled]="!capaForm.controls.process.value" [fluid]="true" appendTo="body" />
+                                [options]="subprocessOptions()" optionLabel="label" optionValue="value"
+                                placeholder="Select subprocess" [filter]="true" [showClear]="true" [fluid]="true"
+                                appendTo="body" />
                             @if (getFieldError('subprocess')) {
                             <small class="text-[11px] text-red-500">Subprocess is required.</small>
                             }
@@ -150,10 +150,9 @@
                             Activity <span class="text-red-500">*</span>
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <p-select inputId="capaActivity" formControlName="activity" [options]="activityOptions"
+                            <p-select inputId="capaActivity" formControlName="activity" [options]="activityOptions()"
                                 optionLabel="label" optionValue="value" placeholder="Select activity" [filter]="true"
-                                [showClear]="true" [disabled]="!capaForm.controls.subprocess.value" [fluid]="true"
-                                appendTo="body" />
+                                [showClear]="true" [fluid]="true" appendTo="body" />
                             @if (getFieldError('activity')) {
                             <small class="text-[11px] text-red-500">Activity is required.</small>
                             }
@@ -166,7 +165,7 @@
                             Reference ID
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <input pInputText id="referenceId" formControlName="referenceId"
+                            <input pInputText id="referenceId" formControlName="referenceId" type="number" 
                                 placeholder="Enter reference ID" class="w-full" />
                             <small class="mt-1 block text-[11px] text-[#8590a3]">
                                 Optional reference to the source record.
@@ -225,7 +224,7 @@
                         </label>
                         <div class="min-w-0 sm:col-span-8">
                             <p-select inputId="frequencyOfIssue" formControlName="frequencyOfIssue"
-                                [options]="frequencyOptions" optionLabel="label" optionValue="value"
+                                [options]="frequencyOptions()" optionLabel="label" optionValue="value"
                                 placeholder="Select frequency" [showClear]="true" [fluid]="true" appendTo="body" />
                             <small class="mt-1 block text-[11px] text-[#8590a3]">
                                 Mandatory when closing the CAPA.
@@ -358,7 +357,7 @@
                             Processor <span class="text-red-500">*</span>
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <p-select inputId="processor" formControlName="processor" [options]="processorOptions"
+                            <p-select inputId="processor" formControlName="processor" [options]="processorOptions()"
                                 optionLabel="label" optionValue="value" placeholder="Select processor" [filter]="true"
                                 [showClear]="true" [fluid]="true" appendTo="body" />
                             @if (getFieldError('processor')) {
@@ -412,7 +411,7 @@
                             Status <span class="text-red-500">*</span>
                         </label>
                         <div class="min-w-0 sm:col-span-8">
-                            <p-select inputId="capaStatus" formControlName="status" [options]="statusOptions"
+                            <p-select inputId="capaStatus" formControlName="status" [options]="statusOptions()"
                                 optionLabel="label" optionValue="value" [fluid]="true" appendTo="body" />
                         </div>
                     </div>

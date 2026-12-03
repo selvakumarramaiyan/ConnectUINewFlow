@@ -745,5 +745,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   //END
-
+  public refresh(): void {
+    this.reload();
+  }
 }
