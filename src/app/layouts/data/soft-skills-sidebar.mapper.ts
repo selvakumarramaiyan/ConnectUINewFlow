@@ -17,6 +17,7 @@ export interface SoftSkillsSidebarRecord {
 
 const LEARN_HUB_BASE_ROUTE = '/app/learn-hub';
 const DASHBOARD_VID = 2;
+const ARCHIVES_VID = 3;
 
 function getNavigationRoute(record: SoftSkillsSidebarRecord): string {
   const navigationPath = record.navigationPath?.trim();
@@ -29,6 +30,10 @@ function getNavigationRoute(record: SoftSkillsSidebarRecord): string {
     return `${LEARN_HUB_BASE_ROUTE}/dashboard`;
   }
 
+    if (record.vId === ARCHIVES_VID) {
+    return `${LEARN_HUB_BASE_ROUTE}/soft-skills/archives`;
+  }
+  
   return `${LEARN_HUB_BASE_ROUTE}/content/${record.vId}`;
 }
 
