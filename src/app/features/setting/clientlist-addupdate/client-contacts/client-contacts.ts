@@ -15,21 +15,8 @@ import * as ExcelJS from 'exceljs';
 import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
+import { ClientContact } from '../../../../core/interface/client/client.models';
 
-// Models
-interface ClientContact {
-  ccid: number;
-  clientId: number;
-  contactName: string;
-  designation: string | null;
-  contactNumber: string | null;
-  emailId: string | null;
-  active?: number;
-  createdDate?: string | null;
-  createdByName?: string | null;
-}
-
-// Component Configuration
 @Component({
   selector: 'app-client-contacts',
   standalone: true,
