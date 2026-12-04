@@ -10,6 +10,7 @@ import { ClientDocuments } from './client-documents/client-documents';
 import { ClientWorkforce, WorkforceAssignment } from './client-workforce/client-workforce';
 import { ButtonModule } from 'primeng/button';
 import { ClientActivity, ClientDocument, ClientProcess, ClientSubprocess } from '../../../core/interface/client/client.models';
+import { SpliAgency } from "./spli-agency/spli-agency";
 
 @Component({
   selector: 'app-clientlist-addupdate',
@@ -21,7 +22,8 @@ import { ClientActivity, ClientDocument, ClientProcess, ClientSubprocess } from 
     ClientProcesses,
     ClientActivities,
     ClientDocuments,
-    ClientWorkforce, ButtonModule
+    ClientWorkforce, ButtonModule,
+    SpliAgency
   ],
   providers: [MessageService],
   templateUrl: './clientlist-addupdate.html'
@@ -46,7 +48,7 @@ export class ClientlistAddupdate implements OnInit {
   editingId = 0;
 
   // Wizard Steps
-  readonly steps = [
+  steps = [
     { label: 'Client Demographics', icon: 'pi pi-building' },
     { label: 'Client Contact', icon: 'pi pi-address-book' },
     { label: 'Processes', icon: 'pi pi-sitemap' },
@@ -54,6 +56,20 @@ export class ClientlistAddupdate implements OnInit {
     { label: 'Documents', icon: 'pi pi-file' },
     { label: 'Workforce', icon: 'pi pi-users' }
   ];
+
+  // ==================== SPLI Agency Step ====================
+  private updateClientSteps(): void {
+    const isSpli = this.editingId === 6;
+
+    this.steps = this.steps.map((step, index) =>
+      index === 3
+        ? {
+          label: isSpli ? 'Agencies' : 'Activities',
+          icon: isSpli ? 'pi pi-building' : 'pi pi-calendar'
+        }
+        : step
+    );
+  }
 
   // Data Signals
   readonly processes = signal<ClientProcess[]>([]);
@@ -77,6 +93,7 @@ export class ClientlistAddupdate implements OnInit {
 
     this.editingId = id;
     this.isEditMode.set(true);
+    this.updateClientSteps();
   }
 
   // Step Validation
@@ -173,12 +190,13 @@ export class ClientlistAddupdate implements OnInit {
     }
   }
 
-  // Client Created Callback
+  // ==================== Client Created Callback ====================
   onClientCreated(clientId: number): void {
     if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
 
     this.editingId = clientId;
     this.isEditMode.set(true);
+    this.updateClientSteps();
   }
 
   // Navigation Actions

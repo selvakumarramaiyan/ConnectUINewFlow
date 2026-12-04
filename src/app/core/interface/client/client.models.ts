@@ -113,3 +113,30 @@ export interface ProcessMaster {
   id: number;
   processName: string;
 }
+
+export interface SpliAgency {
+  agencyId: number;
+  agencyName: string;
+}
+
+export interface SaveSpliAgencyRequest {
+  agencyId: number;
+  agencyName: string;
+}
+
+export interface SpliAgencyGridRecord {
+  agencyId?: number;
+  agencyID?: number;
+  AgencyID?: number;
+  agencyName?: string;
+  AgencyName?: string;
+  [key: string]: unknown;
+}
+
+export interface AgencyApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+  statusCode: number;
+  errors?: string[];
+}
