@@ -9,6 +9,7 @@ import { ExcelExportService } from '../../../../core/downloads/excel-export.serv
 import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ToastModule } from 'primeng/toast';
@@ -31,6 +32,7 @@ type DocumentCategory = 'SOW' | 'MSA' | 'OTHER';
     TableModule,
     InputTextModule,
     ButtonModule,
+    TooltipModule,
     SelectModule,
     CheckboxModule,
     ToastModule,
