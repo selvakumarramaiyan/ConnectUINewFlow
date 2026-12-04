@@ -457,6 +457,28 @@ export const routes: Routes = [
             .then(m => m.SoftSkillsDashboard)
       },
       {
+        path: 'learn-hub/soft-skills/archives',
+        title: 'Soft Skills Archives | CONNECT',
+        data: {
+          pageTitle: 'Soft Skills Archives',
+          allowedRoles: LEARN_HUB_ROLES
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/soft-skills-archives/soft-skills-archives')
+            .then(m => m.SoftSkillsArchives)
+      },
+      {
+        path: 'learn-hub/soft-skills/archives/add-update',
+        title: 'Soft Skills Archives | CONNECT',
+        data: {
+          pageTitle: 'Soft Skills Archives',
+          allowedRoles: LEARN_HUB_ROLES
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/soft-skills-archives-addupdate/soft-skills-archives-addupdate')
+            .then(m => m.SoftSkillsArchivesAddupdate)
+      },
+      {
         path: 'learn-hub/content/:vId',
         title: 'Soft Skills Content | CONNECT',
         data: {

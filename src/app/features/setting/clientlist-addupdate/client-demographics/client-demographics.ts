@@ -13,38 +13,9 @@ import { environment } from '../../../../../environments/environment';
 import { formatDate, parseDate } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
+import { ClientTypeOption, ClientTypeMaster, ClientDetails, ClientSaveResult } from '../../../../core/interface/client/client.models';
 
-// API Models
-interface ClientTypeMaster {
-  miscellaneousId: number;
-  masterCode: string;
-  masterName: string;
-  isActive: boolean;
-}
 
-interface ClientTypeOption {
-  label: string;
-  value: string;
-}
-
-interface ClientDetails {
-  clientId: number;
-  clientName: string | null;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  zip: string | null;
-  phoneNo: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  typeOfClient: string | null;
-  active: number | boolean;
-}
-
-interface ClientSaveResult {
-  clientId: number;
-  isCreated: boolean;
-}
 
 @Component({
   selector: 'app-client-demographics',

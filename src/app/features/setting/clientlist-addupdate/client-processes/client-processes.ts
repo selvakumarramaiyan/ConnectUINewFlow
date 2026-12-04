@@ -21,40 +21,8 @@ import { CommonModule } from '@angular/common';
 import { startWith } from 'rxjs';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
+import { ProcessMaster, ProcessOption, ProcessRecord, SubprocessRecord } from '../../../../core/interface/client/client.models';
 
-// API Response and Data Models
-interface ProcessRecord {
-  compiledId: number;
-  clientId: number;
-  psid: number;
-  process: string;
-  active: number;
-  effDate: string | null;
-  termDate: string | null;
-  fte: number | null;
-}
-
-interface SubprocessRecord {
-  compiledId: number;
-  clientId: number;
-  parentId: number;
-  subProcess: string;
-  active: number;
-  effDate: string | null;
-  termDate: string | null;
-}
-
-interface ProcessOption {
-  label: string;
-  value: number;
-}
-
-interface ProcessMaster {
-  id: number;
-  processName: string;
-}
-
-// Component Configuration
 @Component({
   selector: 'app-client-processes',
   standalone: true,

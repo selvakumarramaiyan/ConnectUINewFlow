@@ -66,7 +66,11 @@
             <app-client-processes [clientId]="editingId" [readOnly]="isViewMode()" />
             }
             @case (3) {
+            @if (editingId === 6) {
+            <app-spli-agency />
+            } @else {
             <app-client-activities [clientId]="editingId" [clientName]="clientName()" [readOnly]="isViewMode()" />
+            }
             }
             @case (4) {
             <app-client-documents [clientId]="editingId" [clientName]="clientName()" [(documents)]="documents" />

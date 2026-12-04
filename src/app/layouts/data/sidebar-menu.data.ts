@@ -92,7 +92,7 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
       group('Setting', [
         page('User Management'),
         page('Client Management'),
-        group('SPLI', [page('BDM'), page('Agency')], 'pi pi-sitemap')
+        // group('SPLI', [page('BDM'), page('Agency')], 'pi pi-sitemap')
       ], 'pi pi-cog', SUPER_ADMIN_ONLY),
       group('User profile', [
         page('My profile'),
