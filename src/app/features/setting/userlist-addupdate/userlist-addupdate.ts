@@ -129,60 +129,54 @@ export class UserlistAddupdate implements OnInit {
       return;
     }
 
+    // Edit / View User
     this.editingId = id;
     this.isEditMode.set(true);
     this.assignmentUserId.set(id);
-
-    // Get selected row passed from UserList
-    const navigationState = this.location.getState() as {
-      user?: ApiItem;
-    };
-
-    const user = navigationState.user;
-
-    if (!user || Number(this.pick(user, 'user_ID', 'userId', 'id')) !== id) {
-      this.showError('User details are unavailable. Please return to the Users List.');
-      this.userForm.disable({ emitEvent: false });
-      return;
-    }
-
-    this.loadOptionsAndUser(user);
+    this.loadOptionsAndUser(id);
   }
 
   private loadOptions(): void {
     this.loadLookups().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(options => this.setOptions(options));
   }
 
-  private loadOptionsAndUser(user: ApiItem): void {
+  private loadOptionsAndUser(userId: number): void {
     this.isLoading.set(true);
     this.userForm.disable({ emitEvent: false });
 
-    this.loadLookups()
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isLoading.set(false))
-      )
-      .subscribe({
-        next: options => {
-          // Load all dropdown values
-          this.setOptions(options);
-
-          // Bind selected row to the form
-          this.patchUser(user);
-
-          this.userLoaded.set(true);
-
-          if (!this.isViewMode()) {
-            this.userForm.enable({ emitEvent: false });
-            this.syncEmailNotify();
-          }
-        },
-        error: (error: HttpErrorResponse) => {
-          this.showError(
-            this.apiErrorMessage(error, 'Unable to load dropdown data.')
-          );
+    forkJoin({
+      options: this.loadLookups(),
+      userResponse: this.http.get<ApiResponse<ApiItem>>(`${this.usersUrl}/${userId}`)
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isLoading.set(false))
+    ).subscribe({
+      next: ({ options, userResponse }) => {
+        if (userResponse.success === false || !userResponse.data) {
+          this.showError(userResponse.message || 'Unable to load user details.');
+          return;
         }
-      });
+
+        const user = userResponse.data;
+
+        if (Number(this.pick(user, 'user_ID', 'userId', 'id')) !== userId) {
+          this.showError('Invalid user details received.');
+          return;
+        }
+
+        this.setOptions(options);
+        this.patchUser(user);
+        this.userLoaded.set(true);
+
+        if (!this.isViewMode()) {
+          this.userForm.enable({ emitEvent: false });
+          this.syncEmailNotify();
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        this.showError(this.apiErrorMessage(error, 'Unable to load user details.'));
+      }
+    });
   }
 
   private loadLookups() {

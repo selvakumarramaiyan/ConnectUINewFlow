@@ -109,6 +109,8 @@ export class ClientAssign {
   // ==================== Cascading Dropdowns ====================
   onClientChange(clientId: number | null): void {
     const version = ++this.dropdownVersion;
+    const userId = this.userId();
+
     this.selectedClient.set(clientId);
     this.selectedProcess.set(null);
     this.selectedReportingManager.set(null);
@@ -122,27 +124,23 @@ export class ClientAssign {
     forkJoin({
       processes: this.api.getProcesses(clientId),
       managers: this.api.getReportingManagers(clientId)
-    })
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          if (version === this.dropdownVersion) {
-            this.isLoadingOptions.set(false);
-          }
-        })
-      )
-      .subscribe({
-        next: ({ processes, managers }) => {
-          if (version !== this.dropdownVersion) return;
-          this.processOptions.set(processes);
-          this.managerOptions.set(managers);
-        },
-        error: error => {
-          if (version === this.dropdownVersion) {
-            this.showError('Unable to load processes or reporting managers', error);
-          }
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        if (version === this.dropdownVersion) this.isLoadingOptions.set(false);
+      })
+    ).subscribe({
+      next: ({ processes, managers }) => {
+        if (version !== this.dropdownVersion || userId !== this.userId()) return;
+        this.processOptions.set(processes);
+        this.managerOptions.set(managers);
+      },
+      error: error => {
+        if (version === this.dropdownVersion && userId === this.userId()) {
+          this.showError('Unable to load processes or reporting managers', error);
         }
-      });
+      }
+    });
   }
 
   // ==================== Assignment List ====================
@@ -201,25 +199,42 @@ export class ClientAssign {
         this.isLoadingOptions.set(true);
         forkJoin({
           processes: this.api.getProcesses(assignment.clientId),
-          managers: this.api.getReportingManagers(assignment.clientId)
+          managers: this.api.getReportingManagers(assignment.clientId),
+          clients: this.api.getClients(userId)
         }).pipe(
           takeUntilDestroyed(this.destroyRef),
           finalize(() => {
             if (version === this.dropdownVersion) this.isLoadingOptions.set(false);
           })
         ).subscribe({
-          next: ({ processes, managers }) => {
+          next: ({ processes, managers, clients }) => {
             if (version !== this.dropdownVersion || userId !== this.userId()) return;
+            this.clientOptions.set(clients);
             this.processOptions.set(processes);
             this.managerOptions.set(managers);
+
+            const client = clients.find(option =>
+              Number(option.value) === assignment.clientId
+            );
+
             const process = processes.find(option =>
-              option.value === assignment.processId
+              Number(option.value) === assignment.processId
             );
             const manager = managers.find(option =>
               Number(option.value) === assignment.managerUserId
             );
-            this.selectedProcess.set(process?.value ?? null);
-            this.selectedReportingManager.set(manager?.value ?? null);
+
+            this.selectedClient.set(client ? Number(client.value) : null);
+            this.selectedProcess.set(process ? Number(process.value) : null);
+            this.selectedReportingManager.set(manager ? Number(manager.value) : null);
+
+            if (!client) {
+              this.showMessage(
+                'warn',
+                'Client',
+                'The assigned Client is not available in the dropdown.'
+              );
+            }
             if (!manager) {
               this.showMessage(
                 'warn',
