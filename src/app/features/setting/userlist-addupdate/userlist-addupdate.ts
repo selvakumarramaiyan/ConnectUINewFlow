@@ -16,6 +16,7 @@ import { InputMaskModule } from 'primeng/inputmask';
 import { removePhoneFormat } from '../../../shared/validators/phone.validator';
 import { ClientAssign } from "../client-assign/client-assign";
 import { ButtonModule } from 'primeng/button';
+import { MultiSelectModule } from 'primeng/multiselect';
 
 interface DropdownOption {
   label: string;
@@ -33,7 +34,7 @@ interface ApiResponse<T> {
 @Component({
   selector: 'app-userlist-addupdate',
   standalone: true,
-  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule, InputMaskModule, ClientAssign, ButtonModule],
+  imports: [ReactiveFormsModule, InputTextModule, SelectModule, DatePickerModule, ToggleSwitchModule, ToastModule, InputMaskModule, ClientAssign, ButtonModule, MultiSelectModule],
   providers: [MessageService],
   templateUrl: './userlist-addupdate.html',
   styleUrl: './userlist-addupdate.scss'
@@ -49,6 +50,7 @@ export class UserlistAddupdate implements OnInit {
   private readonly baseUrl = environment.apiBaseUrl;
   private readonly usersUrl = `${this.baseUrl}/api/users`;
   private readonly location = inject(Location);
+  readonly assignmentUserId = signal(0);
 
   private readonly viewMode = toSignal(
     this.route.queryParamMap.pipe(map(params => params.get('mode') === 'view')),
@@ -67,6 +69,7 @@ export class UserlistAddupdate implements OnInit {
   readonly practiceOptions = signal<DropdownOption[]>([]);
   readonly shiftOptions = signal<DropdownOption[]>([]);
   readonly roleOptions = signal<DropdownOption[]>([]);
+  readonly clientOptions = signal<DropdownOption[]>([]);
 
   private editingId = 0;
   private photoFile: File | null = null;
@@ -85,6 +88,7 @@ export class UserlistAddupdate implements OnInit {
     practiceArea: this.fb.control<string | number | null>(null),
     dateOfJoining: this.fb.control<Date | null>(null),
     shiftType: this.fb.control<string | number | null>(null),
+    clientIds: this.fb.nonNullable.control<number[]>([]),
     mis: this.fb.nonNullable.control(false),
     spli: this.fb.nonNullable.control(false),
     isMFA: this.fb.nonNullable.control(false, Validators.requiredTrue),
@@ -127,6 +131,7 @@ export class UserlistAddupdate implements OnInit {
 
     this.editingId = id;
     this.isEditMode.set(true);
+    this.assignmentUserId.set(id);
 
     // Get selected row passed from UserList
     const navigationState = this.location.getState() as {
@@ -185,7 +190,8 @@ export class UserlistAddupdate implements OnInit {
       managers: this.fetchOptions(`${this.baseUrl}/api/users/managers`, ['userId'], ['fullName']),
       practices: this.fetchOptions(`${this.baseUrl}/api/process?includeInactive=false`, ['id'], ['processName']),
       shifts: this.fetchOptions(`${this.baseUrl}/api/miscellaneous?masterType=User_Shift_Type&includeInactive=false`, ['masterName'], ['masterName']),
-      roles: this.fetchOptions(`${this.baseUrl}/api/roles`, ['roleId'], ['roleName'])
+      roles: this.fetchOptions(`${this.baseUrl}/api/roles`, ['roleId'], ['roleName']),
+      clients: this.fetchOptions(`${this.baseUrl}/api/Clients`, ['clientId', 'id'], ['clientName', 'name'])
     });
   }
 
@@ -228,11 +234,16 @@ export class UserlistAddupdate implements OnInit {
     practices: DropdownOption[];
     shifts: DropdownOption[];
     roles: DropdownOption[];
+    clients: DropdownOption[];
   }): void {
     this.managerOptions.set(options.managers);
     this.practiceOptions.set(options.practices);
     this.shiftOptions.set(options.shifts);
     this.roleOptions.set(options.roles);
+    this.clientOptions.set(options.clients.map(item => ({
+      label: item.label,
+      value: Number(item.value)
+    })).filter(item => Number.isSafeInteger(item.value) && item.value > 0));
   }
 
   private pick(data: ApiItem, ...keys: string[]): unknown {
@@ -296,7 +307,9 @@ export class UserlistAddupdate implements OnInit {
         this.pick(user, 'shiftType'),
         this.shiftOptions()
       ),
-
+      clientIds: this.parseClientIds(
+        this.pick(user, 'clientIds', 'ClientIds')
+      ),
       mis: this.bool(this.pick(user, 'isMIS', 'mis')),
       spli: this.bool(this.pick(user, 'isSPLI', 'spli')),
       isMFA: this.bool(this.pick(user, 'isMFA')),
@@ -371,6 +384,7 @@ export class UserlistAddupdate implements OnInit {
       append('DateOfJoining', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
     }
     append('ShiftType', values.shiftType);
+    body.append('ClientIds', values.clientIds.join(','));
     append('IsManager', this.isManagerRole(values.role));
     append('IsMis', values.mis);
     append('IsSpli', values.spli);
@@ -440,5 +454,15 @@ export class UserlistAddupdate implements OnInit {
 
   cancel(): void {
     void this.router.navigateByUrl('/app/connect/setting/user-management');
+  }
+
+  private parseClientIds(value: unknown): number[] {
+    if (value === null || value === undefined || value === '') return [];
+
+    const ids = Array.isArray(value) ? value : String(value).split(',');
+
+    return ids
+      .map(id => Number(id))
+      .filter(id => Number.isSafeInteger(id) && id > 0);
   }
 }
