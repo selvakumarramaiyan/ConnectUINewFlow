@@ -1,5 +1,5 @@
 import { UserRole } from '../../core/enums/user-role.enum';
-import { SidebarMenuItem, SidebarProject } from '../models/sidebar-menu.model';
+import { SidebarMenuItem, SidebarProject } from '../../core/interface/sidebar-menu.model';
 
 interface MenuDefinition {
   label: string;
@@ -92,6 +92,7 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
       group('Setting', [
         page('User Management'),
         page('Client Management'),
+        group('Masters', [page('Role Types')], 'pi pi-sitemap'),
         // group('SPLI', [page('BDM'), page('Agency')], 'pi pi-sitemap')
       ], 'pi pi-cog', SUPER_ADMIN_ONLY),
       group('User profile', [
