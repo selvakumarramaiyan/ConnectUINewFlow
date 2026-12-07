@@ -25,7 +25,7 @@
         <div class="min-w-0 sm:col-span-8">
           <p-select inputId="assignClient" [options]="clientOptions()" optionLabel="label" optionValue="value"
             [ngModel]="selectedClient()" (ngModelChange)="onClientChange($event)" placeholder="Select client"
-            [filter]="true" [showClear]="true" [loading]="isLoading()" [disabled]="isSaving() || isLoadingDetails()"
+            [filter]="true" [showClear]="true" [loading]="isLoading()" [disabled]="isSaving() || isLoadingDetails() || isClientDisabled()"
             appendTo="body" size="small" [fluid]="true" />
         </div>
       </div>
@@ -39,7 +39,7 @@
           <p-select inputId="assignProcess" [options]="processOptions()" optionLabel="label" optionValue="value"
             [ngModel]="selectedProcess()" (ngModelChange)="selectedProcess.set($event)" placeholder="Select process"
             [filter]="true" [showClear]="true" [loading]="isLoadingOptions()"
-            [disabled]="!selectedClient() || isLoadingOptions() || isSaving()" appendTo="body" size="small"
+            [disabled]="!selectedClient() || isLoadingOptions() || isSaving() || isClientDisabled()" appendTo="body" size="small"
             [fluid]="true" />
         </div>
       </div>

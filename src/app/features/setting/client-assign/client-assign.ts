@@ -56,6 +56,12 @@ export class ClientAssign {
   private dropdownVersion = 0;
   private listVersion = 0;
   readonly isEditMode = computed(() => this.editingId() !== null);
+  readonly isClientDisabled = computed(() =>
+    this.isEditMode() ||
+    this.readOnly() ||
+    this.isSaving() ||
+    this.isLoadingOptions()
+  );
   readonly filteredAssignments = computed(() => {
     const keyword = this.searchText().trim().toLowerCase();
     if (!keyword) return this.assignments();

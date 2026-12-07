@@ -289,7 +289,7 @@ export class UserlistAddupdate implements OnInit {
         this.managerOptions()
       ),
       superManager: this.selectValue(
-        this.pick(user, 'superManager', 'superManagerId'),
+        this.pick(user, 'superManager'),
         this.managerOptions()
       ),
       practiceArea: this.selectValue(
