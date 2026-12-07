@@ -88,7 +88,7 @@ export class ClientDocuments {
   readonly sopProcessId = signal<number | null>(null);
   readonly sopSubprocessId = signal<number | null>(null);
   readonly sopActivityId = signal<number | null>(null);
-  readonly sopFile = signal<File | null>(null);
+  readonly sopFiles = signal<File[]>([]);
   readonly sopSearch = signal('');
   readonly isUploadingSOP = signal(false);
   readonly sopProcessOptions = signal<SopOption[]>([]);
@@ -134,9 +134,9 @@ export class ClientDocuments {
   readonly flatFee = signal<number | null>(null);
 
   // ----------------------- SELECTED DOCUMENT FILES -----------------------
-  readonly sowFile = signal<File | null>(null);
-  readonly msaFile = signal<File | null>(null);
-  readonly otherFile = signal<File | null>(null);
+  readonly sowFiles = signal<File[]>([]);
+  readonly msaFiles = signal<File[]>([]);
+  readonly otherFiles = signal<File[]>([]);
 
   // ----------------------- SEARCH AND FILTER STATE -----------------------
   readonly sowSearch = signal('');
@@ -163,52 +163,31 @@ export class ClientDocuments {
       .some(value => String(value ?? '').toLowerCase().includes(term)));
   }
 
-  // Select and validate uploaded file.
-  onFileSelected(
-    event: Event,
-    category: DocumentCategory
-  ): void {
+  // Select and validate PDFs for MSA, SOW, and Other Documents.
+  onFileSelected(event: Event, category: DocumentCategory): void {
     const inputElement = event.target as HTMLInputElement;
-    const file = inputElement.files?.[0];
-    if (!file) {
-      return;
-    }
-    const lastDot = file.name.lastIndexOf('.');
-    const extension = lastDot >= 0
-      ? file.name.slice(lastDot).toLowerCase()
-      : '';
-    if (extension !== '.pdf') {
-      this.showMessage(
-        'warn',
-        'Invalid File',
-        'Select a PDF document.'
-      );
-      inputElement.value = '';
+    const files = Array.from(inputElement.files ?? []);
+    inputElement.value = '';
+    if (!files.length) return;
+
+    if (files.some(file => !file.name.toLowerCase().endsWith('.pdf') || (file.type && file.type !== 'application/pdf'))) {
+      this.showMessage('warn', 'Invalid File', 'Only PDF documents are allowed.');
       return;
     }
     const maximumFileSize = 20 * 1024 * 1024;
-    if (file.size > maximumFileSize) {
-      this.showMessage(
-        'warn',
-        'File Too Large',
-        'Maximum file size is 20 MB.'
-      );
-      inputElement.value = '';
+    if (files.some(file => file.size > maximumFileSize)) {
+      this.showMessage('warn', 'File Too Large', 'Maximum file size is 20 MB per PDF.');
+      return;
+    }
+    if (category === 'SOW' && this.editingSowId() !== null && files.length > 1) {
+      this.showMessage('warn', 'Single PDF Required', 'SOW edit supports one replacement PDF only.');
       return;
     }
     switch (category) {
-      case 'SOW':
-        this.sowFile.set(file);
-        break;
-      case 'MSA':
-        this.msaFile.set(file);
-        break;
-      case 'OTHER':
-        this.otherFile.set(file);
-        break;
+      case 'SOW': this.sowFiles.set(files); break;
+      case 'MSA': this.msaFiles.set(files); break;
+      case 'OTHER': this.otherFiles.set(files); break;
     }
-    // Allow selecting the same file again.
-    inputElement.value = '';
   }
 
   // ----------------------- SOW API OPERATIONS -----------------------
@@ -313,8 +292,8 @@ export class ClientDocuments {
       this.showMessage('warn', 'Invalid Flat Fee', 'Enter a valid flat fee.');
       return;
     }
-    const file = this.sowFile();
-    if (!isUpdate && !file) {
+    const files = this.sowFiles();
+    if (!isUpdate && !files.length) {
       this.showMessage('warn', 'SOW Required', 'Please select a SOW PDF.');
       return;
     }
@@ -324,7 +303,11 @@ export class ClientDocuments {
     formData.append('fte', this.billFTE() ? String(this.fteValue()) : '');
     formData.append('hrly', this.billHourly() ? String(this.hourlyRate()) : '');
     formData.append('flatFee', this.billFlatFee() ? String(this.flatFee()) : '');
-    if (file) formData.append(isUpdate ? 'file' : 'files', file, file.name);
+    if (isUpdate) {
+      if (files[0]) formData.append('file', files[0], files[0].name);
+    } else {
+      files.forEach(file => formData.append('files', file, file.name));
+    }
     const sowId = this.editingSowId();
     const endpoint = isUpdate ? `${this.sowEndpoint}/${sowId}` : this.sowEndpoint;
     const request = isUpdate
@@ -376,7 +359,7 @@ export class ClientDocuments {
           this.fteValue.set(fte);
           this.hourlyRate.set(hrly);
           this.flatFee.set(flatFee);
-          this.sowFile.set(null);
+          this.sowFiles.set([]);
         },
         error: (error: HttpErrorResponse) => this.showMessage('error', 'Load Failed', this.httpError(error, 'Unable to load SOW details.'))
       });
@@ -497,9 +480,9 @@ export class ClientDocuments {
     this.msaRecords.set([]);
     this.otherRecords.set([]);
     this.sopDocuments.set([]);
-    this.msaFile.set(null);
-    this.otherFile.set(null);
-    this.sopFile.set(null);
+    this.msaFiles.set([]);
+    this.otherFiles.set([]);
+    this.sopFiles.set([]);
     if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
     this.loadMSAs(clientId, version);
     this.loadOtherDocuments(clientId, version);
@@ -542,16 +525,16 @@ export class ClientDocuments {
   }
 
   addMSA(): void {
-    const file = this.msaFile();
+    const files = this.msaFiles();
     const clientId = this.clientId();
     if (this.isSavingMSA() || clientId <= 0) return;
-    if (!file) {
+    if (!files.length) {
       this.showMessage('warn', 'MSA Required', 'Please select an MSA PDF.');
       return;
     }
     const payload = new FormData();
     payload.append('clientId', String(clientId));
-    payload.append('files', file, file.name);
+    files.forEach(file => payload.append('files', file, file.name));
     const version = this.documentListVersion;
     this.isSavingMSA.set(true);
     this.sopHttp.post<ApiResponse<unknown>>(this.msaEndpoint, payload).pipe(
@@ -564,7 +547,7 @@ export class ClientDocuments {
           this.showMessage('error', 'MSA Upload Failed', response?.message || 'Unable to upload MSA.');
           return;
         }
-        this.msaFile.set(null);
+        this.msaFiles.set([]);
         this.clearFileInput('msaFile');
         this.showMessage('success', 'MSA Added', response.message || 'MSA uploaded successfully.');
         this.loadMSAs(clientId, version);
@@ -635,16 +618,16 @@ export class ClientDocuments {
   }
 
   addOtherDocument(): void {
-    const file = this.otherFile();
+    const files = this.otherFiles();
     const clientId = this.clientId();
     if (this.isSavingOther() || clientId <= 0) return;
-    if (!file) {
+    if (!files.length) {
       this.showMessage('warn', 'Document Required', 'Please select a PDF document.');
       return;
     }
     const payload = new FormData();
     payload.append('clientId', String(clientId));
-    payload.append('files', file, file.name);
+    files.forEach(file => payload.append('files', file, file.name));
     const version = this.documentListVersion;
     this.isSavingOther.set(true);
     this.sopHttp.post<ApiResponse<unknown>>(this.otherEndpoint, payload).pipe(
@@ -657,7 +640,7 @@ export class ClientDocuments {
           this.showMessage('error', 'Upload Failed', response?.message || 'Unable to upload document.');
           return;
         }
-        this.otherFile.set(null);
+        this.otherFiles.set([]);
         this.clearFileInput('otherFile');
         this.showMessage('success', 'Document Added', response.message || 'Document uploaded successfully.');
         this.loadOtherDocuments(clientId, version);
@@ -758,7 +741,7 @@ export class ClientDocuments {
     this.fteValue.set(null);
     this.hourlyRate.set(null);
     this.flatFee.set(null);
-    this.sowFile.set(null);
+    this.sowFiles.set([]);
   }
 
   // ----------------------- MSA AND OTHER DOCUMENT EXCEL EXPORT -----------------------
@@ -916,24 +899,20 @@ export class ClientDocuments {
 
   onSopFileSelected(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
-    const file = inputElement.files?.[0] ?? null;
-    if (!file) {
-      this.sopFile.set(null);
+    const files = Array.from(inputElement.files ?? []);
+    inputElement.value = '';
+    if (!files.length) return;
+
+    if (files.some(file => !file.name.toLowerCase().endsWith('.pdf') || (file.type && file.type !== 'application/pdf'))) {
+      this.sopError('Only PDF files are allowed.');
       return;
     }
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-      this.sopFile.set(null);
-      inputElement.value = '';
-      this.sopError('Please select a PDF file.');
+    const maximumRequestSize = 100 * 1024 * 1024;
+    if (files.reduce((sum, file) => sum + file.size, 0) > maximumRequestSize) {
+      this.sopError('Maximum total SOP upload size is 100 MB.');
       return;
     }
-    if (file.size > 100 * 1024 * 1024) {
-      this.sopFile.set(null);
-      inputElement.value = '';
-      this.sopError('Maximum SOP request size is 100 MB.');
-      return;
-    }
-    this.sopFile.set(file);
+    this.sopFiles.set(files);
   }
 
   // SOP - Upload PDF
@@ -944,7 +923,7 @@ export class ClientDocuments {
     const processId = this.sopProcessId();
     const subProcessId = this.sopSubprocessId();
     const activityId = this.sopActivityId();
-    const file = this.sopFile();
+    const files = this.sopFiles();
 
     // Validate required fields
     if (!clientId || clientId !== this.clientId()) {
@@ -967,7 +946,7 @@ export class ClientDocuments {
       return;
     }
 
-    if (!file) {
+    if (!files.length) {
       this.showMessage('warn', 'SOP Required', 'Please select a SOP PDF.');
       return;
     }
@@ -984,7 +963,7 @@ export class ClientDocuments {
 
     // Prepare multipart/form-data payload
     const payload = new FormData();
-    payload.append('Files', file, file.name);
+    files.forEach(file => payload.append('Files', file, file.name));
     payload.append('ClientId', String(clientId));
     payload.append('ProcessId', String(processId));
     payload.append('SubProcessId', String(subProcessId));
@@ -1011,7 +990,7 @@ export class ClientDocuments {
         }
 
         this.onSopProcessChange(null);
-        this.sopFile.set(null);
+        this.sopFiles.set([]);
         this.clearFileInput('sopFile');
 
         this.showMessage(
