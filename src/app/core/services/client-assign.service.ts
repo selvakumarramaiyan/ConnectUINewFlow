@@ -5,8 +5,8 @@ import { environment } from '../../../environments/environment';
 import { ClientAssignOption, ClientAssignment, SaveClientAssignmentRequest, ClientAssignApiResponse } from '../interface/client-assign.models';
 
 type ApiRecord = Record<string, unknown>;
-@Injectable({ providedIn: 'root' })
 
+@Injectable({ providedIn: 'root' })
 export class ClientAssignService {
     private readonly http = inject(HttpClient);
     private readonly baseUrl = environment.apiBaseUrl;
@@ -14,30 +14,28 @@ export class ClientAssignService {
 
     // ==================== Dropdown APIs ====================
     getClients(userId: number): Observable<ClientAssignOption[]> {
-        const params = new HttpParams()
-            .set('userId', String(userId))
-            .set('active', 'true');
-        return this.http.get<unknown>(
-            `${this.baseUrl}/api/user-client-assignments`,
-            { params }
-        ).pipe(
+        const params = new HttpParams().set('userId', String(userId)).set('active', 'true');
+
+        return this.http.get<unknown>(`${this.baseUrl}/api/user-client-assignments`, { params }).pipe(
             map(response => {
                 const records = this.getRecords(response);
                 const clients = records.flatMap(record => {
                     const nestedClients = record['clients'];
                     if (!Array.isArray(nestedClients)) return [];
+
                     return nestedClients.flatMap(client => {
                         if (!client || typeof client !== 'object') return [];
-                        const item = client as Record<string, unknown>;
+
+                        const item = client as ApiRecord;
                         const id = Number(item['id']);
                         const name = String(item['name'] ?? '').trim();
+
                         if (!Number.isSafeInteger(id) || id <= 0 || !name) return [];
                         return [{ label: name, value: id }];
                     });
                 });
-                return Array.from(
-                    new Map(clients.map(client => [client.value, client])).values()
-                );
+
+                return Array.from(new Map(clients.map(client => [client.value, client])).values());
             })
         );
     }
@@ -71,11 +69,9 @@ export class ClientAssignService {
         return this.http.get<unknown>(`${this.apiUrl}/${id}`).pipe(
             map(response => {
                 const item = this.unwrap(response);
-
                 if (!item || typeof item !== 'object' || Array.isArray(item)) {
                     throw new Error('Assignment details not found.');
                 }
-
                 return this.toAssignment(item as ApiRecord);
             })
         );
@@ -97,13 +93,11 @@ export class ClientAssignService {
         if (root['success'] === false) {
             throw new Error(String(root['message'] ?? 'API request failed.'));
         }
-
         return 'data' in root ? root['data'] : value;
     }
 
     private getRecords(response: unknown): ApiRecord[] {
         const data = this.unwrap(response);
-
         const items = Array.isArray(data) ? data :
             data && typeof data === 'object'
                 ? (data as ApiRecord)['items'] ?? (data as ApiRecord)['records'] ?? []
