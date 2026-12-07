@@ -9,19 +9,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { GlobalTable, GridActionEvent } from '../../../shared/components/global-table/global-table';
-
-export interface ClientRecord {
-  id?: number;
-  clientId?: number;
-  clientID?: number;
-  clientName?: string | null;
-  clientType?: string | null;
-  effectiveDate?: string | null;
-  createdBy?: string | null;
-  createdDate?: string | null;
-  active?: boolean | number | null;
-  [key: string]: any;
-}
+import { ClientRecord } from '../../../core/interface/client/client.models';
 
 @Component({
   selector: 'app-client-list',

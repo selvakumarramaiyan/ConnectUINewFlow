@@ -1,25 +1,17 @@
-
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-
 import {
-  ServiceResultInfo,
-  SoftSkillsProcess,
-  SoftSkillsProcessRequest,
-  SoftSkillsProcessSaveResponse,
-  SoftSkillsModule,
-  SoftSkillsModuleRequest,
-  SoftSkillsModuleSaveResponse,
-  SoftSkillsSubprocess,
-  SoftSkillsSubprocessRequest,
-  SoftSkillsSubprocessSaveResponse,
-  SoftSkillsSlide
-} from '../../features/learn-hub/soft-skills/models/soft-skills.model';
+  SaveSoftSkillsArchiveRequest,
+  SoftSkillsArchive
+} from '../interface/soft-skills-archives.models';
+
 import { SoftSkillsSidebarRecord } from '../../layouts/data/soft-skills-sidebar.mapper';
-import { SoftSkillsVideoDetails, VideoCompletionProgress, VideoHeartbeatRequest, VideoPlaybackToken, VideoPlaybackValidation, VideoTokenRequest } from '../../features/learn-hub/soft-skills/models/soft-skills-video.model';
+import { SoftSkillsDashboardResponse, UserLookupDto } from '../../features/learn-hub/soft-skills-dashboard/soft-skills-dashboard';
+import { ServiceResultInfo, SoftSkillsModule, SoftSkillsModuleRequest, SoftSkillsModuleSaveResponse, SoftSkillsProcess, SoftSkillsProcessRequest, SoftSkillsProcessSaveResponse, SoftSkillsSlide, SoftSkillsSubprocess, SoftSkillsSubprocessRequest, SoftSkillsSubprocessSaveResponse } from '../../features/learn-hub/training-setting/training-setting';
+import { SoftSkillsVideoDetails, VideoCompletionProgress, VideoHeartbeatRequest, VideoPlaybackToken, VideoPlaybackValidation, VideoTokenRequest } from '../../features/learn-hub/soft-skills-tracked-video/soft-skills-tracked-video';
 
 @Injectable({
   providedIn: 'root'
@@ -28,8 +20,7 @@ export class SoftSkillsService {
 
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl =
-    `${environment.apiBaseUrl}/api/SoftSkills`;
+  private readonly apiUrl = `${environment.apiBaseUrl}/api/SoftSkills`;
 
   // PROCESS
 
@@ -204,6 +195,128 @@ export class SoftSkillsService {
         responseType: 'blob'
       }
     );
+  }
+
+  getDashboard(userId?: number): Observable<ServiceResultInfo<SoftSkillsDashboardResponse>> {
+    let params = new HttpParams();
+
+    if (userId !== undefined) {
+      params = params.set('userId', userId.toString());
+    }
+
+    return this.http.get<
+      ServiceResultInfo<SoftSkillsDashboardResponse>
+    >(
+      `${this.apiUrl}/dashboard`,
+      { params }
+    );
+  }
+
+  // ==================== SOFT SKILLS ARCHIVES ====================
+
+  private readonly archivesUrl = `${this.apiUrl}/archives`;
+
+  getArchives(): Observable<SoftSkillsArchive[]> {
+    return this.http.get<unknown>(this.archivesUrl).pipe(
+      map(response => {
+        const payload = this.unwrapArchiveResponse(response);
+        const rows = Array.isArray(payload) ? payload : this.getArchiveList(payload);
+        return rows.map(item => this.toArchive(item));
+      })
+    );
+  }
+
+  getArchiveById(downId: number): Observable<SoftSkillsArchive> {
+    return this.http.get<unknown>(`${this.archivesUrl}/${downId}`).pipe(
+      map(response => this.toArchive(this.unwrapArchiveResponse(response)))
+    );
+  }
+
+saveArchive(request: SaveSoftSkillsArchiveRequest): Observable<unknown> {
+  const formData = new FormData();
+
+  formData.append('DownId', String(request.downId));
+  formData.append('MeetingName', request.meetingName);
+  formData.append('SubjectName', request.subjectName);
+  formData.append('OrderNo', String(request.orderNo));
+  formData.append('Notes', request.notes ?? '');
+  formData.append('Active', String(request.active));
+  formData.append('File', request.file, request.file.name);
+
+  return this.http.post<unknown>(`${this.apiUrl}/archives`, formData);
+}
+  deleteArchive(downId: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${this.archivesUrl}/${downId}`);
+  }
+
+  uploadArchiveFile(downId: number, file: File): Observable<unknown> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+
+    return this.http.put<unknown>(`${this.archivesUrl}/${downId}/file`, form);
+  }
+
+  getArchiveFile(downId: number, download = false): Observable<Blob> {
+    const params = download ? new HttpParams().set('download', 'true') : undefined;
+
+    return this.http.get(`${this.archivesUrl}/${downId}/file`, {
+      params,
+      responseType: 'blob'
+    });
+  }
+
+  getSavedArchiveId(response: unknown): number | null {
+    const record = this.asArchiveRecord(this.unwrapArchiveResponse(response));
+    const value = record?.['downId'] ?? record?.['DownId'] ?? record?.['id'] ?? record?.['Id'];
+    const id = Number(value);
+
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  }
+
+  archiveErrorMessage(response: unknown, fallback: string): string | null {
+    const record = this.asArchiveRecord(response);
+
+    if (record?.['success'] !== false) return null;
+
+    return typeof record['message'] === 'string' ? record['message'] : fallback;
+  }
+
+  // ==================== ARCHIVES RESPONSE HELPERS ====================
+
+  private unwrapArchiveResponse(value: unknown): unknown {
+    const record = this.asArchiveRecord(value);
+    return record && 'data' in record ? record['data'] : value;
+  }
+
+  private getArchiveList(value: unknown): unknown[] {
+    const record = this.asArchiveRecord(value);
+    const items = record?.['items'] ?? record?.['records'] ?? record?.['results'];
+
+    return Array.isArray(items) ? items : [];
+  }
+
+
+  private toArchive(value: unknown): SoftSkillsArchive {
+    const item = this.asArchiveRecord(value) ?? {};
+
+    return {
+      downId: Number(item['downId'] ?? 0),
+      meetingName: String(item['meetingName'] ?? ''),
+      subjectName: String(item['subjectName'] ?? ''),
+      fileName: String(item['fileName'] ?? ''),
+      orderNo: Number(item['orderNo'] ?? 0),
+      createdDate: item['createdDate'] == null ? null : String(item['createdDate']),
+      createdBy: String(item['createdBy'] ?? ''),
+      notes: item['notes'] == null ? null : String(item['notes']),
+      active: Number(item['active'] ?? 0),
+      hasFile: item['hasFile'] === true
+    };
+  }
+
+  private asArchiveRecord(value: unknown): Record<string, unknown> | null {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : null;
   }
 
 }

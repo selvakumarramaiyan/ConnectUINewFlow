@@ -232,7 +232,7 @@ textarea.p-inputtext {
 }
 
 /* ==================== Global PrimeNG Primary Button ==================== */
-.p-button:not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-warn):not(.p-button-info):not(.p-button-help):not(.p-button-contrast):not(.p-button-text):not(.p-button-outlined):not(.p-button-link):not(.connect-action-edit):not(.connect-action-view):not(.connect-action-delete) {
+.p-button:not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-warn):not(.p-button-info):not(.p-button-help):not(.p-button-contrast):not(.p-button-text):not(.p-button-outlined):not(.p-button-link):not(.connect-action-edit):not(.connect-action-view):not(.connect-action-delete):not(.connect-action-export) {
   height: 40px;
   padding: 0 20px;
   border: 0;
@@ -245,7 +245,7 @@ textarea.p-inputtext {
   transition: background-color 150ms ease;
 }
 
-.p-button:not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-warn):not(.p-button-info):not(.p-button-help):not(.p-button-contrast):not(.p-button-text):not(.p-button-outlined):not(.p-button-link):not(.connect-action-edit):not(.connect-action-view):not(.connect-action-delete):hover:not(:disabled) {
+.p-button:not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-warn):not(.p-button-info):not(.p-button-help):not(.p-button-contrast):not(.p-button-text):not(.p-button-outlined):not(.p-button-link):not(.connect-action-edit):not(.connect-action-view):not(.connect-action-delete):not(.connect-action-export):hover:not(:disabled) {
   background: #6815a8;
 }
 
@@ -304,6 +304,28 @@ textarea.p-inputtext {
 }
 
 /* ==================== Global Grid Action Buttons ==================== */
+.p-button.connect-action-export {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #16a34a;
+  color: #ffffff;
+  box-shadow: none;
+  transition: background-color 150ms ease;
+}
+
+.p-button.connect-action-export:hover:not(:disabled) {
+  background: #15803d;
+  color: #ffffff;
+}
+
+.p-button.connect-action-export .p-button-icon {
+  font-size: 16px;
+}
+
 .p-button.connect-action-edit,
 .p-button.connect-action-view,
 .p-button.connect-action-delete {

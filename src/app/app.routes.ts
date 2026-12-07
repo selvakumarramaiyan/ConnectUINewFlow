@@ -6,9 +6,6 @@ import { SIDEBAR_PROJECTS } from './layouts/data/sidebar-menu.data';
 import { SidebarMenuItem } from './layouts/models/sidebar-menu.model';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
-// ==========================================
-// ROLE PERMISSIONS
-// ==========================================
 const SUPER_ADMIN_ONLY: UserRole[] = [
   UserRole.SuperAdmin
 ];
@@ -25,60 +22,49 @@ const CONNECT_PORTAL_ROLES: UserRole[] = [
   UserRole.SuperAdmin,
   UserRole.Client
 ];
+const LMS_ADMIN_ROLES: UserRole[] = [
+  UserRole.SuperAdmin,
+  UserRole.LMSAdmin
+];
 const LEARN_HUB_ROLES: UserRole[] = [
   UserRole.SuperAdmin,
+  UserRole.Auditor,
+  UserRole.User,
+  UserRole.Client,
+  UserRole.TeamLead,
   UserRole.Manager,
-  UserRole.User
+  UserRole.LMSAdmin,
+  UserRole.Bot,
+  UserRole.PracticeLead
 ];
-// ==========================================
-// ROUTE PERMISSION HELPERS
-// ==========================================
-function getMenuAllowedRoles(
-  path: string
-): UserRole[] {
-  // Connect Settings:
-  // User Management, Client Management, SPLI.
+function getMenuAllowedRoles(path: string): UserRole[] {
   if (path.startsWith('connect/setting/')) {
     return SUPER_ADMIN_ONLY;
   }
-  // Connect Analytics.
   if (path.startsWith('connect/analytics/')) {
     return CONNECT_ANALYTICS_ROLES;
   }
-  // Other Connect pages.
   if (path.startsWith('connect/')) {
     return CONNECT_ROLES;
   }
-  // Connect Portal.
   if (path.startsWith('connect-portal/')) {
     return CONNECT_PORTAL_ROLES;
   }
-  // Learn Hub settings.
-  if (
+  if (path.startsWith('learn-hub/') && (
     path.includes('/soft-skills-training-setting/') ||
-    path.includes('/menu-setting/')
-  ) {
-    return SUPER_ADMIN_ONLY;
+    path.includes('/menu-setting/') ||
+    path.endsWith('/menu-setting')
+  )) {
+    return LMS_ADMIN_ROLES;
   }
-  // Other Learn Hub pages.
   if (path.startsWith('learn-hub/')) {
     return LEARN_HUB_ROLES;
   }
-  // Unknown generated routes should not
-  // automatically be accessible.
   return [];
 }
-// ==========================================
-// GENERATE PLACEHOLDER ROUTES
-// ==========================================
-function createMenuRoutes(
-  items: SidebarMenuItem[]
-): Routes {
+function createMenuRoutes(items: SidebarMenuItem[]): Routes {
   const routes: Routes = [];
   for (const item of items) {
-    // Parent menus expand/collapse.
-    // Check children !== undefined because
-    // a dynamic parent may initially be empty.
     if (item.children !== undefined) {
       routes.push(
         ...createMenuRoutes(item.children)
@@ -102,16 +88,7 @@ function createMenuRoutes(
   }
   return routes;
 }
-const menuRoutes: Routes = SIDEBAR_PROJECTS.flatMap(
-  project => createMenuRoutes(project.items)
-);
-// ==========================================
-// APPLICATION ROUTES
-// ==========================================
-/**
- * Route /app to the correct landing page for the authenticated role.
- * A redirectTo route cannot select a destination based on session role.
- */
+const menuRoutes: Routes = SIDEBAR_PROJECTS.flatMap(project => createMenuRoutes(project.items));
 const appLandingGuard: CanActivateFn = () => {
   const router = inject(Router);
   const session = inject(SessionStateService);
@@ -125,22 +102,22 @@ const appLandingGuard: CanActivateFn = () => {
     case UserRole.Manager:
     case UserRole.User:
       return router.createUrlTree(['/app/connect/dashboard']);
+    case UserRole.LMSAdmin:
+    case UserRole.Auditor:
+    case UserRole.TeamLead:
+    case UserRole.PracticeLead:
+    case UserRole.Bot:
+      return router.createUrlTree(['/app/learn-hub/dashboard']);
     default:
       return router.createUrlTree(['/access-denied']);
   }
 };
 export const routes: Routes = [
-  // ========================================
-  // DEFAULT ROUTE
-  // ========================================
   {
     path: '',
     pathMatch: 'full',
     redirectTo: 'login'
   },
-  // ========================================
-  // AUTHENTICATION
-  // ========================================
   {
     path: 'login',
     loadComponent: () =>
@@ -165,9 +142,6 @@ export const routes: Routes = [
       import('./features/auth/setpassword/setpassword')
         .then(m => m.Setpassword)
   },
-  // ========================================
-  // ACCESS DENIED
-  // ========================================
   {
     path: 'access-denied',
     title: 'Access Denied | CONNECT',
@@ -178,9 +152,6 @@ export const routes: Routes = [
       import('./features/placeholder/placeholder')
         .then(m => m.Placeholder)
   },
-  // ========================================
-  // PROFILE ROUTES OUTSIDE MAIN LAYOUT
-  // ========================================
   {
     path: 'connect/my-profile',
     canActivate: [authGuard],
@@ -202,22 +173,15 @@ export const routes: Routes = [
       import('./shared/components/userprofile/login-history/login-history')
         .then(m => m.LoginHistory)
   },
-  // ========================================
-  // MAIN APPLICATION
-  // ========================================
   {
     path: 'app',
     canActivate: [authGuard],
-    // Role check applies to child routes.
     canActivateChild: [roleGuard],
     loadComponent: () =>
       import('./layouts/main-layout/main-layout')
         .then(m => m.MainLayout),
     children: [
-      // ====================================
-      // DEFAULT APPLICATION PAGE
-      // ====================================
-            {
+      {
         path: '',
         pathMatch: 'full',
         canActivate: [appLandingGuard],
@@ -225,9 +189,6 @@ export const routes: Routes = [
           import('./features/placeholder/placeholder')
             .then(m => m.Placeholder)
       },
-      // ====================================
-      // CONNECT - DASHBOARD
-      // ====================================
       {
         path: 'connect/dashboard',
         title: 'Dashboard | CONNECT',
@@ -239,9 +200,6 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard')
             .then(m => m.Dashboard)
       },
-      // ====================================
-      // CONNECT - PRODUCTION
-      // ====================================
       {
         path: 'connect/production',
         title: 'Production | CONNECT',
@@ -253,9 +211,6 @@ export const routes: Routes = [
           import('./features/placeholder/placeholder')
             .then(m => m.Placeholder)
       },
-      // ====================================
-      // CONNECT - VIEW SOP
-      // ====================================
       {
         path: 'connect/view-sop',
         title: 'View SOP | CONNECT',
@@ -267,9 +222,6 @@ export const routes: Routes = [
           import('./features/placeholder/placeholder')
             .then(m => m.Placeholder)
       },
-      // ====================================
-      // CONNECT - CAPA TRACKER
-      // ====================================
       {
         path: 'connect/capa-tracker',
         title: 'CAPA Tracker | CONNECT',
@@ -292,10 +244,6 @@ export const routes: Routes = [
           import('./features/connect/capa/capalog-addupdate/capalog-addupdate')
             .then(m => m.CapalogAddupdate)
       },
-      // ====================================
-      // CONNECT - ANALYTICS
-      // SUPER ADMIN + MANAGER ONLY
-      // ====================================
       {
         path: 'connect/analytics/by-client',
         title: 'Analytics By Client | CONNECT',
@@ -329,9 +277,6 @@ export const routes: Routes = [
           import('./features/placeholder/placeholder')
             .then(m => m.Placeholder)
       },
-      // ====================================
-      // CONNECT - REPORTS
-      // ====================================
       {
         path: 'connect/reports',
         title: 'Reports | CONNECT',
@@ -343,10 +288,6 @@ export const routes: Routes = [
           import('./features/placeholder/placeholder')
             .then(m => m.Placeholder)
       },
-      // ====================================
-      // CONNECT - USER MANAGEMENT
-      // SUPER ADMIN ONLY
-      // ====================================
       {
         path: 'connect/setting/user-management',
         title: 'User Management | CONNECT',
@@ -380,10 +321,6 @@ export const routes: Routes = [
           import('./features/setting/userlist-addupdate/userlist-addupdate')
             .then(m => m.UserlistAddupdate)
       },
-      // ====================================
-      // CONNECT - CLIENT MANAGEMENT
-      // SUPER ADMIN ONLY
-      // ====================================
       {
         path: 'connect/setting/client-management',
         title: 'Client Management | CONNECT',
@@ -417,10 +354,6 @@ export const routes: Routes = [
           import('./features/setting/clientlist-addupdate/clientlist-addupdate')
             .then(m => m.ClientlistAddupdate)
       },
-      // ====================================
-      // CONNECT - SPLI SETTINGS
-      // SUPER ADMIN ONLY
-      // ====================================
       {
         path: 'connect/setting/spli/bdm',
         title: 'SPLI BDM | CONNECT',
@@ -443,9 +376,6 @@ export const routes: Routes = [
           import('./features/placeholder/placeholder')
             .then(m => m.Placeholder)
       },
-      // ====================================
-      // CONNECT - USER PROFILE
-      // ====================================
       {
         path: 'connect/user-profile/my-profile',
         title: 'My Profile | CONNECT',
@@ -479,74 +409,89 @@ export const routes: Routes = [
           import('./shared/components/userprofile/login-history/login-history')
             .then(m => m.LoginHistory)
       },
-      // ==========================================
-      // LEARN HUB - SOFT SKILLS TRAINING SETTINGS
-      // SUPER ADMIN ONLY
-      // ==========================================
-      // Add and Update Process
       {
-        path: 'learn-hub/soft-skills/soft-skills-training-setting/add-and-update-process',
+        path: 'learn-hub/soft-skills-training-setting/add-and-update-process',
         title: 'Add and Update Process | CONNECT',
         data: {
           mode: 'process',
           pageTitle: 'Add and Update Process',
-          allowedRoles: SUPER_ADMIN_ONLY
+          allowedRoles: LMS_ADMIN_ROLES
         },
         loadComponent: () =>
-          import('./features/learn-hub/soft-skills/training-setting/training-setting')
+          import('./features/learn-hub/training-setting/training-setting')
             .then(m => m.TrainingSetting)
       },
-      // Add and Update Module
       {
-        path: 'learn-hub/soft-skills/soft-skills-training-setting/add-and-update-module',
+        path: 'learn-hub/soft-skills-training-setting/add-and-update-module',
         title: 'Add and Update Module | CONNECT',
         data: {
           mode: 'module',
           pageTitle: 'Add and Update Module',
-          allowedRoles: SUPER_ADMIN_ONLY
+          allowedRoles: LMS_ADMIN_ROLES
         },
         loadComponent: () =>
-          import('./features/learn-hub/soft-skills/training-setting/training-setting')
+          import('./features/learn-hub/training-setting/training-setting')
             .then(m => m.TrainingSetting)
       },
-      // Add and Update SubProcess
       {
-        path: 'learn-hub/soft-skills/soft-skills-training-setting/add-and-update-subprocess',
+        path: 'learn-hub/soft-skills-training-setting/add-and-update-subprocess',
         title: 'Add and Update SubProcess | CONNECT',
         data: {
           mode: 'subprocess',
           pageTitle: 'Add and Update SubProcess',
-          allowedRoles: SUPER_ADMIN_ONLY
+          allowedRoles: LMS_ADMIN_ROLES
         },
         loadComponent: () =>
-          import('./features/learn-hub/soft-skills/training-setting/training-setting')
+          import('./features/learn-hub/training-setting/training-setting')
             .then(m => m.TrainingSetting)
       },
-      // ==========================================
-      // LEARN HUB - DYNAMIC SOFT SKILLS CONTENT
-      // SUPER ADMIN + MANAGER + USER
-      // ==========================================
       {
-        path: 'learn-hub/soft-skills/content/:vId',
+        path: 'learn-hub/dashboard',
+        title: 'Soft Skills Dashboard | CONNECT',
+        data: {
+          pageTitle: 'Soft Skills Dashboard',
+          allowedRoles: LEARN_HUB_ROLES
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/soft-skills-dashboard/soft-skills-dashboard')
+            .then(m => m.SoftSkillsDashboard)
+      },
+      {
+        path: 'learn-hub/soft-skills/archives',
+        title: 'Soft Skills Archives | CONNECT',
+        data: {
+          pageTitle: 'Soft Skills Archives',
+          allowedRoles: LEARN_HUB_ROLES
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/soft-skills-archives/soft-skills-archives')
+            .then(m => m.SoftSkillsArchives)
+      },
+      {
+        path: 'learn-hub/soft-skills/archives/add-update',
+        title: 'Soft Skills Archives | CONNECT',
+        data: {
+          pageTitle: 'Soft Skills Archives',
+          allowedRoles: LEARN_HUB_ROLES
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/soft-skills-archives-addupdate/soft-skills-archives-addupdate')
+            .then(m => m.SoftSkillsArchivesAddupdate)
+      },
+      {
+        path: 'learn-hub/content/:vId',
         title: 'Soft Skills Content | CONNECT',
         data: {
           pageTitle: 'Soft Skills Content',
           allowedRoles: LEARN_HUB_ROLES
         },
         loadComponent: () =>
-          import('./features/learn-hub/soft-skills/soft-skills-content/soft-skills-content')
+          import('./features/learn-hub/soft-skills-content/soft-skills-content')
             .then(m => m.SoftSkillsContent)
       },
-      // ==========================================
-      // GENERATED PLACEHOLDER ROUTES
-      // MUST REMAIN LAST
-      // ==========================================
       ...menuRoutes
     ]
   },
-  // ========================================
-  // UNKNOWN ROUTES
-  // ========================================
   {
     path: '**',
     redirectTo: 'login'
