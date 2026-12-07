@@ -3,7 +3,7 @@ import { CanActivateFn, Router, Routes } from '@angular/router';
 import { SessionStateService } from './core/services/session-state.service';
 import { UserRole } from './core/enums/user-role.enum';
 import { SIDEBAR_PROJECTS } from './layouts/data/sidebar-menu.data';
-import { SidebarMenuItem } from './layouts/models/sidebar-menu.model';
+import { SidebarMenuItem } from './core/interface/sidebar-menu.model';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 const SUPER_ADMIN_ONLY: UserRole[] = [
@@ -353,6 +353,68 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/setting/clientlist-addupdate/clientlist-addupdate')
             .then(m => m.ClientlistAddupdate)
+      },
+      // CONNECT - ROLE TYPES MASTER
+      {
+        path: 'connect/setting/masters/role-types',
+        title: 'Role Types | CONNECT',
+        data: {
+          pageTitle: 'Role Types',
+          allowedRoles: SUPER_ADMIN_ONLY
+        },
+        loadComponent: () =>
+          import('./features/setting/masters/role-types/role-types')
+            .then(m => m.RoleTypes)
+      },
+      {
+        path: 'connect/setting/masters/role-types',
+        title: 'Role Types | CONNECT',
+        data: {
+          pageTitle: 'Role Types',
+          allowedRoles: SUPER_ADMIN_ONLY
+        },
+        loadComponent: () =>
+          import('./features/setting/masters/role-types/role-types')
+            .then(m => m.RoleTypes)
+      },
+
+      // Add Role Type
+      {
+        path: 'connect/setting/masters/role-types/add',
+        title: 'Add Role Type | CONNECT',
+        data: {
+          pageTitle: 'Add Role Type',
+          allowedRoles: SUPER_ADMIN_ONLY
+        },
+        loadComponent: () =>
+          import('./features/setting/masters/roletypes-addupdate/roletypes-addupdate')
+            .then(m => m.RoletypesAddupdate)
+      },
+
+      // Edit Role Type
+      {
+        path: 'connect/setting/masters/role-types/edit/:roleId',
+        title: 'Update Role Type | CONNECT',
+        data: {
+          pageTitle: 'Update Role Type',
+          allowedRoles: SUPER_ADMIN_ONLY
+        },
+        loadComponent: () =>
+          import('./features/setting/masters/roletypes-addupdate/roletypes-addupdate')
+            .then(m => m.RoletypesAddupdate)
+      },
+
+      // View Role Type
+      {
+        path: 'connect/setting/masters/role-types/view/:roleId',
+        title: 'View Role Type | CONNECT',
+        data: {
+          pageTitle: 'View Role Type',
+          allowedRoles: SUPER_ADMIN_ONLY
+        },
+        loadComponent: () =>
+          import('./features/setting/masters/roletypes-addupdate/roletypes-addupdate')
+            .then(m => m.RoletypesAddupdate)
       },
       {
         path: 'connect/setting/spli/bdm',

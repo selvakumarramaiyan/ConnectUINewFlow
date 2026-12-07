@@ -7,7 +7,7 @@ import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SessionStateService } from '../../core/services/session-state.service';
 import { getSidebarProjectsByRole } from '../data/sidebar-menu.data';
-import { SidebarProject, SidebarMenuItem } from '../models/sidebar-menu.model';
+import { SidebarProject, SidebarMenuItem } from '../../core/interface/sidebar-menu.model';
 import { SoftSkillsService } from '../../core/services/soft-skills';
 import { buildSoftSkillsResourceMenu } from '../data/soft-skills-sidebar.mapper';
 
