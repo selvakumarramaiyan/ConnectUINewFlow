@@ -180,6 +180,18 @@
                             size="small" />
                     </div>
                 </div>
+
+                <!-- Client List -->
+                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+                    <label for="clientIds" class="sm:col-span-4">Client List</label>
+                    <div class="min-w-0 sm:col-span-8">
+                        <p-multiselect inputId="clientIds" formControlName="clientIds" [options]="clientOptions()"
+                            optionLabel="label" optionValue="value" placeholder="Select clients" [filter]="true"
+                            [showClear]="true" [showToggleAll]="true" [maxSelectedLabels]="2"
+                            selectedItemsLabel="{0} clients selected" appendTo="body" size="small" [fluid]="true" />
+                    </div>
+                </div>
+
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label class="sm:col-span-4">
                         MIS
@@ -284,6 +296,6 @@
     </div>
 </div>
 
-@if(isEditMode() || isViewMode()) {
-<app-client-assign></app-client-assign>
+@if (isEditMode() || isViewMode()) {
+<app-client-assign [userId]="assignmentUserId()" [readOnly]="isViewMode()" />
 }

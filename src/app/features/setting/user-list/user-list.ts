@@ -93,19 +93,13 @@ export class UserList {
   viewUser(user: UserRecord): void {
     void this.router.navigate(
       ['/app/connect/setting/user-management', user.user_ID, 'edit'],
-      {
-        queryParams: { mode: 'view' },
-        state: { user }
-      }
+      { queryParams: { mode: 'view' } }
     );
   }
 
   editUser(user: UserRecord): void {
     void this.router.navigate(
-      ['/app/connect/setting/user-management', user.user_ID, 'edit'],
-      {
-        state: { user }
-      }
+      ['/app/connect/setting/user-management', user.user_ID, 'edit']
     );
   }
 
