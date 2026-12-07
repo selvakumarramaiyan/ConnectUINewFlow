@@ -55,10 +55,10 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-end gap-3 border-t border-[#edf0f5] bg-[#fefcff] px-5 py-3">
-                @if (isEditMode() || isViewMode()) {
+                <!-- @if (isEditMode() || isViewMode()) {
                     <p-button severity="danger" label="Delete" icon="pi pi-trash"
                         [disabled]="isSubmitting() || isLoading()" (onClick)="confirmDelete()" />
-                }
+                } -->
 
                 <p-button severity="secondary" [label]="isViewMode() ? 'Back' : 'Cancel'"
                     icon="pi pi-times" (onClick)="cancel()" />
