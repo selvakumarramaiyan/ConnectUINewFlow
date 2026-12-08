@@ -297,5 +297,10 @@
 </div>
 
 @if (isEditMode() || isViewMode()) {
-<app-client-assign [userId]="assignmentUserId()" [readOnly]="isViewMode()" />
+<div class="mt-2 mb-2 flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-[22px] font-medium text-[#7c1ac5]">Client Assign</h1>
+</div>
+<div class="space-y-3 rounded-xl border border-[#e9e3f2] bg-white p-4 shadow-[0_4px_16px_rgba(47,20,90,0.04)]">
+    <app-client-assign [userId]="assignmentUserId()" [readOnly]="isViewMode()" />
+</div>
 }

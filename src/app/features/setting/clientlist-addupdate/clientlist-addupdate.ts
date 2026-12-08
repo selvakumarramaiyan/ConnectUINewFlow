@@ -7,10 +7,10 @@ import { ClientContacts } from './client-contacts/client-contacts';
 import { ClientProcesses } from './client-processes/client-processes';
 import { ClientActivities } from './client-activities/client-activities';
 import { ClientDocuments } from './client-documents/client-documents';
-import { ClientWorkforce, WorkforceAssignment } from './client-workforce/client-workforce';
 import { ButtonModule } from 'primeng/button';
 import { ClientActivity, ClientDocument, ClientProcess, ClientSubprocess } from '../../../core/interface/client/client.models';
 import { SpliAgency } from "./spli-agency/spli-agency";
+import { ClientAssign } from "../client-assign/client-assign";
 
 @Component({
   selector: 'app-clientlist-addupdate',
@@ -22,8 +22,9 @@ import { SpliAgency } from "./spli-agency/spli-agency";
     ClientProcesses,
     ClientActivities,
     ClientDocuments,
-    ClientWorkforce, ButtonModule,
-    SpliAgency
+    ButtonModule,
+    SpliAgency,
+    ClientAssign
   ],
   providers: [MessageService],
   templateUrl: './clientlist-addupdate.html'
@@ -76,7 +77,6 @@ export class ClientlistAddupdate implements OnInit {
   readonly subprocesses = signal<ClientSubprocess[]>([]);
   readonly activities = signal<ClientActivity[]>([]);
   readonly documents = signal<ClientDocument[]>([]);
-  readonly workforceAssignments = signal<WorkforceAssignment[]>([]);
 
   // Initialization
   ngOnInit(): void {

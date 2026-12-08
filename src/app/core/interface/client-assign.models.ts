@@ -14,6 +14,7 @@ export interface ClientAssignApiResponse<T> {
 export interface ClientAssignment {
     id: number;
     userId: number;
+    userName: string;
     clientId: number;
     clientName: string;
     processId: number;

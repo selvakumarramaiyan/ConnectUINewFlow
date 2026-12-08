@@ -76,7 +76,8 @@
             <app-client-documents [clientId]="editingId" [clientName]="clientName()" [(documents)]="documents" />
             }
             @case (5) {
-            <app-client-workforce [clientId]="editingId" [clientName]="clientName()" />
+            <app-client-assign flow="client" [clientId]="editingId" [clientName]="clientName()"
+                [readOnly]="isViewMode()" />
             }
             }
         </div>

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -73,6 +73,7 @@ export class UserlistAddupdate implements OnInit {
 
   private editingId = 0;
   private photoFile: File | null = null;
+  @ViewChild(ClientAssign) private clientAssign?: ClientAssign;
 
   readonly userForm = this.fb.group({
     userId: this.fb.nonNullable.control('', Validators.required),
@@ -408,12 +409,21 @@ export class UserlistAddupdate implements OnInit {
           this.showError(response?.message || 'Unable to save user.');
           return;
         }
+
         this.messageService.add({
-          severity: 'success', summary: 'Success', detail: response?.message || (this.isEditMode()
+          severity: 'success',
+          summary: 'Success',
+          detail: response?.message || (this.isEditMode()
             ? 'User updated successfully.'
             : 'User created successfully.'),
           life: 2000
         });
+
+        if (this.isEditMode()) {
+          this.userForm.markAsPristine();
+          this.clientAssign?.refreshClients();
+          return;
+        }
 
         setTimeout(() => {
           void this.router.navigateByUrl('/app/connect/setting/user-management');

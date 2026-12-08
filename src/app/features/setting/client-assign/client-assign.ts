@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, input, signal, untrack
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin, finalize } from 'rxjs';
+import { forkJoin, finalize, of } from 'rxjs';
 import { TableModule } from 'primeng/table';
 import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
@@ -33,14 +33,20 @@ export class ClientAssign {
   private readonly confirmation = inject(ConfirmationService);
 
   // ==================== Parent Inputs ====================
+  readonly flow = input<'user' | 'client'>('user');
   readonly userId = input<number>(0);
+  readonly clientId = input<number>(0);
+  readonly clientName = input<string>('');
   readonly readOnly = input<boolean>(false);
 
   // ==================== Dropdown State ====================
   readonly clientOptions = signal<ClientAssignOption[]>([]);
+  readonly userOptions = signal<ClientAssignOption[]>([]);
   readonly processOptions = signal<ClientAssignOption[]>([]);
   readonly managerOptions = signal<ClientAssignOption[]>([]);
+
   readonly selectedClient = signal<number | null>(null);
+  readonly selectedUser = signal<number | null>(null);
   readonly selectedProcess = signal<number | null>(null);
   readonly selectedReportingManager = signal<number | null>(null);
 
@@ -55,13 +61,7 @@ export class ClientAssign {
   readonly searchText = signal('');
   private dropdownVersion = 0;
   private listVersion = 0;
-  readonly isEditMode = computed(() => this.editingId() !== null);
-  readonly isClientDisabled = computed(() =>
-    this.isEditMode() ||
-    this.readOnly() ||
-    this.isSaving() ||
-    this.isLoadingOptions()
-  );
+
   readonly filteredAssignments = computed(() => {
     const keyword = this.searchText().trim().toLowerCase();
     if (!keyword) return this.assignments();
@@ -74,21 +74,79 @@ export class ClientAssign {
     );
   });
 
+  readonly isEditMode = computed(() => this.editingId() !== null);
+  readonly isClientFlow = computed(() => this.flow() === 'client');
+
+  readonly isClientDisabled = computed(() =>
+    this.isClientFlow() || this.isEditMode() ||
+    this.readOnly() || this.isSaving() || this.isLoadingOptions()
+  );
+
+  readonly isUserDisabled = computed(() =>
+    this.isEditMode() || this.readOnly() ||
+    this.isSaving() || this.isLoadingOptions()
+  );
+
+  readonly isProcessDisabled = computed(() =>
+    this.readOnly() ||
+    this.isSaving() ||
+    this.isLoadingOptions() ||
+    !this.selectedClient()
+  );
+
   constructor() {
     effect(() => {
+      const flow = this.flow();
       const userId = this.userId();
+      const clientId = this.clientId();
+      const clientName = this.clientName();
+
       untracked(() => {
         this.cancelEdit();
         this.assignments.set([]);
         this.clientOptions.set([]);
-        if (Number.isSafeInteger(userId) && userId > 0) {
-          this.loadClients(userId);
+        this.userOptions.set([]);
+        ++this.listVersion;
+
+        if (flow === 'user') {
+          if (Number.isSafeInteger(userId) && userId > 0) {
+            this.loadClients(userId);
+            this.loadAssignments();
+          }
+          return;
+        }
+
+        if (Number.isSafeInteger(clientId) && clientId > 0) {
+          // Client Management: Set fixed Client dropdown value
+          this.clientOptions.set([{
+            label: clientName || `Client ${clientId}`,
+            value: clientId
+          }]);
+
+          this.selectedClient.set(clientId);
+
+          // Load Process and Reporting Manager dropdowns
+          this.onClientChange(clientId);
+
+          // Load User dropdown and assignment table
+          this.loadUsers();
           this.loadAssignments();
-        } else {
-          ++this.listVersion;
         }
       });
     });
+  }
+
+  // ==================== User Dropdown ====================
+  private loadUsers(): void {
+    this.api.getUsers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: users => {
+          if (!this.isClientFlow()) return;
+          this.userOptions.set(users);
+        },
+        error: error => this.showError('Unable to load users', error)
+      });
   }
 
   // ==================== Client Dropdown ====================
@@ -151,62 +209,87 @@ export class ClientAssign {
 
   // ==================== Assignment List ====================
   loadAssignments(): void {
+    const flow = this.flow();
     const userId = this.userId();
-    if (userId <= 0) return;
+    const clientId = this.clientId();
+    const id = flow === 'user' ? userId : clientId;
+
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+
     const version = ++this.listVersion;
     this.isLoading.set(true);
-    this.api.getAssignments()
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          if (version === this.listVersion) this.isLoading.set(false);
-        })
-      )
-      .subscribe({
-        next: rows => {
-          if (version !== this.listVersion || userId !== this.userId()) return;
-          this.assignments.set(rows);
-        },
-        error: error => {
-          if (version === this.listVersion) {
-            this.showError('Unable to load client assignments', error);
-          }
+
+    this.api.getAssignments(flow, id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        if (version === this.listVersion) this.isLoading.set(false);
+      })
+    ).subscribe({
+      next: rows => {
+        if (version !== this.listVersion || flow !== this.flow()) return;
+        if (flow === 'user' && userId !== this.userId()) return;
+        if (flow === 'client' && clientId !== this.clientId()) return;
+
+        this.assignments.set(rows);
+      },
+      error: error => {
+        if (version === this.listVersion) {
+          this.showError('Unable to load client assignments', error);
         }
-      });
+      }
+    });
   }
 
   // ==================== Edit Assignment ====================
   editAssignment(row: ClientAssignment): void {
     if (this.readOnly() || this.isSaving() || this.isLoadingDetails() || this.isLoadingOptions()) return;
     if (!Number.isSafeInteger(row.id) || row.id <= 0) return;
+
+    const flow = this.flow();
     const userId = this.userId();
+    const clientId = this.clientId();
+
     this.isLoadingDetails.set(true);
+
     this.api.getById(row.id).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.isLoadingDetails.set(false))
     ).subscribe({
       next: assignment => {
-        if (userId !== this.userId()) return;
-        if (assignment.userId !== userId) {
+        if (flow !== this.flow()) return;
+
+        if (flow === 'user' && (userId !== this.userId() || assignment.userId !== userId)) {
           this.showMessage('error', 'Access Denied', 'Assignment belongs to another user.');
           return;
         }
-        if (assignment.clientId <= 0) {
-          this.showMessage('warn', 'Invalid Client', 'Client ID is missing.');
+
+        if (flow === 'client' && (clientId !== this.clientId() || assignment.clientId !== clientId)) {
+          this.showMessage('error', 'Access Denied', 'Assignment belongs to another client.');
           return;
         }
+
+        if (assignment.clientId <= 0 || assignment.userId <= 0) {
+          this.showMessage('warn', 'Invalid Assignment', 'Client or User ID is missing.');
+          return;
+        }
+
         const version = ++this.dropdownVersion;
+
         this.editingId.set(assignment.id);
         this.selectedClient.set(assignment.clientId);
+        this.selectedUser.set(flow === 'client' ? assignment.userId : null);
         this.selectedProcess.set(null);
         this.selectedReportingManager.set(null);
         this.processOptions.set([]);
         this.managerOptions.set([]);
         this.isLoadingOptions.set(true);
+
         forkJoin({
           processes: this.api.getProcesses(assignment.clientId),
           managers: this.api.getReportingManagers(assignment.clientId),
-          clients: this.api.getClients(userId)
+          clients: flow === 'user'
+            ? this.api.getClients(userId)
+            : of(this.clientOptions())
         }).pipe(
           takeUntilDestroyed(this.destroyRef),
           finalize(() => {
@@ -214,33 +297,25 @@ export class ClientAssign {
           })
         ).subscribe({
           next: ({ processes, managers, clients }) => {
-            if (version !== this.dropdownVersion || userId !== this.userId()) return;
+            if (version !== this.dropdownVersion || flow !== this.flow()) return;
+            if (flow === 'user' && userId !== this.userId()) return;
+            if (flow === 'client' && clientId !== this.clientId()) return;
+
             this.clientOptions.set(clients);
             this.processOptions.set(processes);
             this.managerOptions.set(managers);
 
-            const client = clients.find(option =>
-              Number(option.value) === assignment.clientId
-            );
-
             const process = processes.find(option =>
               Number(option.value) === assignment.processId
             );
+
             const manager = managers.find(option =>
               Number(option.value) === assignment.managerUserId
             );
 
-            this.selectedClient.set(client ? Number(client.value) : null);
             this.selectedProcess.set(process ? Number(process.value) : null);
             this.selectedReportingManager.set(manager ? Number(manager.value) : null);
 
-            if (!client) {
-              this.showMessage(
-                'warn',
-                'Client',
-                'The assigned Client is not available in the dropdown.'
-              );
-            }
             if (!manager) {
               this.showMessage(
                 'warn',
@@ -263,34 +338,50 @@ export class ClientAssign {
   // ==================== Create / Update ====================
   addAssignment(): void {
     if (this.readOnly() || this.isSaving() || this.isLoadingOptions()) return;
-    const userId = this.userId();
+
+    const userId = this.isClientFlow() ? this.selectedUser() : this.userId();
     const clientId = this.selectedClient();
     const processId = this.selectedProcess();
     const managerId = this.selectedReportingManager();
-    if (userId <= 0) {
-      this.showMessage('warn', 'User Required', 'Save the user before assigning clients.');
+
+    if (!userId || userId <= 0) {
+      this.showMessage('warn', 'User Required', 'Please select a valid User.');
       return;
     }
     if (!clientId || !processId || !managerId) {
       this.showMessage('warn', 'Validation Required', 'Select Client, Process and Reporting Manager.');
       return;
     }
+    if (this.isClientFlow() && clientId !== this.clientId()) {
+      this.showMessage('warn', 'Invalid Client', 'Selected Client does not match the current Client.');
+      return;
+    }
+
+    if (this.isClientFlow() && !this.userOptions().some(option => option.value === userId)) {
+      this.showMessage('warn', 'Invalid User', 'Please select a valid User.');
+      return;
+    }
+
     if (!this.clientOptions().some(option => option.value === clientId) ||
       !this.processOptions().some(option => option.value === processId) ||
       !this.managerOptions().some(option => option.value === managerId)) {
       this.showMessage('warn', 'Invalid Selection', 'Please select valid dropdown values.');
       return;
     }
+
     const duplicate = this.assignments().some(row =>
       row.id !== this.editingId() &&
+      row.userId === userId &&
       row.clientId === clientId &&
       row.processId === processId &&
       row.managerUserId === managerId
     );
+
     if (duplicate) {
       this.showMessage('warn', 'Duplicate Assignment', 'This assignment already exists.');
       return;
     }
+
     const request: SaveClientAssignmentRequest = {
       id: this.editingId() ?? 0,
       userId,
@@ -298,29 +389,31 @@ export class ClientAssign {
       processId,
       managerUserId: managerId
     };
+
     const isUpdate = this.isEditMode();
     this.isSaving.set(true);
-    this.api.save(request)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isSaving.set(false))
-      )
-      .subscribe({
-        next: response => {
-          if (response?.success === false) {
-            this.showMessage('error', 'Save Failed', response.message || 'Unable to save assignment.');
-            return;
-          }
-          this.showMessage(
-            'success',
-            isUpdate ? 'Assignment Updated' : 'Assignment Added',
-            response?.message || 'Client assignment saved successfully.'
-          );
-          this.cancelEdit();
-          this.loadAssignments();
-        },
-        error: error => this.showError('Unable to save assignment', error)
-      });
+
+    this.api.save(request).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isSaving.set(false))
+    ).subscribe({
+      next: response => {
+        if (response?.success === false) {
+          this.showMessage('error', 'Save Failed', response.message || 'Unable to save assignment.');
+          return;
+        }
+
+        this.showMessage(
+          'success',
+          isUpdate ? 'Assignment Updated' : 'Assignment Added',
+          response?.message || 'Client assignment saved successfully.'
+        );
+
+        this.cancelEdit();
+        this.loadAssignments();
+      },
+      error: error => this.showError('Unable to save assignment', error)
+    });
   }
 
   // ==================== Delete Assignment ====================
@@ -362,12 +455,26 @@ export class ClientAssign {
   cancelEdit(): void {
     ++this.dropdownVersion;
     this.editingId.set(null);
-    this.selectedClient.set(null);
+    this.selectedClient.set(this.isClientFlow() && this.clientId() > 0 ? this.clientId() : null);
+    this.selectedUser.set(null);
     this.selectedProcess.set(null);
     this.selectedReportingManager.set(null);
     this.processOptions.set([]);
     this.managerOptions.set([]);
     this.isLoadingOptions.set(false);
+
+    if (this.isClientFlow() && this.clientId() > 0) {
+      this.onClientChange(this.clientId());
+    }
+  }
+
+  refreshClients(): void {
+    if (this.isClientFlow()) return;
+
+    const userId = this.userId();
+    if (!Number.isSafeInteger(userId) || userId <= 0) return;
+
+    this.loadClients(userId);
   }
 
   // ==================== Notification Helpers ====================
