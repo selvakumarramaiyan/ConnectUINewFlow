@@ -3,7 +3,7 @@ import { CanActivateFn, Router, Routes } from '@angular/router';
 import { SessionStateService } from './core/services/session-state.service';
 import { UserRole } from './core/enums/user-role.enum';
 import { SIDEBAR_PROJECTS } from './layouts/data/sidebar-menu.data';
-import { SidebarMenuItem } from './core/interface/sidebar-menu.model';
+import { SidebarMenuItem } from './core/interface/sidebar-menu.models';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 const SUPER_ADMIN_ONLY: UserRole[] = [

@@ -4,7 +4,7 @@ import { Component, DestroyRef, HostListener, computed, inject, signal } from '@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../../environments/environment';
-import { SoftSkillsService } from '../../../core/services/soft-skills';
+import { SoftSkillsService } from '../../../core/services/soft-skills.service';
 import { SoftSkillsSidebarRecord } from '../../../layouts/data/soft-skills-sidebar.mapper';
 import { SoftSkillsTrackedVideo } from '../soft-skills-tracked-video/soft-skills-tracked-video';
 import { SoftSkillsSlide } from '../training-setting/training-setting';

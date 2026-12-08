@@ -416,7 +416,7 @@ export class UserlistAddupdate implements OnInit {
           detail: response?.message || (this.isEditMode()
             ? 'User updated successfully.'
             : 'User created successfully.'),
-          life: 2000
+          life: 1000
         });
 
         if (this.isEditMode()) {
@@ -427,7 +427,7 @@ export class UserlistAddupdate implements OnInit {
 
         setTimeout(() => {
           void this.router.navigateByUrl('/app/connect/setting/user-management');
-        }, 2000);
+        }, 1000);
       },
       error: (error: HttpErrorResponse) => {
         const message = this.apiErrorMessage(error, 'Unable to save user.');
@@ -453,7 +453,7 @@ export class UserlistAddupdate implements OnInit {
   }
 
   private showMessage(severity: 'success' | 'warn' | 'error', summary: string, detail: string): void {
-    this.messageService.add({ severity, summary, detail, life: 2000 });
+    this.messageService.add({ severity, summary, detail, life: 1000 });
   }
 
   cancel(): void {

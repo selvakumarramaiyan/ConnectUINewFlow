@@ -8,7 +8,7 @@ export function showMessage(
   severity: NotificationSeverity,
   summary: string,
   detail: string,
-  life = 2000
+  life = 1000
 ): void {
   messageService.add({
     severity,

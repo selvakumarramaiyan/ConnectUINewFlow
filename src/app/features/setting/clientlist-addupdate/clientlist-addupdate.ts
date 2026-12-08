@@ -216,7 +216,7 @@ export class ClientlistAddupdate implements OnInit {
     summary: string,
     detail: string
   ): void {
-    this.messages.add({ severity, summary, detail, life: 2000 });
+    this.messages.add({ severity, summary, detail, life: 1000 });
   }
 
   // Step Navigation Validation

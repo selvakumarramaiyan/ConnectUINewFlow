@@ -11,7 +11,7 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { SoftSkillsArchive } from '../../../core/interface/soft-skills-archives.models';
-import { SoftSkillsService } from '../../../core/services/soft-skills';
+import { SoftSkillsService } from '../../../core/services/soft-skills.service';
 import { ExcelExportService } from '../../../core/downloads/excel-export.service';
 
 @Component({

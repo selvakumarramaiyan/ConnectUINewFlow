@@ -14,7 +14,7 @@ import {
 import Player from '@vimeo/player';
 import { firstValueFrom } from 'rxjs';
 
-import { SoftSkillsService } from '../../../core/services/soft-skills';
+import { SoftSkillsService } from '../../../core/services/soft-skills.service';
 /**
  * The parent SoftSkillsContent owns navigation and calls [vId].
  * This component owns exactly one Vimeo player and one playback attempt.

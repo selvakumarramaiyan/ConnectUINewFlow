@@ -11,7 +11,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { SaveSoftSkillsArchiveRequest } from '../../../core/interface/soft-skills-archives.models';
-import { SoftSkillsService } from '../../../core/services/soft-skills';
+import { SoftSkillsService } from '../../../core/services/soft-skills.service';
 
 @Component({
   selector: 'app-soft-skills-archives-addupdate',

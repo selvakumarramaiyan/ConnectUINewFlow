@@ -73,7 +73,7 @@ export interface RoleTypeActionEvent {
 export interface RoleTypeRequestDto {
   roleId: number;
   roleName: string;
-  active: number;
+  active: boolean;
 }
 
 export interface RoleTypeResponseDto {
