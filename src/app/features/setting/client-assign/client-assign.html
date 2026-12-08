@@ -2,17 +2,13 @@
 <p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
 
 <div class="space-y-3">
-  <!-- Page Header -->
-  <div class="mt-3 flex flex-wrap items-center justify-between gap-4">
-    <h1 class="text-[22px] font-medium text-[#7c1ac5]">Client Assign</h1>
-  </div>
-
-  <!-- Assignment Form and Grid -->
-  <div class="space-y-4 rounded-xl border border-[#e9e3f2] bg-white p-4 shadow-[0_4px_16px_rgba(47,20,90,0.04)]">
-
+  <div class="space-y-3">
     @if (!readOnly()) {
     <h2 class="border-b-2 border-[#7c1ac5] pb-1 text-[14px] font-semibold text-[#7c1ac5]">
-      {{ isEditMode() ? 'Update Client Assignment' : 'Assign Client' }}
+      {{ isEditMode()
+      ? (isClientFlow() ? 'Update User Assignment' : 'Update Client Assignment')
+      : (isClientFlow() ? 'Assign User' : 'Assign Client')
+      }}
     </h2>
 
     <div class="grid grid-cols-1 gap-x-7 gap-y-3.5 xl:grid-cols-2">
@@ -25,11 +21,23 @@
         <div class="min-w-0 sm:col-span-8">
           <p-select inputId="assignClient" [options]="clientOptions()" optionLabel="label" optionValue="value"
             [ngModel]="selectedClient()" (ngModelChange)="onClientChange($event)" placeholder="Select client"
-            [filter]="true" [showClear]="true" [loading]="isLoading()" [disabled]="isSaving() || isLoadingDetails() || isClientDisabled()"
-            appendTo="body" size="small" [fluid]="true" />
+            [filter]="true" [showClear]="true" [loading]="isLoading()"
+            [disabled]="isSaving() || isLoadingDetails() || isClientDisabled()" appendTo="body" size="small"
+            [fluid]="true" />
         </div>
       </div>
-
+      <!-- User Dropdown: Client Management Only -->
+      @if (isClientFlow()) {
+      <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
+        <label for="assignUser" class="sm:col-span-4">User</label>
+        <div class="min-w-0 sm:col-span-8">
+          <p-select inputId="assignUser" [options]="userOptions()" optionLabel="label" optionValue="value"
+            [ngModel]="selectedUser()" (ngModelChange)="selectedUser.set($event)" placeholder="Select user"
+            [filter]="true" filterBy="label" [showClear]="true" [disabled]="isUserDisabled()" appendTo="body"
+            size="small" [fluid]="true" />
+        </div>
+      </div>
+      }
       <!-- Process -->
       <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
         <label for="assignProcess" class="sm:col-span-4">
@@ -38,9 +46,8 @@
         <div class="min-w-0 sm:col-span-8">
           <p-select inputId="assignProcess" [options]="processOptions()" optionLabel="label" optionValue="value"
             [ngModel]="selectedProcess()" (ngModelChange)="selectedProcess.set($event)" placeholder="Select process"
-            [filter]="true" [showClear]="true" [loading]="isLoadingOptions()"
-            [disabled]="!selectedClient() || isLoadingOptions() || isSaving() || isClientDisabled()" appendTo="body" size="small"
-            [fluid]="true" />
+            [filter]="true" [showClear]="true" [loading]="isLoadingOptions()" [disabled]="isProcessDisabled()"
+            appendTo="body" size="small" [fluid]="true" />
         </div>
       </div>
 
@@ -67,7 +74,7 @@
 
       <p-button type="button" [label]="isEditMode() ? 'Update Assignment' : 'Add Assignment'"
         [icon]="isEditMode() ? 'pi pi-save' : 'pi pi-plus'" [loading]="isSaving()"
-        [disabled]="isLoading() || isLoadingOptions() || isLoadingDetails() || isSaving() || userId() <= 0"
+        [disabled]="isLoading() || isLoadingOptions() || isLoadingDetails() || isSaving()"
         (onClick)="addAssignment()" />
     </div>
     }
@@ -91,9 +98,11 @@
           @if (!readOnly()) {
           <th>Actions</th>
           }
-          <th pSortableColumn="clientName">
-            Client <p-sortIcon field="clientName" />
-          </th>
+          @if (isClientFlow()) {
+          <th>User</th>
+          } @else {
+          <th>Client</th>
+          }
           <th pSortableColumn="processName">
             Process <p-sortIcon field="processName" />
           </th>
@@ -117,7 +126,11 @@
             </div>
           </td>
           }
+          @if (isClientFlow()) {
+          <td>{{ row.userName }}</td>
+          } @else {
           <td>{{ row.clientName }}</td>
+          }
           <td>{{ row.processName }}</td>
           <td>{{ row.reportingManagerName }}</td>
         </tr>

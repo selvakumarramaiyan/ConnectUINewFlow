@@ -40,6 +40,12 @@ export class ClientAssignService {
         );
     }
 
+    getUsers(): Observable<ClientAssignOption[]> {
+        return this.http.get<unknown>(`${this.baseUrl}/api/users`).pipe(
+            map(response => this.toOptions(response, ['user_ID', 'userId'], ['fullName']))
+        );
+    }
+
     getProcesses(clientId: number): Observable<ClientAssignOption[]> {
         const params = new HttpParams().set('includeInactive', 'false');
 
@@ -57,8 +63,10 @@ export class ClientAssignService {
     }
 
     // ==================== Assignment APIs ====================
-    getAssignments(): Observable<ClientAssignment[]> {
-        const params = new HttpParams().set('active', 'true');
+    getAssignments(flow: 'user' | 'client', id: number): Observable<ClientAssignment[]> {
+        const params = new HttpParams()
+            .set(flow === 'user' ? 'userId' : 'clientId', String(id))
+            .set('active', 'true');
 
         return this.http.get<unknown>(this.apiUrl, { params }).pipe(
             map(response => this.getRecords(response).map(item => this.toAssignment(item)))
@@ -124,6 +132,7 @@ export class ClientAssignService {
         return {
             id: Number(this.pick(item, ['id', 'assignmentId']) ?? 0),
             userId: Number(this.pick(item, ['userId']) ?? 0),
+            userName: String(this.pick(item, ['userName']) ?? ''),
             clientId: Number(this.pick(item, ['clientId']) ?? 0),
             clientName: String(this.pick(item, ['clientName']) ?? ''),
             processId: Number(this.pick(item, ['processId']) ?? 0),
