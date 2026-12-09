@@ -1094,7 +1094,7 @@ export class ClientDocuments {
       severity,
       summary,
       detail,
-      life: 2000
+      life: 1000
     });
   }
 }

@@ -1,5 +1,5 @@
 import { UserRole } from '../../core/enums/user-role.enum';
-import { SidebarMenuItem, SidebarProject } from '../../core/interface/sidebar-menu.model';
+import { SidebarMenuItem, SidebarProject } from '../../core/interface/sidebar-menu.models';
 
 interface MenuDefinition {
   label: string;

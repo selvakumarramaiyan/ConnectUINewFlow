@@ -62,7 +62,7 @@ export class CapaTracker {
         this.deleteCapa(row);
         break;
       default:
-        this.messageService.add({ severity: 'warn', summary: 'Action Not Configured', detail: `No handler is configured for ${event.method}.`, life: 2000 });
+        this.messageService.add({ severity: 'warn', summary: 'Action Not Configured', detail: `No handler is configured for ${event.method}.`, life: 1000 });
     }
   }
 
@@ -155,7 +155,7 @@ export class CapaTracker {
     try {
       await this.grid?.exportExcel();
     } catch {
-      this.messageService.add({ severity: 'error', summary: 'Export Failed', detail: 'Unable to export CAPA logs to Excel.', life: 2000 });
+      this.messageService.add({ severity: 'error', summary: 'Export Failed', detail: 'Unable to export CAPA logs to Excel.', life: 1000 });
     }
   }
 }

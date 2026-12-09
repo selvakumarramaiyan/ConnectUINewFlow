@@ -1,5 +1,5 @@
 
-import { SidebarMenuItem } from '../../core/interface/sidebar-menu.model';
+import { SidebarMenuItem } from '../../core/interface/sidebar-menu.models';
 
 export interface SoftSkillsSidebarRecord {
   vId: number;

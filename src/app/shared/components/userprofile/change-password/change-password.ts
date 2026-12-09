@@ -197,7 +197,7 @@ export class ChangePassword {
             void this.router.navigateByUrl('/login', {
               replaceUrl: true
             });
-          }, 2000);
+          }, 1000);
         },
         error: (error: HttpErrorResponse) => {
           this.showMessage(
@@ -242,7 +242,7 @@ export class ChangePassword {
       severity,
       summary,
       detail,
-      life: 2000
+      life: 1000
     });
   }
 }

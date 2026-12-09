@@ -85,7 +85,7 @@ export class UserList {
           severity: 'warn',
           summary: 'Action Not Configured',
           detail: `No handler is configured for ${event.method}.`,
-          life: 2000
+          life: 1000
         });
     }
   }
@@ -132,7 +132,7 @@ export class UserList {
                   severity: 'error',
                   summary: 'Delete Failed',
                   detail: response.message || 'Unable to delete user.',
-                  life: 2000
+                  life: 1000
                 });
                 return;
               }
@@ -141,7 +141,7 @@ export class UserList {
                 severity: 'success',
                 summary: 'User Deleted',
                 detail: response?.message || 'User deleted successfully.',
-                life: 2000
+                life: 1000
               });
 
               // Reload GlobalTable from API
@@ -152,7 +152,7 @@ export class UserList {
                 severity: 'error',
                 summary: 'Delete Failed',
                 detail: error.error?.message || 'Unable to delete user. Please try again.',
-                life: 2000
+                life: 1000
               });
             }
           });
@@ -165,7 +165,7 @@ export class UserList {
       severity: 'info',
       summary: 'Reset Password',
       detail: `Password reset action selected for ${user.username}.`,
-      life: 2000
+      life: 1000
     });
   }
 
@@ -179,7 +179,7 @@ export class UserList {
         severity: 'error',
         summary: 'Export Failed',
         detail: 'Unable to export users to Excel.',
-        life: 2000
+        life: 1000
       });
     }
   }

@@ -14,7 +14,7 @@ import { EMPTY, Subject, catchError, finalize, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { UserRole } from '../../../core/enums/user-role.enum';
 import { SessionStateService } from '../../../core/services/session-state.service';
-import { SoftSkillsService } from '../../../core/services/soft-skills';
+import { SoftSkillsService } from '../../../core/services/soft-skills.service';
 
 export interface SoftSkillsDashboardVideo {
   vId: number;

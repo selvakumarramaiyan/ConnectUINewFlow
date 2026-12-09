@@ -6,7 +6,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { finalize } from 'rxjs';
 import { MastersService } from '../../../../core/services/masters.service';
-import { RoleTypeResponseDto, RoleTypeRequestDto } from '../../../../core/interface/masters.model';
+import { RoleTypeResponseDto, RoleTypeRequestDto } from '../../../../core/interface/masters.models';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
@@ -154,7 +154,7 @@ export class RoletypesAddupdate {
     const payload: RoleTypeRequestDto = {
       roleId: this.isEditMode() ? this.roleId : 0,
       roleName: roleName,
-      active: values.active ? 1 : 0
+      active: values.active ? true : false
     };
 
     this.isSubmitting.set(true);
@@ -271,7 +271,7 @@ export class RoletypesAddupdate {
     summary: string, detail: string): void {
     this.messageService.add({
       severity, summary,
-      detail, life: 2000
+      detail, life: 1000
     });
   }
 

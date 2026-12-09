@@ -10,8 +10,9 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { CryptoService } from '../../../core/security/crypto.service';
-import { PasswordRecoveryStateService, PasswordSetRequest, PasswordSetResponse } from '../../../core/services/password-recovery.service';
+import { PasswordRecoveryStateService } from '../../../core/services/password-recovery.service';
 import { ApiResponse } from '../../../core/auth/models/api-response.model';
+import { PasswordSetRequest, PasswordSetResponse } from '../../../core/interface/password-recovery.models';
 
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
@@ -302,7 +303,7 @@ export class Setpassword implements OnInit {
       void this.router.navigateByUrl('/login', {
         replaceUrl: true
       });
-    }, 2000);
+    }, 1000);
   }
 
   private getErrorMessage(error: HttpErrorResponse): string {
@@ -330,7 +331,7 @@ export class Setpassword implements OnInit {
       severity,
       summary,
       detail,
-      life: 2000
+      life: 1000
     });
   }
 }

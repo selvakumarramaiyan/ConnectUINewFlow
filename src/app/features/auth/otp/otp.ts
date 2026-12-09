@@ -13,7 +13,8 @@ import { LoginApiResponse, LoginResponseDto } from '../../../core/auth/models/lo
 import { SessionStateService } from '../../../core/services/session-state.service';
 import { LoginMfaStateService } from '../../../core/services/login-mfa-state.service';
 import { UserRole } from '../../../core/enums/user-role.enum';
-import { PasswordRecoveryStateService, PasswordSetRequest, PasswordSetResponse } from '../../../core/services/password-recovery.service';
+import { PasswordRecoveryStateService } from '../../../core/services/password-recovery.service';
+import { PasswordSetRequest, PasswordSetResponse } from '../../../core/interface/password-recovery.models';
 
 interface ResendOtpResponse {
   data: {
@@ -345,7 +346,7 @@ export class Otp implements OnInit {
             'Unable to open the dashboard. Please sign in again.'
           );
         }
-      }, 2000);
+      }, 1000);
     } catch (error) {
       this.isCompleted.set(false);
       this.sessionState.clearSession();
@@ -405,7 +406,7 @@ export class Otp implements OnInit {
             void this.router.navigateByUrl('/login', {
               replaceUrl: true
             });
-          }, 2000);
+          }, 1000);
         },
         error: (error: HttpErrorResponse) => {
           this.showMessage('error', 'Verification Failed', this.getErrorMessage(error));
@@ -519,7 +520,7 @@ export class Otp implements OnInit {
       severity,
       summary,
       detail,
-      life: 2000
+      life: 1000
     });
   }
 }

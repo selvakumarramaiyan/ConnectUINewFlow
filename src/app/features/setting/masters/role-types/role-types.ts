@@ -10,7 +10,7 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
-import { RoleTypeGridRequest, RoleTypeGridResponse, RoleTypeResponseDto } from '../../../../core/interface/masters.model';
+import { RoleTypeGridRequest, RoleTypeGridResponse, RoleTypeResponseDto } from '../../../../core/interface/masters.models';
 
 @Component({
   selector: 'app-role-types',

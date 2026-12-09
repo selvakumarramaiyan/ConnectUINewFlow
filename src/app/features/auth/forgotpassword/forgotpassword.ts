@@ -9,8 +9,9 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
-import { PasswordRecoveryStateService, PasswordSetRequest, PasswordSetResponse } from '../../../core/services/password-recovery.service';
+import { PasswordRecoveryStateService } from '../../../core/services/password-recovery.service';
 import { CryptoService } from '../../../core/security/crypto.service';
+import { PasswordSetRequest, PasswordSetResponse } from '../../../core/interface/password-recovery.models';
 
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
@@ -169,13 +170,13 @@ export class Forgotpassword {
             severity: 'success',
             summary: 'Verification Code Sent',
             detail: response.message || 'OTP sent to your registered email.',
-            life: 2000
+            life: 1000
           });
 
           // Navigate only after API success
           setTimeout(() => {
             void this.router.navigateByUrl('/otp');
-          }, 2000);
+          }, 1000);
         },
         error: (error: HttpErrorResponse) => {
           this.showMessage(

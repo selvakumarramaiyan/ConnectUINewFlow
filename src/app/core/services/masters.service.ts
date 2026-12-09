@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../auth/models/api-response.model';
-import { RoleTypeApiResponse, RoleTypeGridResponse, RoleTypeRequestDto, RoleTypeResponseDto } from '../interface/masters.model';
+import { RoleTypeApiResponse, RoleTypeGridResponse, RoleTypeRequestDto, RoleTypeResponseDto } from '../interface/masters.models';
 
 @Injectable({
     providedIn: 'root'
