@@ -91,7 +91,6 @@ export class UserlistAddupdate implements OnInit {
     shiftType: this.fb.control<string | number | null>(null),
     clientIds: this.fb.nonNullable.control<number[]>([]),
     mis: this.fb.nonNullable.control(false),
-    spli: this.fb.nonNullable.control(false),
     isMFA: this.fb.nonNullable.control(false, Validators.requiredTrue),
     emailNotify: this.fb.nonNullable.control(false),
     entity: this.fb.nonNullable.control('CogNet'),
@@ -306,7 +305,6 @@ export class UserlistAddupdate implements OnInit {
         this.pick(user, 'clientIds', 'ClientIds')
       ),
       mis: this.bool(this.pick(user, 'isMIS', 'mis')),
-      spli: this.bool(this.pick(user, 'isSPLI', 'spli')),
       isMFA: this.bool(this.pick(user, 'isMFA')),
       emailNotify: this.bool(this.pick(user, 'emailNotify', 'notification_Email')),
       entity: String(this.pick(user, 'entity') ?? ''),
@@ -382,10 +380,9 @@ export class UserlistAddupdate implements OnInit {
     body.append('ClientIds', values.clientIds.join(','));
     append('IsManager', this.isManagerRole(values.role));
     append('IsMis', values.mis);
-    append('IsSpli', values.spli);
     append('IsMFA', values.isMFA);
     append('EmailNotify', values.isMFA ? true : values.emailNotify);
-    append('Entity', values.entity);
+    append('Entity', values.mis ? values.entity : '');
     append('RoleId', values.role);
     const selectedRole = this.roleOptions().find(r => String(r.value) === String(values.role));
     append('RoleName', selectedRole?.label ?? '');
