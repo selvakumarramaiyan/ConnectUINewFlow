@@ -16,6 +16,7 @@ import { ExcelExportService } from '../../../../core/downloads/excel-export.serv
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
 import { ClientContact } from '../../../../core/interface/client/client.models';
+import { SelectModule } from 'primeng/select';
 
 @Component({
   selector: 'app-client-contacts',
@@ -24,13 +25,16 @@ import { ClientContact } from '../../../../core/interface/client/client.models';
     ReactiveFormsModule,
     InputTextModule,
     InputMaskModule,
+    SelectModule,
     TableModule,
     ToastModule,
-    ConfirmDialogModule, ButtonModule
+    ConfirmDialogModule,
+    ButtonModule
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-contacts.html'
 })
+
 export class ClientContacts implements OnChanges {
   // Dependencies
   private readonly fb = inject(FormBuilder);
@@ -57,6 +61,11 @@ export class ClientContacts implements OnChanges {
   readonly editingId = signal<number | null>(null);
   readonly search = signal('');
 
+  readonly countryCodes = [
+    { label: 'US (+1)', value: '+1' },
+    { label: 'IND (+91)', value: '+91' }
+  ];
+
   // Filtered Contacts
   readonly filteredContacts = computed(() => {
     const keyword = this.search().trim().toLowerCase();
@@ -79,25 +88,12 @@ export class ClientContacts implements OnChanges {
 
   // Contact Form
   readonly contactForm = this.fb.nonNullable.group({
-    contactName: ['', [
-      Validators.required,
-      Validators.pattern(/\S/),
-      Validators.maxLength(500)
-    ]],
-    designation: ['', [
-      Validators.required,
-      Validators.pattern(/\S/),
-      Validators.maxLength(400)
-    ]],
-    contactNumber: ['', [
-      Validators.required,
-      Validators.pattern(/^\d{10}$/)
-    ]],
-    emailId: ['', [
-      Validators.required,
-      Validators.email,
-      Validators.maxLength(150)
-    ]]
+    contactName: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]],
+    designation: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(400)]],
+    code: ['+1'],
+    contactNumber: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
+    extension: ['', Validators.pattern(/^\d*$/)],
+    emailId: ['', [Validators.required, Validators.email, Validators.maxLength(150)]]
   });
 
   // Lifecycle
@@ -218,7 +214,9 @@ export class ClientContacts implements OnChanges {
           this.contactForm.patchValue({
             contactName: contact.contactName ?? '',
             designation: contact.designation ?? '',
+            code: contact.code ?? '+1',
             contactNumber: (contact.contactNumber ?? '').replace(/\D/g, ''),
+            extension: contact.extension ?? '',
             emailId: contact.emailId ?? ''
           });
           this.contactForm.markAsPristine();
@@ -268,7 +266,9 @@ export class ClientContacts implements OnChanges {
       clientId,
       contactName: values.contactName.trim(),
       designation: values.designation.trim(),
+      code: values.code,
       contactNumber: values.contactNumber,
+      extension: values.extension.trim() || null,
       emailId: values.emailId.trim()
     };
     this.isSaving.set(true);
