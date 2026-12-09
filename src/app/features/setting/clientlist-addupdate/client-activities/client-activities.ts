@@ -83,6 +83,7 @@ export class ClientActivities implements OnInit, OnChanges {
     turnAroundTime: ['', Validators.required],
     accuracy: ['', [Validators.required, Validators.pattern(/^\d+(\.\d+)?$/)]],
     standardTime: [false],
+    stdTime: [''],
     fte: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
     bulkEntry: [false],
     auditBilling: [false],
@@ -163,6 +164,12 @@ export class ClientActivities implements OnInit, OnChanges {
         this.loadActivities();
       }
     }
+
+    this.activityForm.controls.standardTime.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(enabled => this.updateStandardTimeValidation(enabled));
+
+    this.updateStandardTimeValidation(this.activityForm.controls.standardTime.value);
   }
 
   // UI Helpers
@@ -183,6 +190,22 @@ export class ClientActivities implements OnInit, OnChanges {
       control.setValue(null, { emitEvent: false });
     } else {
       control.setValidators(Validators.required);
+    }
+
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private updateStandardTimeValidation(enabled: boolean): void {
+    const control = this.activityForm.controls.stdTime;
+
+    if (enabled) {
+      control.setValidators([
+        Validators.required,
+        Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)
+      ]);
+    } else {
+      control.clearValidators();
+      control.setValue('', { emitEvent: false });
     }
 
     control.updateValueAndValidity({ emitEvent: false });
@@ -339,7 +362,7 @@ export class ClientActivities implements OnInit, OnChanges {
       slaTat: values.turnAroundTime.trim() || null,
       slaAccuracy: accuracy,
       isStdTime: values.standardTime ? 1 : 0,
-      stdTime: null,
+      stdTime: values.standardTime ? values.stdTime.trim() : null,
       fte: values.fte == null ? null : String(values.fte),
       bulkTime: values.bulkEntry ? 1 : 0,
       auditBilling: values.auditBilling ? 1 : 0,
@@ -398,6 +421,7 @@ export class ClientActivities implements OnInit, OnChanges {
             turnAroundTime: data.slaTat ?? '',
             accuracy: data.slaAccuracy == null ? '' : String(data.slaAccuracy),
             standardTime: data.isStdTime === 1,
+            stdTime: data.stdTime ?? '',
             fte: data.fte == null || data.fte === '' ? null : Number(data.fte),
             bulkEntry: data.bulkTime === 1,
             auditBilling: data.auditBilling === 1,
@@ -406,6 +430,7 @@ export class ClientActivities implements OnInit, OnChanges {
             clientSpoc3: data.clientSpocThree ?? ''
           }, { emitEvent: false });
 
+          this.updateStandardTimeValidation(data.isStdTime === 1);
           this.updateTerminationDateValidation(data.active === 1);
           this.isEditing.set(true);
           this.activityForm.markAsPristine();
@@ -464,6 +489,7 @@ export class ClientActivities implements OnInit, OnChanges {
       turnAroundTime: '',
       accuracy: '',
       standardTime: false,
+      stdTime: '',
       fte: null,
       bulkEntry: false,
       auditBilling: false,
@@ -472,7 +498,10 @@ export class ClientActivities implements OnInit, OnChanges {
       clientSpoc3: ''
     }, { emitEvent: false });
 
+    // Add here
+    this.updateStandardTimeValidation(false);
     this.updateTerminationDateValidation(true);
+
     this.selectedProcess.set(null);
     this.isEditing.set(false);
     this.editingId.set(null);

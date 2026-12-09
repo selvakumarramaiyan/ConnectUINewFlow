@@ -49,6 +49,8 @@ export interface ClientContact {
   active?: number;
   createdDate?: string | null;
   createdByName?: string | null;
+  code: string | null;
+  extension: string | null;
 }
 
 // API Models

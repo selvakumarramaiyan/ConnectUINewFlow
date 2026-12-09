@@ -34,16 +34,34 @@
                 </div>
             </div>
 
+            <!-- Contact Number -->
             <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                 <label for="contactNumber" class="sm:col-span-4">
                     Contact Number <span class="text-red-500">*</span>
                 </label>
                 <div class="min-w-0 sm:col-span-8">
-                    <p-inputmask inputId="contactNumber" formControlName="contactNumber" mask="(999) 999-9999"
-                        placeholder="(123) 456-7890" [autoClear]="false" [unmask]="true" [fluid]="true" />
+                    <div class="flex min-w-0 items-center gap-2">
+                        <!-- Country Code -->
+                        <p-select inputId="code" formControlName="code" [options]="countryCodes" optionLabel="label"
+                            optionValue="value" appendTo="body" size="small" class="!w-[112px] shrink-0" />
+                        <!-- Contact Number -->
+                        <p-inputmask inputId="contactNumber" formControlName="contactNumber" mask="(999) 999-9999"
+                            placeholder="(123) 456-7890" [autoClear]="false" [unmask]="true" [fluid]="true"
+                            class="min-w-0 flex-1" />
+                        <!-- Extension -->
+                        <input pInputText id="extension" formControlName="extension" inputmode="numeric"
+                            placeholder="Ext." class="!w-[75px] shrink-0" />
+                    </div>
+
                     @if (getFieldError('contactNumber')) {
                     <small class="mt-1 block text-[11px] text-red-500">
                         Please enter a valid 10-digit contact number.
+                    </small>
+                    }
+
+                    @if (getFieldError('extension')) {
+                    <small class="mt-1 block text-[11px] text-red-500">
+                        Extension must contain numbers only.
                     </small>
                     }
                 </div>
@@ -141,7 +159,13 @@
                     }
                     <td>{{ contact.contactName }}</td>
                     <td>{{ contact.designation || '-' }}</td>
-                    <td>{{ contact.contactNumber || '-' }}</td>
+                    <td>
+                        {{ contact.code || '+1' }}
+                        {{ contact.contactNumber || '-' }}
+                        @if (contact.extension) {
+                        Ext. {{ contact.extension }}
+                        }
+                    </td>
                     <td>{{ contact.emailId || '-' }}</td>
                 </tr>
             </ng-template>

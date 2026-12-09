@@ -226,36 +226,23 @@
                             [readonly]="userForm.controls.isMFA.value" />
                     </div>
                 </div>
+                @if (userForm.controls.mis.value) {
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="entity" class="sm:col-span-4">
-                        Entity
-                    </label>
+                    <label for="entityCogNet" class="sm:col-span-4">Entity</label>
                     <div class="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2 sm:col-span-8">
                         <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="entity" value="CogNet" class="accent-[#7c1ac5]" />
+                            <input id="entityCogNet" type="radio" formControlName="entity" value="CogNet"
+                                class="accent-[#7c1ac5]" />
                             CogNet
                         </label>
                         <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="entity" value="Insource" class="accent-[#7c1ac5]" />
+                            <input id="entityInsource" type="radio" formControlName="entity" value="Insource"
+                                class="accent-[#7c1ac5]" />
                             Insource
                         </label>
                     </div>
                 </div>
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="spli" class="sm:col-span-4">
-                        SPLI
-                    </label>
-                    <div class="flex min-h-9 items-center gap-6 sm:col-span-8">
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="spli" [value]="true" class="accent-[#7c1ac5]" />
-                            Yes
-                        </label>
-                        <label class="flex cursor-pointer items-center gap-2 text-[13px] text-[#344054]">
-                            <input type="radio" formControlName="spli" [value]="false" class="accent-[#7c1ac5]" />
-                            No
-                        </label>
-                    </div>
-                </div>
+                }
                 @if (isEditMode()) {
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="activeStatus" class="sm:col-span-4">Active</label>
