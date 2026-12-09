@@ -120,12 +120,25 @@
                         <input pInputText id="accuracy" formControlName="accuracy" placeholder="e.g. 99%" />
                     </div>
                 </div>
-                <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-                    <label for="standardTime" class="sm:col-span-4">Standard Time</label>
-                    <div class="flex min-h-9 items-center gap-3 sm:col-span-8">
-                        <input id="standardTime" type="checkbox" formControlName="standardTime"
-                            class="h-4 w-4 cursor-pointer accent-[#7c1ac5]" />
-                        <span class="text-[13px] text-[#344054]">Applicable</span>
+                <!-- Standard Time -->
+                <div class="grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-12 sm:gap-3">
+                    <label for="standardTime" class="pt-2 sm:col-span-4">Standard Time</label>
+                    <div class="min-w-0 sm:col-span-8">
+                        <div class="flex min-h-9 items-center gap-3">
+                            <input id="standardTime" type="checkbox" formControlName="standardTime"
+                                class="h-4 w-4 cursor-pointer accent-[#7c1ac5]" />
+
+                            @if (activityForm.controls.standardTime.value) {
+                            <input pInputText id="stdTime" formControlName="stdTime" placeholder="HH:MM"
+                                inputmode="numeric" maxlength="5" class="h-9 min-w-0 flex-1" />
+                            }
+                        </div>
+
+                        @if (activityForm.controls.standardTime.value && getFieldError('stdTime')) {
+                        <small class="mt-1 block text-[11px] text-red-500">
+                            Enter a valid time in HH:MM format.
+                        </small>
+                        }
                     </div>
                 </div>
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
