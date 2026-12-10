@@ -122,12 +122,12 @@
 
                     @if (column.field.toLowerCase() === 'active') {
                     <p-tag styleClass="!px-2 !py-1 !text-[14px] !leading-4"
-                        [value]="getValue(row, column.field) ? 'Active' : 'Inactive'"
-                        [severity]="getValue(row, column.field) ? 'success' : 'danger'" />
+                        [value]="isActive(getValue(row, column.field)) ? 'Active' : 'Inactive'"
+                        [severity]="isActive(getValue(row, column.field)) ? 'success' : 'danger'" />
 
                     } @else if (!isEmpty(getValue(row, column.field))) {
-                    <p-tag styleClass="!px-2 !py-1 !text-[14px] !leading-4" 
-                        [value]="displayValue(row, column)" [severity]="getBadgeSeverity(row, column)" />
+                    <p-tag styleClass="!px-2 !py-1 !text-[14px] !leading-4" [value]="displayValue(row, column)"
+                        [severity]="getBadgeSeverity(row, column)" />
                     } @else {
                     <span>-</span>
                     }
