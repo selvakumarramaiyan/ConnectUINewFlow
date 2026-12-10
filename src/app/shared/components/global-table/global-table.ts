@@ -740,6 +740,14 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     }
   }
 
+  isActive(value: unknown): boolean {
+    return value === true ||
+      value === 1 ||
+      value === '1' ||
+      (typeof value === 'string' &&
+        value.toLowerCase() === 'true');
+  }
+
   //END
   public refresh(): void {
     this.reload();

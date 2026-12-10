@@ -1,0 +1,38 @@
+
+/* Role Types table width */
+:host ::ng-deep .role-types-page .p-datatable-table {
+    width: 700px !important;
+    min-width: 700px !important;
+    table-layout: fixed !important;
+}
+
+/* Table container */
+:host ::ng-deep .role-types-page .p-datatable-table-container {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* Actions - 150px */
+:host ::ng-deep .role-types-page .p-datatable-thead > tr > th:first-child,
+:host ::ng-deep .role-types-page .p-datatable-tbody > tr > td:first-child {
+    width: 120px !important;
+}
+
+/* Role ID - 130px */
+:host ::ng-deep .role-types-page .p-datatable-thead > tr > th:nth-child(2),
+:host ::ng-deep .role-types-page .p-datatable-tbody > tr > td:nth-child(2) {
+    width: 100px !important;
+}
+
+/* Role Name - 410px */
+:host ::ng-deep .role-types-page .p-datatable-thead > tr > th:nth-child(3),
+:host ::ng-deep .role-types-page .p-datatable-tbody > tr > td:nth-child(3) {
+    width: 250px !important;
+}
+
+/* Active - 160px */
+:host ::ng-deep .role-types-page .p-datatable-thead > tr > th:nth-child(4),
+:host ::ng-deep .role-types-page .p-datatable-tbody > tr > td:nth-child(4) {
+    width: 130px !important;
+}

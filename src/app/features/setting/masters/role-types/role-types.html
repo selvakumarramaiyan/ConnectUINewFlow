@@ -1,7 +1,7 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
 <p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
 
-<div class="space-y-2">
+<div class="space-y-2 role-types-page">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <h1 class="text-[22px] font-medium text-[#7c1ac5]"> Role Types </h1>
         <p-button label="Add Role Type" icon="pi pi-plus" (onClick)="addRoleType()" />
@@ -11,7 +11,7 @@
         searchPlaceholder="Search role types..." exportFileName="CONNECT_RoleTypes.xlsx"
         (actionClick)="onAction($event)">
 
-        <p-button gridToolbar icon="pi pi-file-excel" severity="success" styleClass="connect-excel-button"
+        <p-button gridToolbar icon="pi pi-file-excel" severity="success" styleClass="connect-action-export"
             ariaLabel="Export Excel" pTooltip="Export Excel" tooltipPosition="top" (onClick)="exportExcel()" />
     </app-global-table>
 </div>
