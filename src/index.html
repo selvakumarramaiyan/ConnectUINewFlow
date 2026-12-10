@@ -10,9 +10,16 @@
 <body>
   <body>
   <script>
-    document.addEventListener('contextmenu', function (event) {
-      event.preventDefault();
-    });
+     // 1. Disable the right-click menu.
+  document.addEventListener('contextmenu', function (event) {
+    event.preventDefault();
+  });
+
+  // 2. Attempt to return to the current page after Back.
+  history.pushState(history.state, '', location.href);
+  window.addEventListener('popstate', function () {
+    history.go(1);
+  });
   </script>
   <app-root></app-root>
 </body>
