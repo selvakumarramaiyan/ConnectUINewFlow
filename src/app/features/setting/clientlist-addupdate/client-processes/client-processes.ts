@@ -457,7 +457,7 @@ export class ClientProcesses implements OnInit, OnChanges {
     const process = this.processes().find(item => item.compiledId === compiledId);
     this.confirmationService.confirm({
       header: 'Delete Process',
-      message: `Are you sure you want to delete ${process?.process ?? 'this process'}?`,
+      message: `Are you sure you want to delete ${process?.process ?? 'this process'}? All related Sub-Processes, activity and its related documents will also be deleted automatically`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Delete',
       rejectLabel: 'Cancel',
@@ -605,7 +605,7 @@ export class ClientProcesses implements OnInit, OnChanges {
     const subprocess = this.subprocesses().find(item => item.compiledId === compiledId);
     this.confirmationService.confirm({
       header: 'Delete Subprocess',
-      message: `Are you sure you want to delete ${subprocess?.subProcess ?? 'this subprocess'}?`,
+      message: `Are you sure you want to delete ${subprocess?.subProcess ?? 'this subprocess'}? All related activity and its related documents will also be deleted automatically.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Delete',
       rejectLabel: 'Cancel',
