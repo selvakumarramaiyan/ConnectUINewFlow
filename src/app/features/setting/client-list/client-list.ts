@@ -121,7 +121,7 @@ export class ClientList {
 
     this.confirmationService.confirm({
       header: 'Delete Client',
-      message: `Are you sure you want to delete ${client.clientName ?? 'this client'}?`,
+      message: `Are you sure you want to delete ${client.clientName ?? 'this client'}? All related Process, Sub-Processes, activity and its related documents will also be deleted automatically`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Delete',
       rejectLabel: 'Cancel',

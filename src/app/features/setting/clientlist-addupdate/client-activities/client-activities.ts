@@ -447,7 +447,7 @@ export class ClientActivities implements OnInit, OnChanges {
     if (!Number.isSafeInteger(aid) || aid <= 0) return;
     this.confirmationService.confirm({
       header: 'Delete Activity',
-      message: `Are you sure you want to delete "${activity.activityName}"?`,
+      message: `Are you sure you want to delete this  "${activity.activityName}"? All related documents will also be deleted automatically.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Delete',
       rejectLabel: 'Cancel',
