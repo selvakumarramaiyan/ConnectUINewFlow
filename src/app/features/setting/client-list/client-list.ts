@@ -34,7 +34,9 @@ export class ClientList {
   @ViewChild(GlobalTable) grid?: GlobalTable<ClientRecord>;
 
   // API Endpoint
-  readonly endpoint = `${environment.apiBaseUrl}/api/Clients/grid`;
+  // readonly endpoint = `${environment.apiBaseUrl}/api/Clients/grid`;
+  private readonly clientsUrl = `${environment.apiBaseUrl}/api/Clients`;
+  readonly endpoint = `${this.clientsUrl}/grid`;
 
   // Add Client
   addClient(): void {
@@ -132,7 +134,7 @@ export class ClientList {
 
         this.isDeleting.set(true);
         this.http.delete<{ success?: boolean; message?: string } | null>(
-          `${this.endpoint}/${encodeURIComponent(String(clientId))}`
+          `${this.clientsUrl}/${clientId}`
         )
           .pipe(
             takeUntilDestroyed(this.destroyRef),
