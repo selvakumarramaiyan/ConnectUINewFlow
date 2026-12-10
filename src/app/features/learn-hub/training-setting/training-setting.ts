@@ -469,6 +469,9 @@ export class TrainingSetting implements OnInit {
         this.notify('success', result.message || `${this.entityName} saved successfully.`);
         this.resetForm();
         this.loadData();
+
+        // Refresh LearnHub sidebar after successful Add / Update
+        this.service.notifySidebarChanged();
       },
       error: (error: HttpErrorResponse) => this.showError(error)
     });
@@ -514,6 +517,8 @@ export class TrainingSetting implements OnInit {
           return;
         }
         this.notify('success', result.message || `${entityName} deleted successfully.`);
+        // Refresh sidebar after successful Delete
+        this.service.notifySidebarChanged();
         if (this.mode() !== selectedMode) return;
         if (this.form.controls.vId.value === vId) this.resetForm();
         this.loadData();

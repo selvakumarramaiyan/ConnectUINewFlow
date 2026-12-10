@@ -3,7 +3,11 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
+<<<<<<< Updated upstream
     "analytics": "0517520c-4581-4c88-a872-b1a563a20f96"
+=======
+    "analytics": false
+>>>>>>> Stashed changes
   },
   "newProjectRoot": "projects",
   "projects": {

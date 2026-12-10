@@ -1,4 +1,6 @@
 
+<p-toast position="top-right" [baseZIndex]="10000" />
+
 <div class="w-full min-w-0 space-y-5">
 
     <!--VIDEO TRAINING CARD-->
@@ -297,7 +299,7 @@
 
 </div>
 
-<!-- TRAINING POLICY VIOLATION MODAL -->
+<!-- VIDEO INTERRUPTION CONFIRMATION MODAL -->
 @if (violationMessage()) {
 
     <div class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/65 p-4">
@@ -308,14 +310,14 @@
             aria-labelledby="videoViolationTitle"
             class="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-xl">
 
-            <i class="pi pi-exclamation-triangle text-4xl text-red-600"
+            <i class="pi pi-exclamation-triangle text-4xl text-amber-500"
                aria-hidden="true">
             </i>
 
             <h2
                 id="videoViolationTitle"
-                class="mt-4 text-lg font-semibold text-red-600">
-                Training Policy Violation
+                class="mt-4 text-lg font-semibold text-[#344054]">
+                Video Playback Paused
             </h2>
 
             <p class="mt-3 text-[13px] leading-6 text-[#344054]">
@@ -323,15 +325,26 @@
             </p>
 
             <p class="mt-3 text-[12px] leading-5 text-[#667085]">
-                Your current playback session has been stopped.
-                You will be redirected to login after acknowledging this message.
+                Your video has been paused. Click OK to resume watching from where you left off.
             </p>
+
+            @if (interruptionError()) {
+                <p role="alert" class="mt-3 text-[12px] text-red-600">
+                    {{ interruptionError() }}
+                </p>
+            }
 
             <button
                 type="button"
                 (click)="acknowledgeViolation()"
-                class="mt-5 inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
-                OK
+                [disabled]="resumingPlayback()"
+                class="mt-5 inline-flex min-h-10 items-center justify-center rounded-lg bg-connect-primary px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-connect-violet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-connect-primary disabled:cursor-not-allowed disabled:opacity-60">
+                @if (resumingPlayback()) {
+                    <i class="pi pi-spin pi-spinner mr-2" aria-hidden="true"></i>
+                    Resuming...
+                } @else {
+                    OK
+                }
             </button>
         </div>
     </div>

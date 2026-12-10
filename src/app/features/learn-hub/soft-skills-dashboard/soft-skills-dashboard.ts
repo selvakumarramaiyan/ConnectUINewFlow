@@ -1,20 +1,41 @@
 
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  ViewChild,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { SelectModule } from 'primeng/select';
-import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { EMPTY, Subject, catchError, finalize, switchMap } from 'rxjs';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  finalize,
+  switchMap
+} from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { UserRole } from '../../../core/enums/user-role.enum';
 import { SessionStateService } from '../../../core/services/session-state.service';
 import { SoftSkillsService } from '../../../core/services/soft-skills.service';
+import {
+  GlobalTable,
+  DropdownResolver,
+  GridActionEvent
+} from '../../../shared/components/global-table/global-table';
 
 export interface SoftSkillsDashboardVideo {
   vId: number;
@@ -22,6 +43,7 @@ export interface SoftSkillsDashboardVideo {
   orderId: number;
   isCompleted: boolean;
   completedOn: string | null;
+  [key: string]: unknown;
 }
 
 export interface SoftSkillsDashboardResponse {
@@ -33,7 +55,6 @@ export interface SoftSkillsDashboardResponse {
   certificateEligible: boolean;
   employeeName: string;
   completionDate: string | null;
-  videos: SoftSkillsDashboardVideo[];
 }
 
 export interface UserLookupDto {
@@ -70,31 +91,90 @@ const LMS_ROLES: readonly UserRole[] = [
 @Component({
   selector: 'app-soft-skills-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, SelectModule, TableModule, ProgressBarModule, TagModule, ButtonModule],
-  templateUrl: './soft-skills-dashboard.html'
+  imports: [
+    CommonModule,
+    FormsModule,
+    SelectModule,
+    ButtonModule,
+    ProgressBarModule,
+    TagModule,
+    ToastModule,
+    DialogModule,
+    GlobalTable
+  ],
+  providers: [MessageService],
+  templateUrl: './soft-skills-dashboard.html',
+  // Dashboard-only styling; no external SCSS file and no GlobalTable changes.
+  styles: [`
+    :host { display: block; width: 100%; min-width: 0; }
+
+    /* Only the Soft Skills grid toolbar: label and select on one line. */
+    :host ::ng-deep .soft-skills-video-grid app-global-table > div > div:first-child > div:nth-child(2) > div {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+    }
+    :host ::ng-deep .soft-skills-video-grid app-global-table > div > div:first-child > div:nth-child(2) > div > label {
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    /* Reuse GlobalTable while adjusting its cell density only on this page. */
+    :host ::ng-deep .soft-skills-video-grid .p-datatable-table th {
+      padding: 10px 12px !important;
+      white-space: nowrap;
+    }
+    :host ::ng-deep .soft-skills-video-grid .p-datatable-table td {
+      padding: 4px 10px !important;
+      white-space: nowrap;
+    }
+    :host ::ng-deep .soft-skills-video-grid .p-datatable .p-tag {
+      font-weight: 400 !important;
+    }
+  `]
 })
 export class SoftSkillsDashboard implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly service = inject(SoftSkillsService);
   private readonly session = inject(SessionStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly messageService = inject(MessageService);
+
   private readonly dashboardRequests = new Subject<number | null>();
+  private readonly usersUrl = `${environment.apiBaseUrl}/api/users`;
 
-  private readonly baseUrl = environment.apiBaseUrl;
-  private readonly usersUrl = `${this.baseUrl}/api/users`;
+  @ViewChild(GlobalTable) grid?: GlobalTable<SoftSkillsDashboardVideo>;
 
-  readonly isSuperAdmin = computed(() => this.session.userRole() === UserRole.SuperAdmin);
-  readonly isLMSAdmin = computed(() => this.session.userRole() === UserRole.LMSAdmin);
+  // The SP returns DropdownFunction="getVideoCompletionStatus".
+  // The existing GlobalTable resolves it using this input (no shared edits).
+  readonly dropdownResolvers: Record<string, DropdownResolver> = {
+    getVideoCompletionStatus: () => [
+      { label: 'All', value: null },
+      { label: 'Completed', value: true },
+      { label: 'Incompleted', value: false }
+    ]
+  };
 
-  readonly canSelectEmployee = computed(() => this.isSuperAdmin() || this.isLMSAdmin());
+  readonly isSuperAdmin = computed(
+    () => this.session.userRole() === UserRole.SuperAdmin
+  );
+
+  readonly isLMSAdmin = computed(
+    () => this.session.userRole() === UserRole.LMSAdmin
+  );
+
+  readonly canSelectEmployee = computed(
+    () => this.isSuperAdmin() || this.isLMSAdmin()
+  );
 
   readonly canViewDashboard = computed(() => {
     const role = this.session.userRole();
     return role != null && LMS_ROLES.includes(role);
   });
 
-  readonly canViewOwnDashboard = computed(() =>
-    this.canViewDashboard() && !this.canSelectEmployee()
+  readonly canViewOwnDashboard = computed(
+    () => this.canViewDashboard() && !this.canSelectEmployee()
   );
 
   readonly users = signal<UserLookupDto[]>([]);
@@ -106,53 +186,63 @@ export class SoftSkillsDashboard implements OnInit {
   readonly loading = signal(false);
   readonly errorMessage = signal('');
 
+  readonly selectedVideo = signal<SoftSkillsDashboardVideo | null>(null);
+  readonly showVideoDialog = signal(false);
+
+  readonly pageSize = 10;
+  readonly pageSizeOptions = [10, 25, 50, 100];
+
+  readonly gridEndpoint = computed(() => {
+    const userId = this.canSelectEmployee()
+      ? this.selectedUserId() ?? undefined
+      : undefined;
+
+    return this.service.getDashboardGridEndpoint(userId);
+  });
+
   readonly completionPercentage = computed(() => {
     const value = this.dashboard()?.completionPercentage ?? 0;
     return Math.max(0, Math.min(100, value));
   });
 
-  readonly requiredVideos = computed(() => this.dashboard()?.requiredVideos ?? 0);
-  readonly completedVideos = computed(() => this.dashboard()?.completedVideos ?? 0);
-  readonly pendingVideos = computed(() => this.dashboard()?.pendingVideos ?? 0);
-  readonly certificatesEarned = computed(() => this.dashboard()?.certificatesEarned ?? 0);
-  readonly certificateEligible = computed(() => this.dashboard()?.certificateEligible ?? false);
-  readonly videos = computed(() => this.dashboard()?.videos ?? []);
-
-  readonly canRefresh = computed(() =>
-    !this.loading() && (
-      this.canViewOwnDashboard() ||
-      (this.canSelectEmployee() && this.selectedUserId() !== null)
-    )
+  readonly requiredVideos = computed(
+    () => this.dashboard()?.requiredVideos ?? 0
   );
 
-  readonly page = signal(1);
-  readonly pageSize = signal(10);
-  readonly pageSizeOptions = [10, 25, 50, 100];
+  readonly completedVideos = computed(
+    () => this.dashboard()?.completedVideos ?? 0
+  );
 
-  readonly totalRecords = computed(() => this.videos().length);
-  readonly totalPages = computed(() => Math.ceil(this.totalRecords() / this.pageSize()));
-  readonly from = computed(() => this.totalRecords() === 0 ? 0 : (this.page() - 1) * this.pageSize() + 1);
-  readonly to = computed(() => Math.min(this.page() * this.pageSize(), this.totalRecords()));
+  readonly pendingVideos = computed(
+    () => this.dashboard()?.pendingVideos ?? 0
+  );
 
-  readonly pages = computed(() => {
-    const total = this.totalPages();
-    const current = this.page();
-    const start = Math.max(1, Math.min(current - 2, total - 4));
-    const end = Math.min(total, start + 4);
-    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
-  });
+  readonly certificatesEarned = computed(
+    () => this.dashboard()?.certificatesEarned ?? 0
+  );
 
-  readonly pagedVideos = computed(() => {
-    const start = (this.page() - 1) * this.pageSize();
-    return this.videos().slice(start, start + this.pageSize());
-  });
+  readonly certificateEligible = computed(
+    () => this.dashboard()?.certificateEligible ?? false
+  );
+
+  readonly canRefresh = computed(
+    () =>
+      !this.loading() &&
+      this.canViewDashboard() &&
+      (
+        this.canViewOwnDashboard() ||
+        (this.canSelectEmployee() && this.selectedUserId() !== null)
+      )
+  );
 
   ngOnInit(): void {
     this.initializeDashboardRequests();
 
+    if (!this.canViewDashboard()) return;
+
     if (this.canSelectEmployee()) {
       this.loadUsers();
-    } else if (this.canViewOwnDashboard()) {
+    } else {
       this.dashboardRequests.next(null);
     }
   }
@@ -163,9 +253,13 @@ export class SoftSkillsDashboard implements OnInit {
         switchMap(userId => {
           this.dashboard.set(null);
           this.errorMessage.set('');
-          this.page.set(1);
+          this.selectedVideo.set(null);
+          this.showVideoDialog.set(false);
 
-          if (!this.canViewDashboard() || (this.canSelectEmployee() && userId === null)) {
+          if (
+            !this.canViewDashboard() ||
+            (this.canSelectEmployee() && userId === null)
+          ) {
             this.loading.set(false);
             return EMPTY;
           }
@@ -173,10 +267,12 @@ export class SoftSkillsDashboard implements OnInit {
           this.loading.set(true);
 
           return this.service.getDashboard(
-            this.canSelectEmployee() ? userId ?? undefined : undefined
+            this.canSelectEmployee()
+              ? userId ?? undefined
+              : undefined
           ).pipe(
             catchError((error: HttpErrorResponse) => {
-              this.showError(error);
+              this.setDashboardError(error);
               return EMPTY;
             }),
             finalize(() => this.loading.set(false))
@@ -187,22 +283,21 @@ export class SoftSkillsDashboard implements OnInit {
       .subscribe(response => {
         if (!response.success) {
           this.dashboard.set(null);
-          this.errorMessage.set(response.message || 'Unable to load the dashboard.');
+          this.errorMessage.set(
+            response.message || 'Unable to load the dashboard.'
+          );
           return;
         }
 
         if (!response.data) {
           this.dashboard.set(null);
-          this.errorMessage.set('Dashboard data is not available.');
+          this.errorMessage.set(
+            'Dashboard data is not available.'
+          );
           return;
         }
 
-        this.dashboard.set({
-          ...response.data,
-          videos: response.data.videos ?? []
-        });
-
-        this.page.set(1);
+        this.dashboard.set(response.data);
       });
   }
 
@@ -221,18 +316,26 @@ export class SoftSkillsDashboard implements OnInit {
         next: response => {
           if (!response.success) {
             this.users.set([]);
-            this.userErrorMessage.set(response.message || 'Unable to load employees.');
+            this.userErrorMessage.set(
+              response.message || 'Unable to load employees.'
+            );
             return;
           }
 
           const users = (response.data ?? [])
-            .filter(user => Number.isSafeInteger(user.user_ID) && user.user_ID > 0)
+            .filter(
+              user => Number.isSafeInteger(user.user_ID) && user.user_ID > 0
+            )
             .map(user => ({
               userId: user.user_ID,
-              fullName: user.fullName?.trim()
-                || [user.first_Name, user.last_Name].filter(Boolean).join(' ').trim()
-                || user.username?.trim()
-                || `User ${user.user_ID}`
+              fullName:
+                user.fullName?.trim() ||
+                [user.first_Name, user.last_Name]
+                  .filter(Boolean)
+                  .join(' ')
+                  .trim() ||
+                user.username?.trim() ||
+                `User ${user.user_ID}`
             }))
             .sort((a, b) => a.fullName.localeCompare(b.fullName));
 
@@ -240,12 +343,11 @@ export class SoftSkillsDashboard implements OnInit {
         },
         error: (error: HttpErrorResponse) => {
           this.users.set([]);
-
-          const message: unknown = error.error?.message;
           this.userErrorMessage.set(
-            typeof message === 'string' && message.trim()
-              ? message
-              : 'Unable to retrieve the employee list.'
+            this.getErrorMessage(
+              error,
+              'Unable to retrieve the employee list.'
+            )
           );
         }
       });
@@ -254,49 +356,94 @@ export class SoftSkillsDashboard implements OnInit {
   onUserChange(userId: number | null): void {
     if (!this.canSelectEmployee()) return;
 
-    const selectedId = userId !== null && Number.isSafeInteger(userId) && userId > 0
-      ? userId
-      : null;
+    const selectedId =
+      userId !== null &&
+        Number.isSafeInteger(userId) &&
+        userId > 0
+        ? userId
+        : null;
 
     this.selectedUserId.set(selectedId);
-    this.dashboard.set(null);
-    this.errorMessage.set('');
-    this.page.set(1);
     this.dashboardRequests.next(selectedId);
   }
 
   refresh(): void {
-    if (!this.canRefresh()) return;
+    if (
+      !this.canViewDashboard() ||
+      (this.canSelectEmployee() && this.selectedUserId() === null) ||
+      this.loading()
+    ) {
+      return;
+    }
 
     this.dashboardRequests.next(
       this.canSelectEmployee() ? this.selectedUserId() : null
     );
   }
 
-  goTo(page: number): void {
-    if (!Number.isInteger(page) || page < 1 || page > this.totalPages() || page === this.page()) return;
-    this.page.set(page);
+  onAction(event: GridActionEvent<Record<string, any>>): void {
+    const video = event.row as SoftSkillsDashboardVideo;
+
+    switch (event.method) {
+      case 'viewTrainingVideo':
+        this.viewTrainingVideo(video);
+        break;
+
+      default:
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Action Not Configured',
+          detail: `No handler is configured for ${event.method}.`,
+          life: 3000
+        });
+    }
   }
 
-  onPageSizeChange(size: number | string): void {
-    const newSize = Number(size);
-    if (!this.pageSizeOptions.includes(newSize)) return;
-
-    this.pageSize.set(newSize);
-    this.page.set(1);
+  viewTrainingVideo(video: SoftSkillsDashboardVideo): void {
+    this.selectedVideo.set(video);
+    this.showVideoDialog.set(true);
   }
 
-  getStatusSeverity(isCompleted: boolean): 'success' | 'warn' {
-    return isCompleted ? 'success' : 'warn';
+  closeVideoDialog(): void {
+    this.showVideoDialog.set(false);
+    this.selectedVideo.set(null);
   }
 
-  private showError(error: HttpErrorResponse): void {
+  async exportExcel(): Promise<void> {
+    if (!this.grid || this.loading()) return;
+
+    try {
+      await this.grid.exportExcel();
+    } catch (error) {
+      console.error('Dashboard Excel export failed:', error);
+
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Export Failed',
+        detail: 'Unable to export training videos to Excel.',
+        life: 3000
+      });
+    }
+  }
+
+  private setDashboardError(error: HttpErrorResponse): void {
+    this.dashboard.set(null);
+    this.errorMessage.set(
+      this.getErrorMessage(
+        error,
+        'Unable to communicate with the API. Please try again.'
+      )
+    );
+  }
+
+  private getErrorMessage(
+    error: HttpErrorResponse,
+    fallback: string
+  ): string {
     const message: unknown = error.error?.message;
 
-    this.errorMessage.set(
-      typeof message === 'string' && message.trim()
-        ? message
-        : 'Unable to communicate with the API. Please try again.'
-    );
+    return typeof message === 'string' && message.trim()
+      ? message
+      : fallback;
   }
 }
