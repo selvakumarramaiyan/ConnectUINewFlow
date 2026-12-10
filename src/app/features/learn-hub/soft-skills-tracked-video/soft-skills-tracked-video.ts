@@ -13,6 +13,8 @@ import {
 } from '@angular/core';
 import Player from '@vimeo/player';
 import { firstValueFrom } from 'rxjs';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 
 import { SoftSkillsService } from '../../../core/services/soft-skills.service';
 /**
@@ -59,7 +61,8 @@ export interface VideoCompletionProgress {
 @Component({
   selector: 'app-soft-skills-tracked-video',
   standalone: true,
-  imports: [],
+  imports: [ToastModule],
+  providers: [MessageService],
   templateUrl: './soft-skills-tracked-video.html'
 })
 
@@ -71,6 +74,7 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
   private playerHost!: ElementRef<HTMLDivElement>;
 
   private readonly service = inject(SoftSkillsService);
+  private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
   // Keep these public signals: the existing HTML binds to each of them.
@@ -113,7 +117,10 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
   private lastVimeoProgressPosition = 0;
   private wasHiddenDuringPlayback = false;
   private focusCheckTimeout: ReturnType<typeof setTimeout> | null = null;
-  private violationAcknowledged = false;
+  readonly resumingPlayback = signal(false);
+  readonly interruptionError = signal('');
+  private resumePosition = 0;
+  private interruptionPause: Promise<void> | null = null;
   private lastPlayerPointerDownAt = 0;
   // Guard remains armed briefly after Vimeo pause, because pause may arrive
   // before visibilitychange when the browser moves to another tab.
@@ -178,7 +185,10 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
     this.internalPlaybackTransition = false;
     this.seeking = false;
     this.playbackBlocked = false;
-    this.violationAcknowledged = false;
+    this.resumingPlayback.set(false);
+    this.interruptionError.set('');
+    this.resumePosition = 0;
+    this.interruptionPause = null;
     this.focusLostAt = 0;
     this.lastActivePlaybackAt = 0;
     this.lastVimeoProgressPosition = 0;
@@ -318,11 +328,15 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
         vId: details.vId, tracked: details.trackCompletion,
         tokenAvailable: !!this.playbackToken
       });
+      if (this.playbackBlocked || this.violationMessage()) {
+        void player.pause().catch(() => undefined);
+        return;
+      }
       void this.handlePlay(version, player);
     });
 
     player.on('pause', () => {
-      if (!this.isCurrent(version, player) || this.internalPlaybackTransition) return;
+      if (!this.isCurrent(version, player) || this.internalPlaybackTransition || this.playbackBlocked) return;
       // Do not immediately disarm on pause. Browsers/Vimeo sometimes emit
       // pause BEFORE visibilitychange when a tab is switched.
       if (document.hidden && this.isProtectedPlaybackActive()) {
@@ -495,10 +509,10 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
 
     try {
       const position = await player.getCurrentTime();
-      if (!this.isCurrent(version, player) || this.playbackBlocked) return;
+      if (!this.isCurrent(version, player) || this.playbackBlocked || this.violationMessage()) return;
 
       await this.sendHeartbeat(position, version);
-      if (!this.isCurrent(version, player) || this.playbackBlocked) return;
+      if (!this.isCurrent(version, player) || this.playbackBlocked || this.violationMessage()) return;
 
       this.lastObservedPosition = position;
       this.lastObservedAt = performance.now();
@@ -510,7 +524,7 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
 
       this.startHeartbeat(version, player);
     } catch (error) {
-      if (this.isCurrent(version, player)) {
+      if (this.isCurrent(version, player) && !this.violationMessage()) {
         await this.stopPlaybackWithError(this.getError(error), version, player);
       }
     } finally {
@@ -526,7 +540,7 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
     if (!this.isCurrent(version, player) || !this.video()?.trackCompletion ||
       !this.isPlaying || !this.playbackToken || this.correctingSeek ||
       this.seeking || this.internalPlaybackTransition ||
-      this.completed() || this.violationMessage()) return;
+      this.completed() || this.violationMessage() || this.playbackBlocked) return;
     if (!Number.isFinite(position)) return;
 
     const now = performance.now();
@@ -625,7 +639,7 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
 
     try {
       const position = await player.getCurrentTime();
-      if (!this.isCurrent(version, player)) return;
+      if (!this.isCurrent(version, player) || !this.isPlaying || this.playbackBlocked || this.violationMessage()) return;
       await this.sendHeartbeat(position, version);
     } catch (error) {
       await this.stopPlaybackWithError(this.getError(error), version, player);
@@ -670,7 +684,7 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
   }
 
   private async handleEnded(version: number, player: Player): Promise<void> {
-    if (!this.isCurrent(version, player)) return;
+    if (!this.isCurrent(version, player) || this.playbackBlocked || this.violationMessage()) return;
     this.isPlaying = false;
     this.disarmProtectedPlayback();
     this.stopHeartbeat();
@@ -703,6 +717,15 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
       if (response.data) this.progress.set(response.data);
       this.playbackToken = null;
       this.errorMessage.set('');
+
+      // Notify only after the server confirms completion.
+      // The completed()/saving() guards above prevent duplicate submissions.
+      this.messages.add({
+        severity: 'success',
+        summary: 'Training Completed',
+        detail: 'You have successfully completed this training video.',
+        life: 5000
+      });
     } catch (error) {
       if (this.isCurrent(version, player)) {
         console.error('Video completion failed:', error);
@@ -1016,52 +1039,101 @@ export class SoftSkillsTrackedVideo implements AfterViewInit, OnChanges {
     }
   }
 
-  /** Keep the video blocked until the app's logout flow is completed. */
-  acknowledgeViolation(): void {
-    if (!this.violationMessage() || this.violationAcknowledged) return;
-    this.violationAcknowledged = true;
-    // Navigation is not token revocation. Wire your existing logout service
-    // here if the application must revoke the current refresh token.
-    window.location.assign('/login');
+  /** Resume the interrupted video without changing the login session. */
+  async acknowledgeViolation(): Promise<void> {
+    const player = this.player;
+    const version = this.version;
+    const token = this.playbackToken;
+    if (!this.violationMessage() || this.resumingPlayback() || !player || !token) return;
+    if (document.hidden) return;
+
+    this.resumingPlayback.set(true);
+    this.interruptionError.set('');
+    this.internalPlaybackTransition = true;
+
+    try {
+      // Wait for the interruption pause and any previously submitted heartbeat.
+      await this.interruptionPause;
+      if (!this.isCurrent(version, player)) return;
+      await this.pendingHeartbeat?.task;
+      if (!this.isCurrent(version, player) || this.playbackToken !== token) return;
+      await player.pause();
+      const position = await player.setCurrentTime(this.resumePosition);
+      if (!this.isCurrent(version, player)) return;
+      if (document.hidden) return;
+
+      this.lastObservedPosition = position;
+      this.lastVimeoProgressPosition = position;
+      this.lastObservedAt = 0;
+      this.lastActivePlaybackAt = 0;
+      this.allowedSeekPosition = null;
+      this.seeking = false;
+      this.correctingSeek = false;
+      this.wasHiddenDuringPlayback = false;
+      this.blurPending = false;
+      this.focusLostAt = 0;
+      this.sessionStarting = false;
+      this.errorMessage.set('');
+      this.playbackBlocked = false;
+      this.violationMessage.set('');
+      this.internalPlaybackTransition = false;
+
+      // The normal Vimeo play event restarts server heartbeat tracking.
+      try {
+        await player.play();
+      } catch (error) {
+        if (!this.isCurrent(version, player)) return;
+        // Some browsers reject asynchronous play after a click. Keep the
+        // restored position and allow the native Vimeo Play button instead.
+        this.errorMessage.set('Click Play on the video to resume watching.');
+        console.warn('[TrainingFocus] Automatic resume failed:', error);
+      }
+    } catch (error) {
+      if (this.isCurrent(version, player)) {
+        this.playbackBlocked = true;
+        this.interruptionError.set(`Unable to resume video: ${this.getError(error)}`);
+      }
+    } finally {
+      if (this.isCurrent(version, player)) {
+        this.internalPlaybackTransition = false;
+        this.resumingPlayback.set(false);
+      }
+    }
   }
 
   private async registerViolation(message: string): Promise<void> {
     const details = this.video();
-    const token = this.playbackToken;
     const player = this.player;
     const version = this.version;
+    if (!details?.trackCompletion || !player || !this.playbackToken ||
+        this.violationMessage() || this.completed() || this.playbackBlocked) return;
 
-    if (!details?.trackCompletion || !player ||
-      this.violationMessage() || this.completed()) return;
-
-    console.warn('[TrainingFocus] Violation detected:', message, { tokenAvailable: !!token });
+    // Preserve the last observed position, not time accrued in a hidden tab.
+    this.resumePosition = Math.max(0, this.lastObservedPosition);
     this.violationMessage.set(message);
-    this.disarmProtectedPlayback();
+    this.interruptionError.set('');
     this.playbackBlocked = true;
     this.isPlaying = false;
     this.stopHeartbeat();
     this.stopFocusValidation();
+    this.disarmProtectedPlayback();
 
+    const pause = player.pause();
+    this.interruptionPause = pause;
     try {
-      await player.pause();
-    } catch {
-      // The policy report must still be sent if pausing fails.
-    }
-
-    if (!token) {
-      console.error('[TrainingFocus] No playback token. Vimeo was stopped, but the API violation cannot be recorded. Check playback/start.');
-      return;
-    }
-
-    try {
-      await firstValueFrom(
-        this.service.reportVideoViolation({ vId: details.vId, token })
-      );
+      await pause;
     } catch (error) {
       if (this.isCurrent(version, player)) {
-        console.error('Unable to report playback violation:', error);
+        this.interruptionError.set('Unable to pause the video. Click OK to retry.');
+        console.warn('[TrainingFocus] Pause failed:', error);
+      }
+    } finally {
+      if (this.isCurrent(version, player) && this.interruptionPause === pause) {
+        this.interruptionPause = null;
       }
     }
+    // A recoverable interruption must not invalidate the playback token.
+    // Backend heartbeat validation remains authoritative.
   }
 
   private async stopPlaybackWithError(

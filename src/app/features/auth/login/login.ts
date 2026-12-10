@@ -186,7 +186,8 @@ export class Login {
       UserRole.SuperAdmin,
       UserRole.User,
       UserRole.Client,
-      UserRole.Manager
+      UserRole.Manager,
+      UserRole.LMSAdmin
     ];
 
     if (!allowedRoles.includes(role)) {
@@ -198,11 +199,7 @@ export class Login {
     try {
       this.sessionState.setSession(response);
 
-      const dashboardUrl = role === UserRole.Client
-        ? '/app/connect-portal/dashboard'
-        : '/app/connect/dashboard';
-
-      const navigated = await this.router.navigateByUrl(dashboardUrl);
+      const navigated = await this.router.navigateByUrl('/app');
 
       if (!navigated) {
         this.sessionState.clearSession();

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { Observable, Subject, map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
@@ -12,6 +12,7 @@ import { SoftSkillsSidebarRecord } from '../../layouts/data/soft-skills-sidebar.
 import { SoftSkillsDashboardResponse, UserLookupDto } from '../../features/learn-hub/soft-skills-dashboard/soft-skills-dashboard';
 import { ServiceResultInfo, SoftSkillsModule, SoftSkillsModuleRequest, SoftSkillsModuleSaveResponse, SoftSkillsProcess, SoftSkillsProcessRequest, SoftSkillsProcessSaveResponse, SoftSkillsSlide, SoftSkillsSubprocess, SoftSkillsSubprocessRequest, SoftSkillsSubprocessSaveResponse } from '../../features/learn-hub/training-setting/training-setting';
 import { SoftSkillsVideoDetails, VideoCompletionProgress, VideoHeartbeatRequest, VideoPlaybackToken, VideoPlaybackValidation, VideoTokenRequest } from '../../features/learn-hub/soft-skills-tracked-video/soft-skills-tracked-video';
+import { SKIP_GLOBAL_LOADER } from '../interceptors/loading.interceptor';
 
 @Injectable({
   providedIn: 'root'
@@ -21,6 +22,7 @@ export class SoftSkillsService {
   private readonly http = inject(HttpClient);
 
   private readonly apiUrl = `${environment.apiBaseUrl}/api/SoftSkills`;
+  private readonly dashboardUrl = `${environment.apiBaseUrl}/api/SoftSkillsDashboard`;
 
   // PROCESS
 
@@ -149,7 +151,7 @@ export class SoftSkillsService {
       ServiceResultInfo<VideoPlaybackValidation>
     >(
       `${this.apiUrl}/videos/playback/heartbeat`,
-      request
+      request, { context: this.skipGlobalLoader() }
     );
   }
 
@@ -161,7 +163,7 @@ export class SoftSkillsService {
       ServiceResultInfo<VideoCompletionProgress>
     >(
       `${this.apiUrl}/videos/playback/complete`,
-      request
+      request, { context: this.skipGlobalLoader() }
     );
   }
 
@@ -173,7 +175,7 @@ export class SoftSkillsService {
       ServiceResultInfo<VideoPlaybackValidation>
     >(
       `${this.apiUrl}/videos/playback/violation`,
-      request
+      request, { context: this.skipGlobalLoader() }
     );
   }
 
@@ -197,19 +199,25 @@ export class SoftSkillsService {
     );
   }
 
-  getDashboard(userId?: number): Observable<ServiceResultInfo<SoftSkillsDashboardResponse>> {
+  getDashboard(selectedUserId?: number): Observable<ServiceResultInfo<SoftSkillsDashboardResponse>> {
     let params = new HttpParams();
 
-    if (userId !== undefined) {
-      params = params.set('userId', userId.toString());
+    if (selectedUserId !== undefined) {
+      params = params.set('selectedUserId', selectedUserId.toString());
     }
 
-    return this.http.get<
-      ServiceResultInfo<SoftSkillsDashboardResponse>
-    >(
-      `${this.apiUrl}/dashboard`,
+    return this.http.get<ServiceResultInfo<SoftSkillsDashboardResponse>>(
+      `${this.dashboardUrl}/dashboard`,
       { params }
     );
+  }
+
+  getDashboardGridEndpoint(selectedUserId?: number): string {
+    const endpoint = `${this.dashboardUrl}/grid`;
+
+    return selectedUserId !== undefined
+      ? `${endpoint}?selectedUserId=${encodeURIComponent(String(selectedUserId))}`
+      : endpoint;
   }
 
   // ==================== SOFT SKILLS ARCHIVES ====================
@@ -232,19 +240,19 @@ export class SoftSkillsService {
     );
   }
 
-saveArchive(request: SaveSoftSkillsArchiveRequest): Observable<unknown> {
-  const formData = new FormData();
+  saveArchive(request: SaveSoftSkillsArchiveRequest): Observable<unknown> {
+    const formData = new FormData();
 
-  formData.append('DownId', String(request.downId));
-  formData.append('MeetingName', request.meetingName);
-  formData.append('SubjectName', request.subjectName);
-  formData.append('OrderNo', String(request.orderNo));
-  formData.append('Notes', request.notes ?? '');
-  formData.append('Active', String(request.active));
-  formData.append('File', request.file, request.file.name);
+    formData.append('DownId', String(request.downId));
+    formData.append('MeetingName', request.meetingName);
+    formData.append('SubjectName', request.subjectName);
+    formData.append('OrderNo', String(request.orderNo));
+    formData.append('Notes', request.notes ?? '');
+    formData.append('Active', String(request.active));
+    formData.append('File', request.file, request.file.name);
 
-  return this.http.post<unknown>(`${this.apiUrl}/archives`, formData);
-}
+    return this.http.post<unknown>(`${this.apiUrl}/archives`, formData);
+  }
   deleteArchive(downId: number): Observable<unknown> {
     return this.http.delete<unknown>(`${this.archivesUrl}/${downId}`);
   }
@@ -317,6 +325,18 @@ saveArchive(request: SaveSoftSkillsArchiveRequest): Observable<unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
       ? value as Record<string, unknown>
       : null;
+  }
+
+  private skipGlobalLoader(): HttpContext {
+    return new HttpContext().set(SKIP_GLOBAL_LOADER, true);
+  }
+
+  private readonly sidebarRefreshSubject = new Subject<void>();
+
+  readonly sidebarRefresh$ = this.sidebarRefreshSubject.asObservable();
+
+  notifySidebarChanged(): void {
+    this.sidebarRefreshSubject.next();
   }
 
 }

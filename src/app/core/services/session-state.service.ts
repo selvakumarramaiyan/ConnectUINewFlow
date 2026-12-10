@@ -13,14 +13,12 @@ export class SessionStateService {
   private readonly ACCESS_EXPIRY_KEY = 'connect_access_token_expires_at';
   private readonly REFRESH_EXPIRY_KEY = 'connect_refresh_token_expires_at';
 
-  private readonly validRoles: number[] = [
-    UserRole.SuperAdmin,
-    UserRole.Auditor,
-    UserRole.User,
-    UserRole.Client,
-    UserRole.TeamLead,
-    UserRole.Manager
-  ];
+  // Dynamically retrieve all valid numeric roles from the UserRole enum
+  private readonly validRoles = new Set<number>(
+    Object.values(UserRole).filter(
+      (role): role is number => typeof role === 'number'
+    )
+  );
 
   private readonly accessTokenState = signal<string | null>(
     this.getStoredValue(this.TOKEN_KEY)
@@ -58,6 +56,11 @@ export class SessionStateService {
     this.hasValidRefreshToken()
   );
 
+  // Validate whether the role exists in the UserRole enum
+  private isValidRole(role: number): role is UserRole {
+    return Number.isInteger(role) && this.validRoles.has(role);
+  }
+
   // Save tokens and user details after login or token refresh
   setSession(response: LoginResponseDto): void {
     if (
@@ -70,7 +73,7 @@ export class SessionStateService {
 
     const role = Number(response.userRole);
 
-    if (!this.validRoles.includes(role)) {
+    if (!this.isValidRole(role)) {
       throw new Error(`Unknown user role: ${role}`);
     }
 
@@ -88,7 +91,7 @@ export class SessionStateService {
     this.accessTokenState.set(response.accessToken);
     this.refreshTokenState.set(response.refreshToken);
     this.userIdState.set(response.userId);
-    this.userRoleState.set(role as UserRole);
+    this.userRoleState.set(role);
     this.accessExpiryState.set(response.accessTokenExpiresAt);
     this.refreshExpiryState.set(response.refreshTokenExpiresAt);
   }
@@ -148,16 +151,17 @@ export class SessionStateService {
 
   private getStoredValue(key: string): string | null {
     if (typeof localStorage === 'undefined') return null;
+
     return localStorage.getItem(key);
   }
 
   private getStoredRole(): UserRole | null {
     const storedRole = this.getStoredValue(this.USER_ROLE_KEY);
+
     if (!storedRole) return null;
 
     const role = Number(storedRole);
-    return this.validRoles.includes(role)
-      ? role as UserRole
-      : null;
+
+    return this.isValidRole(role) ? role : null;
   }
 }

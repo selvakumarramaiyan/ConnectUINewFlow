@@ -98,6 +98,7 @@ export class Sidebar {
       offsetY: 0
     }
   ];
+  private sidebarRequestVersion = 0;
 
   constructor() {
     // Update menu when route changes
@@ -157,6 +158,19 @@ export class Sidebar {
 
       });
     });
+
+    // Refresh LearnHub sidebar after successful training changes
+    this.softSkillsService.sidebarRefresh$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const hasLearnHubAccess = getSidebarProjectsByRole(
+          this.sessionState.userRole()
+        ).some(project => project.id === 'learn-hub');
+
+        if (hasLearnHubAccess) {
+          this.loadSoftSkillsSidebar();
+        }
+      });
   }
 
   // Open project normally or display floating menu
@@ -289,45 +303,46 @@ export class Sidebar {
     });
   }
 
-  loadSoftSkillsSidebar(): void {
+  
+loadSoftSkillsSidebar(): void {
+  const version = ++this.sidebarRequestVersion;
 
-    this.loadingSoftSkillsSidebar.set(true);
+  this.loadingSoftSkillsSidebar.set(true);
 
-    this.softSkillsService.getSidebar()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
+  this.softSkillsService.getSidebar()
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe({
+      next: response => {
+        if (version !== this.sidebarRequestVersion) return;
 
-        next: response => {
+        this.loadingSoftSkillsSidebar.set(false);
 
-          this.loadingSoftSkillsSidebar.set(false);
-
-          if (!response.success) {
-            console.error(
-              'Unable to load Soft Skills sidebar:',
-              response.message
-            );
-            return;
-          }
-
-          const items = buildSoftSkillsResourceMenu(
-            response.data ?? []
-          );
-
-          this.softSkillsItems.set(items);
-
-          // Restore expanded state for current route
-          this.syncMenuWithRoute(this.router.url);
-        },
-
-        error: error => {
-
-          this.loadingSoftSkillsSidebar.set(false);
-
+        if (!response.success) {
           console.error(
-            'Soft Skills sidebar API failed:',
-            error
+            'Unable to load Soft Skills sidebar:',
+            response.message
           );
+          return;
         }
-      });
-  }
+
+        const items = buildSoftSkillsResourceMenu(
+          response.data ?? []
+        );
+
+        this.softSkillsItems.set(items);
+        this.syncMenuWithRoute(this.router.url);
+      },
+      error: error => {
+        if (version !== this.sidebarRequestVersion) return;
+
+        this.loadingSoftSkillsSidebar.set(false);
+
+        console.error(
+          'Soft Skills sidebar API failed:',
+          error
+        );
+      }
+    });
+}
+
 }
