@@ -8,6 +8,30 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>
+  <body>
+  <script>
+     // 1. Disable the right-click menu.
+  document.addEventListener('contextmenu', function (event) {
+    event.preventDefault();
+  });
+
+  // 2. Attempt to return to the current page after Back.
+  history.pushState(history.state, '', location.href);
+  window.addEventListener('popstate', function () {
+    history.go(1);
+  });
+  document.addEventListener('keydown', function (event) {
+  const key = event.key.toUpperCase();
+  const isDevToolsShortcut =
+    key === 'F12' ||
+    (event.ctrlKey && event.shiftKey && ['I', 'J', 'C'].includes(key));
+
+  if (isDevToolsShortcut) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, { capture: true });
+  </script>
   <app-root></app-root>
 </body>
 </html>
