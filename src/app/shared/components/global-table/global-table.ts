@@ -3,7 +3,7 @@ import {
   Component, DestroyRef, Input, OnChanges, OnInit,
   Output, EventEmitter, SimpleChanges, inject, signal, computed
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -353,11 +353,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
         return Number.isNaN(date.getTime())
           ? String(value)
-          : date.toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-          });
+          : formatDate(date, 'MM-dd-yyyy hh:mm a', 'en-US');
       }
 
       case 'boolean':
