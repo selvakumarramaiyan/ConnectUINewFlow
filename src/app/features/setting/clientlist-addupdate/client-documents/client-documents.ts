@@ -92,6 +92,7 @@ export class ClientDocuments {
   readonly sopSearch = signal('');
   readonly isUploadingSOP = signal(false);
   readonly sopProcessOptions = signal<SopOption[]>([]);
+  private readonly sopProcesses = signal<SopProcess[]>([]);
   readonly sopSubprocessOptions = signal<SopOption[]>([]);
   readonly sopActivityOptions = signal<SopOption[]>([]);
   readonly sopDocuments = signal<SopDocument[]>([]);
@@ -778,6 +779,7 @@ export class ClientDocuments {
     this.sopProcessId.set(null);
     this.sopSubprocessId.set(null);
     this.sopActivityId.set(null);
+    this.sopProcesses.set([]);
     this.sopProcessOptions.set([]);
     this.sopSubprocessOptions.set([]);
     this.sopActivityOptions.set([]);
@@ -791,6 +793,7 @@ export class ClientDocuments {
           this.sopError(response.message || 'Unable to load processes.');
           return;
         }
+        this.sopProcesses.set(response.data);
         this.sopProcessOptions.set(response.data.filter(item => item.active === 1).map(item => ({
           label: item.process,
           value: item.compiledId
@@ -812,24 +815,53 @@ export class ClientDocuments {
     this.sopActivityOptions.set([]);
     const clientId = this.sopClientId();
     if (!clientId || !processId) return;
-    this.sopHttp.get<ApiResponse<SopSubprocess[]>>(`${this.sopApiUrl}/${clientId}/subprocesses`, {
-      params: { parentId: String(processId), includeInactive: 'false' }
-    }).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
-      next: response => {
-        if (version !== this.sopProcessVersion || this.sopClientId() !== clientId) return;
-        if (!response.success || !Array.isArray(response.data)) {
-          this.sopError(response.message || 'Unable to load subprocesses.');
-          return;
+
+    const selectedProcess = this.sopProcesses().find(
+      item => item.compiledId === processId
+    );
+
+    const parentId = selectedProcess?.psid;
+
+    if (parentId == null || !Number.isSafeInteger(parentId) || parentId <= 0) {
+      this.sopError('Invalid Process ID.');
+      return;
+    }
+
+    this.sopHttp.get<ApiResponse<SopSubprocess[]>>(
+      `${this.sopApiUrl}/${clientId}/subprocesses`,
+      {
+        params: {
+          parentId: String(parentId),
+          includeInactive: 'false'
         }
-        this.sopSubprocessOptions.set(response.data.filter(item => item.active === 1).map(item => ({
-          label: item.subProcess,
-          value: item.compiledId
-        })));
-      },
-      error: (error: HttpErrorResponse) => {
-        if (version === this.sopProcessVersion) this.sopError(error.error?.message || 'Unable to load subprocesses.');
       }
-    });
+    )
+      .pipe(takeUntilDestroyed(this.sopDestroyRef))
+      .subscribe({
+        next: response => {
+          if (version !== this.sopProcessVersion ||
+            this.sopClientId() !== clientId) return;
+
+          if (!response.success || !Array.isArray(response.data)) {
+            this.sopError(response.message || 'Unable to load subprocesses.');
+            return;
+          }
+
+          this.sopSubprocessOptions.set(
+            response.data
+              .filter(item => item.active === 1)
+              .map(item => ({
+                label: item.subProcess,
+                value: item.compiledId
+              }))
+          );
+        },
+        error: (error: HttpErrorResponse) => {
+          if (version === this.sopProcessVersion) {
+            this.sopError(error.error?.message || 'Unable to load subprocesses.');
+          }
+        }
+      });
   }
 
   onSopSubprocessChange(subprocessId: number | null): void {
@@ -935,7 +967,16 @@ export class ClientDocuments {
       this.showMessage('warn', 'Process Required', 'Please select a process.');
       return;
     }
+    const selectedProcess = this.sopProcesses().find(
+      item => item.compiledId === processId
+    );
 
+    const processPsid = selectedProcess?.psid;
+
+    if (processPsid == null || !Number.isSafeInteger(processPsid) || processPsid <= 0) {
+      this.showMessage('warn', 'Invalid Process', 'Please select a valid process.');
+      return;
+    }
     if (!subProcessId) {
       this.showMessage('warn', 'Subprocess Required', 'Please select a subprocess.');
       return;
@@ -965,7 +1006,7 @@ export class ClientDocuments {
     const payload = new FormData();
     files.forEach(file => payload.append('Files', file, file.name));
     payload.append('ClientId', String(clientId));
-    payload.append('ProcessId', String(processId));
+    payload.append('ProcessId', String(processPsid));
     payload.append('SubProcessId', String(subProcessId));
     payload.append('ActivityId', String(activityId));
     payload.append('ProcessName', processName);

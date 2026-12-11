@@ -88,6 +88,7 @@ export interface SopOption {
 }
 export interface SopProcess {
   compiledId: number;
+  psid: number;
   process: string;
   active: number;
 }
