@@ -116,9 +116,16 @@ export class ClientProcesses implements OnInit, OnChanges {
   });
 
   // Computed Data and Filtering
-  readonly processNames = computed(() =>
-    new Map(this.processes().map(item => [item.compiledId, item.process]))
-  );
+  readonly processNames = computed(() => {
+    const names = new Map<number, string>();
+
+    for (const item of this.processes()) {
+      names.set(item.compiledId, item.process);
+      names.set(item.psid, item.process);
+    }
+
+    return names;
+  });
   readonly filteredProcesses = computed(() => {
     const keyword = this.processSearch().trim().toLowerCase();
     if (!keyword) return this.processes();
@@ -485,6 +492,9 @@ export class ClientProcesses implements OnInit, OnChanges {
               showMessage(this.messages, 'success', 'Process Deleted',
                 response?.message || 'Process deleted successfully.');
               if (this.editingProcessId() === compiledId) this.cancelProcessEdit();
+              if (this.subprocessForm.controls.parentId.value === compiledId) {
+                this.cancelSubprocessEdit();
+              }
               this.loadAll();
             },
             error: (error: HttpErrorResponse) => {
@@ -525,9 +535,12 @@ export class ClientProcesses implements OnInit, OnChanges {
               'This subprocess does not belong to the selected client.');
             return;
           }
+          const selectedProcess = this.processes().find(
+            item => item.psid === data.parentId || item.compiledId === data.parentId
+          );
           this.editingSubprocessId.set(data.compiledId);
           this.subprocessForm.patchValue({
-            parentId: data.parentId,
+            parentId: selectedProcess?.compiledId ?? 0,
             subProcess: data.subProcess ?? '',
             effDate: parseDateTime(data.effDate),
             active: data.active === 1,
@@ -545,6 +558,7 @@ export class ClientProcesses implements OnInit, OnChanges {
   }
 
   saveSubprocess(): void {
+    debugger
     if (this.readOnly || this.savingSubprocess() || this.loadingSubprocesses() || this.deleting()) return;
     if (!this.validateClient()) return;
     this.subprocessForm.markAllAsTouched();
@@ -554,7 +568,12 @@ export class ClientProcesses implements OnInit, OnChanges {
       return;
     }
     const values = this.subprocessForm.getRawValue();
-    if (!this.clientProcessOptions().some(item => item.value === values.parentId)) {
+
+    const selectedProcess = this.processes().find(
+      item => item.compiledId === values.parentId && item.active === 1
+    );
+
+    if (!selectedProcess || !Number.isSafeInteger(selectedProcess.psid) || selectedProcess.psid <= 0) {
       showMessage(this.messages, 'warn', 'Invalid Process',
         'Please select a valid process.');
       return;
@@ -565,7 +584,7 @@ export class ClientProcesses implements OnInit, OnChanges {
     const payload = {
       compiledId: this.editingSubprocessId() ?? 0,
       clientId: this.clientId,
-      parentId: values.parentId,
+      parentId: selectedProcess.psid,
       subProcess: values.subProcess.trim(),
       active: values.active ? 1 : 0,
       effDate: formatDateTime(values.effDate),
