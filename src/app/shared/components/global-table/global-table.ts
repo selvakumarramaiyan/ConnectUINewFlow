@@ -27,8 +27,9 @@ export interface GridColumn {
 }
 
 export interface GridAction {
+  fieldName: string;
   label: string;
-  type?: 'button' | 'link' | string;
+  type: 'button' | 'link' | 'badge' | 'format' | string;
   method: string;
   variant?: string | null;
   icon?: string | null;
@@ -36,8 +37,10 @@ export interface GridAction {
     field: string;
     equals: unknown;
   } | null;
+  cssClass?: string | null;
+  width?: string | null;
+  dateFormat?: string | null;
 }
-
 export interface GridActionEvent<T> {
   method: string;
   row: T;
@@ -311,11 +314,15 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   visibleActions(row: T): GridAction[] {
-    return this.actions().filter(action =>
+  return this.actions().filter(action =>
+    this.isClickableAction(action) &&
+    (
       !action.hideWhen ||
       this.getValue(row, action.hideWhen.field) !== action.hideWhen.equals
-    );
-  }
+    )
+  );
+}
+
 
   // Resolve API metadata fields against actual JSON item properties.
   // Example: userId -> user_ID and firstName -> first_Name
@@ -752,4 +759,88 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   public refresh(): void {
     this.reload();
   }
+
+  //new alters 
+  // Group clickable actions by fieldName, preserving API order.
+actionColumns(): GridAction[] {
+  const seen = new Set<string>();
+
+  return this.actions().filter(action => {
+    if (!this.isClickableAction(action)) return false;
+
+    const fieldName = action.fieldName?.trim();
+
+    if (!fieldName || seen.has(fieldName)) return false;
+
+    seen.add(fieldName);
+    return true;
+  });
+}
+
+// Return all actions belonging to a particular action column.
+actionsForField(fieldName: string): GridAction[] {
+  return this.visibleActionsForField(fieldName);
+}
+
+private visibleActionsForField(fieldName: string): GridAction[] {
+  return this.actions()
+    .filter(action =>
+      action.fieldName === fieldName &&
+      this.isClickableAction(action)
+    );
+}
+
+// Distinguish clickable actions from presentation metadata.
+isClickableAction(action: GridAction): boolean {
+  return ['button', 'link'].includes(action.type?.toLowerCase());
+}
+
+isPresentationAction(action: GridAction): boolean {
+  return ['badge', 'format'].includes(action.type?.toLowerCase());
+}
+
+// Get presentation metadata for a particular field.
+presentationAction(fieldName: string, type?: string): GridAction | undefined {
+  return this.actions().find(action =>
+    action.fieldName?.toLowerCase() === fieldName.toLowerCase() &&
+    (!type || action.type?.toLowerCase() === type.toLowerCase())
+  );
+}
+
+// Format date using API-provided dateFormat.
+formatActionDate(row: T, fieldName: string): string {
+  const action = this.presentationAction(fieldName, 'format');
+  const value = this.getValue(row, fieldName);
+
+  if (this.isEmpty(value)) return '-';
+
+  const date = value instanceof Date ? value : new Date(value);
+
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  return formatDate(
+    date,
+    action?.dateFormat || 'medium',
+    'en-US'
+  );
+}
+
+// Get dynamic column width.
+actionColumnWidth(fieldName: string): string | null {
+  return this.actions().find(action =>
+    action.fieldName === fieldName &&
+    this.isClickableAction(action) &&
+    !!action.width
+  )?.width ?? null;
+}
+
+// Check whether a field has presentation metadata.
+hasPresentationAction(fieldName: string, type: string): boolean {
+  return !!this.presentationAction(fieldName, type);
+}
+
+// Get CSS class supplied by API.
+actionCssStyle(fieldName: string, type: string): string {
+  return this.presentationAction(fieldName, type)?.cssClass ?? '';
+}
 }
