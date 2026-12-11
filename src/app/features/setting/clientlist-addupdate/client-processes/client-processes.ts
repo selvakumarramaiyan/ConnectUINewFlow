@@ -485,6 +485,9 @@ export class ClientProcesses implements OnInit, OnChanges {
               showMessage(this.messages, 'success', 'Process Deleted',
                 response?.message || 'Process deleted successfully.');
               if (this.editingProcessId() === compiledId) this.cancelProcessEdit();
+              if (this.subprocessForm.controls.parentId.value === compiledId) {
+                this.cancelSubprocessEdit();
+              }
               this.loadAll();
             },
             error: (error: HttpErrorResponse) => {
