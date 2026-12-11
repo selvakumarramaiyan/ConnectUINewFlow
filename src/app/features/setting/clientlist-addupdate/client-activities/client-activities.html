@@ -60,7 +60,7 @@
                 <label for="activityEffectiveDate" class="sm:col-span-4">Effective Date <span
                         class="text-red-500">*</span></label>
                 <div class="min-w-0 sm:col-span-8">
-                    <p-datepicker inputId="activityEffectiveDate" formControlName="effectiveDate" [showIcon]="true"
+                    <p-datepicker inputId="activityEffectiveDate" formControlName="effectiveDate" [showIcon]="true" [showTime]="true" hourFormat="12"
                         iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
                         placeholder="Select effective date" [fluid]="true" appendTo="body" />
                 </div>
@@ -81,7 +81,7 @@
                     Termination Date <span class="text-red-500">*</span>
                 </label>
                 <div class="min-w-0 sm:col-span-8">
-                    <p-datepicker inputId="activityTerminationDate" formControlName="terminationDate" [showIcon]="true"
+                    <p-datepicker inputId="activityTerminationDate" formControlName="terminationDate" [showIcon]="true" [showTime]="true" hourFormat="12"
                         iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
                         placeholder="Select termination date" [fluid]="true" appendTo="body" />
                     @if (getFieldError('terminationDate')) {
@@ -298,7 +298,7 @@
                     <td>{{ activity.subprocess || '-' }}</td>
                     <td>{{ activity.activityName || '-' }}</td>
                     <td>
-                        {{ activity.effectiveDate ? (activity.effectiveDate | date:'MM/dd/yyyy') : '-' }}
+                        {{ activity.effectiveDate ? (activity.effectiveDate | date:'MM-dd-yyyy hh:mm a') : '-' }}
                     </td>
                     <td>
                         <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold"
@@ -308,7 +308,7 @@
                     </td>
                     <td>{{ activity.createdBy || '-' }}</td>
                     <td>
-                        {{ activity.createdDate ? (activity.createdDate | date:'MM/dd/yyyy hh:mm a') : '-' }}
+                        {{ activity.createdDate ? (activity.createdDate | date:'MM-dd-yyyy hh:mm a') : '-' }}
                     </td>
                 </tr>
             </ng-template>

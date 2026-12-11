@@ -14,7 +14,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../../environments/environment';
 import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
-import { formatDate, parseDate } from '../../../../shared/utils/date.utils';
+import { formatDate, formatDateTime, parseDate, parseDateTime } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
@@ -111,27 +111,28 @@ export class ClientActivities implements OnInit, OnChanges {
   // Lifecycle
   ngOnInit(): void {
     this.loadFrequencyOptions();
-    this.activityForm.controls.process.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(processId => {
-        const selectedId = Number(processId) || 0;
-        this.selectedProcess.set(selectedId);
-        this.activityForm.controls.subprocess.setValue(0, { emitEvent: false });
-        this.clientSubprocesses.set([]);
-        if (selectedId <= 0 || this.clientId <= 0) return;
-        const selectedProcess = this.clientProcesses().find(
-          item => item.compiledId === selectedId
-        );
-        if (!selectedProcess) return;
-        const masterProcess = this.masterProcesses().find(
-          item => item.processName.trim().toLowerCase() ===
-            selectedProcess.process.trim().toLowerCase()
-        );
-        const parentId = masterProcess?.id ?? selectedProcess.psid;
-        if (parentId && parentId > 0) {
-          this.loadSubprocesses(parentId);
-        }
-      });
+    // Process Change
+    // this.activityForm.controls.process.valueChanges
+    //   .pipe(takeUntilDestroyed(this.destroyRef))
+    //   .subscribe(processId => {
+    //     const selectedId = Number(processId) || 0;
+    //     this.selectedProcess.set(selectedId);
+    //     this.activityForm.controls.subprocess.setValue(0, { emitEvent: false });
+    //     this.clientSubprocesses.set([]);
+    //     if (selectedId <= 0 || this.clientId <= 0) return;
+    //     const selectedProcess = this.clientProcesses().find(
+    //       item => item.compiledId === selectedId
+    //     );
+    //     if (!selectedProcess) return;
+    //     const masterProcess = this.masterProcesses().find(
+    //       item => item.processName.trim().toLowerCase() ===
+    //         selectedProcess.process.trim().toLowerCase()
+    //     );
+    //     const parentId = masterProcess?.id ?? selectedProcess.psid;
+    //     if (parentId != null && parentId > 0) {
+    //       this.loadSubprocesses(parentId);
+    //     }
+    //   });
     this.activityForm.controls.process.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(processId => {
@@ -142,12 +143,19 @@ export class ClientActivities implements OnInit, OnChanges {
         if (selectedId <= 0 || this.clientId <= 0) return;
         this.loadSubprocesses(selectedId);
       });
+
     // Termination Date Validation
     this.activityForm.controls.active.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(active => {
-        this.updateTerminationDateValidation(active);
-      });
+      .subscribe(active => this.updateTerminationDateValidation(active));
+
+    // Standard Time Validation
+    this.activityForm.controls.standardTime.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(enabled => this.updateStandardTimeValidation(enabled));
+
+    this.updateTerminationDateValidation(this.activityForm.controls.active.value);
+    this.updateStandardTimeValidation(this.activityForm.controls.standardTime.value);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -164,12 +172,6 @@ export class ClientActivities implements OnInit, OnChanges {
         this.loadActivities();
       }
     }
-
-    this.activityForm.controls.standardTime.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(enabled => this.updateStandardTimeValidation(enabled));
-
-    this.updateStandardTimeValidation(this.activityForm.controls.standardTime.value);
   }
 
   // UI Helpers
@@ -356,9 +358,9 @@ export class ClientActivities implements OnInit, OnChanges {
       activityName: values.activityName.trim(),
       frequency: values.frequency || null,
       description: values.description.trim() || null,
-      effDate: formatDate(values.effectiveDate),
+      effDate: formatDateTime(values.effectiveDate),
       active: values.active ? 1 : 0,
-      termDate: values.active ? null : formatDate(values.terminationDate),
+      termDate: values.active ? null : formatDateTime(values.terminationDate),
       slaTat: values.turnAroundTime.trim() || null,
       slaAccuracy: accuracy,
       isStdTime: values.standardTime ? 1 : 0,
@@ -415,9 +417,9 @@ export class ClientActivities implements OnInit, OnChanges {
             activityName: data.activityName ?? '',
             frequency: data.frequency ?? '',
             description: data.description ?? '',
-            effectiveDate: parseDate(data.effDate),
+            effectiveDate: parseDateTime(data.effDate),
             active: data.active === 1,
-            terminationDate: data.active === 1 ? null : parseDate(data.termDate),
+            terminationDate: data.active === 1 ? null : parseDateTime(data.termDate),
             turnAroundTime: data.slaTat ?? '',
             accuracy: data.slaAccuracy == null ? '' : String(data.slaAccuracy),
             standardTime: data.isStdTime === 1,

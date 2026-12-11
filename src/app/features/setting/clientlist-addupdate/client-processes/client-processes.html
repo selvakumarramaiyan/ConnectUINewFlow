@@ -43,8 +43,9 @@
                     </label>
                     <div class="min-w-0 sm:col-span-8">
                         <p-datepicker inputId="processEffectiveDate" formControlName="effDate" [showIcon]="true"
-                            iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                            placeholder="Select effective date" [fluid]="true" />
+                            appendTo="body" [showTime]="true" hourFormat="12" iconDisplay="input" dateFormat="mm/dd/yy"
+                            [showButtonBar]="true" [readonlyInput]="true" placeholder="Select effective date"
+                            [fluid]="true" />
                         @if (getFieldError('process', 'effDate')) {
                         <small class="mt-1 block text-[11px] text-red-500">
                             Effective Date is required.
@@ -69,8 +70,9 @@
                     </label>
                     <div class="min-w-0 sm:col-span-8">
                         <p-datepicker inputId="processTerminationDate" formControlName="terminationDate"
-                            [showIcon]="true" iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true"
-                            [readonlyInput]="true" placeholder="Select termination date" [fluid]="true" />
+                            [showTime]="true" hourFormat="12" [showIcon]="true" iconDisplay="input"
+                            dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
+                            placeholder="Select termination date" [fluid]="true" />
                         @if (getFieldError('process', 'terminationDate')) {
                         <small class="mt-1 block text-[11px] text-red-500">
                             Termination Date is required.
@@ -160,7 +162,7 @@
                     <td>{{ process.process }}</td>
                     <td>{{ process.fte ?? '-' }}</td>
                     <td>
-                        {{ process.effDate ? (process.effDate | date:'MM/dd/yyyy') : '-' }}
+                        {{ process.effDate ? (process.effDate | date:'MM-dd-yyyy hh:mm a') : '-' }}
                     </td>
                     <td>
                         <p-tag [value]="process.active === 1 ? 'Active' : 'Inactive'"
@@ -227,8 +229,9 @@
                     </label>
                     <div class="min-w-0 sm:col-span-8">
                         <p-datepicker inputId="subprocessEffectiveDate" formControlName="effDate" [showIcon]="true"
-                            iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                            placeholder="Select effective date" [fluid]="true" />
+                            [showTime]="true" hourFormat="12" iconDisplay="input" dateFormat="mm/dd/yy"
+                            [showButtonBar]="true" [readonlyInput]="true" placeholder="Select effective date"
+                            [fluid]="true" />
                         @if (getFieldError('subprocess', 'effDate')) {
                         <small class="mt-1 block text-[11px] text-red-500">
                             Effective Date is required.
@@ -253,8 +256,9 @@
                     </label>
                     <div class="min-w-0 sm:col-span-8">
                         <p-datepicker inputId="subprocessTerminationDate" formControlName="terminationDate"
-                            [showIcon]="true" iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true"
-                            [readonlyInput]="true" placeholder="Select termination date" [fluid]="true" />
+                            [showTime]="true" hourFormat="12" [showIcon]="true" iconDisplay="input"
+                            dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
+                            placeholder="Select termination date" [fluid]="true" />
                         @if (getFieldError('subprocess', 'terminationDate')) {
                         <small class="mt-1 block text-[11px] text-red-500">
                             Termination Date is required.
@@ -347,7 +351,7 @@
                     <td>{{ subprocess.process }}</td>
                     <td>{{ subprocess.subProcess }}</td>
                     <td>
-                        {{ subprocess.effDate ? (subprocess.effDate | date:'MM/dd/yyyy') : '-' }}
+                        {{ subprocess.effDate ? (subprocess.effDate | date:'MM-dd-yyyy hh:mm a') : '-' }}
                     </td>
                     <td>
                         <p-tag [value]="subprocess.active === 1 ? 'Active' : 'Inactive'"

@@ -17,6 +17,7 @@ import { removePhoneFormat } from '../../../shared/validators/phone.validator';
 import { ClientAssign } from "../client-assign/client-assign";
 import { ButtonModule } from 'primeng/button';
 import { MultiSelectModule } from 'primeng/multiselect';
+import { formatDateTime, parseDateTime } from '../../../shared/utils/date.utils';
 
 interface DropdownOption {
   label: string;
@@ -271,7 +272,7 @@ export class UserlistAddupdate implements OnInit {
 
   private patchUser(user: ApiItem): void {
     const joining = this.pick(user, 'dateOfJoining', 'doj');
-    const parsedDate = joining ? new Date(String(joining)) : null;
+    const parsedDate = parseDateTime(joining == null ? null : String(joining));
     const roleId = this.pick(user, 'roleId', 'role_Id', 'role');
     const roleName = this.pick(user, 'roleName');
 
@@ -296,7 +297,7 @@ export class UserlistAddupdate implements OnInit {
         this.pick(user, 'pa', 'practiceAreaId', 'practiceArea'),
         this.practiceOptions()
       ),
-      dateOfJoining: parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null,
+      dateOfJoining: parsedDate,
       shiftType: this.selectValue(
         this.pick(user, 'shiftType'),
         this.shiftOptions()
@@ -372,10 +373,7 @@ export class UserlistAddupdate implements OnInit {
     append('ReportingManagerId', values.reportingManager);
     append('SuperManagerId', values.superManager);
     append('PracticeAreaId', values.practiceArea);
-    if (values.dateOfJoining) {
-      const d = values.dateOfJoining;
-      append('DateOfJoining', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
-    }
+    append('DateOfJoining', formatDateTime(values.dateOfJoining));
     append('ShiftType', values.shiftType);
     body.append('ClientIds', values.clientIds.join(','));
     append('IsManager', this.isManagerRole(values.role));
