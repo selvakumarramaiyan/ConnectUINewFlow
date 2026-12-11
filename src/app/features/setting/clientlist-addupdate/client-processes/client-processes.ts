@@ -15,13 +15,13 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../../environments/environment';
 import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
-import { parseDate, formatDate } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { startWith } from 'rxjs';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
 import { ProcessMaster, ProcessOption, ProcessRecord, SubprocessRecord } from '../../../../core/interface/client/client.models';
+import { parseDateTime, formatDateTime, parseDate } from '../../../../shared/utils/date.utils';
 
 @Component({
   selector: 'app-client-processes',
@@ -379,9 +379,9 @@ export class ClientProcesses implements OnInit, OnChanges {
           this.processForm.patchValue({
             processId: selectedProcess?.value ?? 0,
             fte: data.fte ?? null,
-            effDate: parseDate(data.effDate),
+            effDate: parseDateTime(data.effDate),
             active: data.active === 1,
-            terminationDate: data.active === 1 ? null : parseDate(data.termDate)
+            terminationDate: data.active === 1 ? null : parseDateTime(data.termDate)
           });
           this.processForm.markAsPristine();
           this.processForm.markAsUntouched();
@@ -418,10 +418,10 @@ export class ClientProcesses implements OnInit, OnChanges {
       compiledId: this.editingProcessId() ?? 0,
       clientId: this.clientId,
       process: selectedProcess.label,
-      effDate: formatDate(values.effDate),
+      effDate: formatDateTime(values.effDate),
       fte: values.fte,
       active: values.active ? 1 : 0,
-      termDate: values.active ? null : formatDate(values.terminationDate)
+      termDate: values.active ? null : formatDateTime(values.terminationDate)
     };
     this.savingProcess.set(true);
     this.http.post<ApiResponse<unknown> | null>(this.processEndpoint, payload)
@@ -529,9 +529,9 @@ export class ClientProcesses implements OnInit, OnChanges {
           this.subprocessForm.patchValue({
             parentId: data.parentId,
             subProcess: data.subProcess ?? '',
-            effDate: parseDate(data.effDate),
+            effDate: parseDateTime(data.effDate),
             active: data.active === 1,
-            terminationDate: data.active === 1 ? null : parseDate(data.termDate)
+            terminationDate: data.active === 1 ? null : parseDateTime(data.termDate)
           });
           this.subprocessForm.markAsPristine();
           this.subprocessForm.markAsUntouched();
@@ -568,8 +568,8 @@ export class ClientProcesses implements OnInit, OnChanges {
       parentId: values.parentId,
       subProcess: values.subProcess.trim(),
       active: values.active ? 1 : 0,
-      effDate: formatDate(values.effDate),
-      termDate: values.active ? null : formatDate(values.terminationDate)
+      effDate: formatDateTime(values.effDate),
+      termDate: values.active ? null : formatDateTime(values.terminationDate)
     };
     this.savingSubprocess.set(true);
     this.http.post<ApiResponse<unknown> | null>(this.subprocessEndpoint, payload)

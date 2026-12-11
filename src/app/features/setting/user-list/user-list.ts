@@ -51,7 +51,8 @@ export class UserList {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isDeleting = signal(false);
-  readonly endpoint = `${environment.apiBaseUrl}/api/users/grid`;
+  private readonly usersUrl = `${environment.apiBaseUrl}/api/users`;
+  readonly endpoint = `${this.usersUrl}/grid`;
 
   @ViewChild(GlobalTable) grid?: GlobalTable<UserRecord>;
 
@@ -119,7 +120,7 @@ export class UserList {
         this.http.delete<{
           success?: boolean;
           message?: string;
-        } | null>(`${this.endpoint}/${encodeURIComponent(String(user.user_ID))}`)
+        } | null>(`${this.usersUrl}/${user.user_ID}`)
           .pipe(
             takeUntilDestroyed(this.destroyRef),
             finalize(() => this.isDeleting.set(false))

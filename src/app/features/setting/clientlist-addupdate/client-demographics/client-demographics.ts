@@ -10,7 +10,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { MessageService } from 'primeng/api';
 import { environment } from '../../../../../environments/environment';
-import { formatDate, formatDateTime, parseDate } from '../../../../shared/utils/date.utils';
+import { formatDate, formatDateTime, parseDate, parseDateTime } from '../../../../shared/utils/date.utils';
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ClientTypeOption, ClientTypeMaster, ClientDetails, ClientSaveResult } from '../../../../core/interface/client/client.models';
@@ -263,9 +263,9 @@ export class ClientDemographics implements OnInit, OnChanges {
             phone: (data.phoneNo ?? '').replace(/\D/g, ''),
             clientType: clientType.clientType,
             otherClientType: clientType.otherClientType,
-            effectiveDate: data.startDate ? new Date(data.startDate) : null,
+            effectiveDate: parseDateTime(data.startDate),
             active,
-            terminationDate: active ? null : parseDate(data.endDate)
+            terminationDate: active ? null : parseDateTime(data.endDate)
           }, { emitEvent: false });
           this.clientNameChange.emit(data.clientName ?? '');
           this.updateTerminationValidation(active);
@@ -311,7 +311,7 @@ export class ClientDemographics implements OnInit, OnChanges {
       phoneNo: values.phone.trim() || null,
       logos: null,
       startDate: formatDateTime(values.effectiveDate),
-      endDate: values.active ? null : formatDate(values.terminationDate),
+      endDate: values.active ? null : formatDateTime(values.terminationDate),
       status: values.active ? 1 : 0,
       typeOfClient: this.isOtherClientType() ? values.otherClientType.trim() : values.clientType
     };

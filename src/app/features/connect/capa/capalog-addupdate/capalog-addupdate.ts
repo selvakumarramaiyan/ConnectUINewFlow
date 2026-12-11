@@ -15,6 +15,7 @@ import { ToastModule } from 'primeng/toast';
 import { SessionStateService } from '../../../../core/services/session-state.service';
 import { CapaDetail, CapaOption, CapaSaveRequest } from '../../../../core/interface/capa.models';
 import { CapaApiService } from '../../../../core/services/capa.service';
+import { formatDateTime, parseDateTime } from '../../../../shared/utils/date.utils';
 
 @Component({
   selector: 'app-capalog-addupdate',
@@ -266,7 +267,7 @@ export class CapalogAddupdate implements OnInit {
         subprocess: subProcessId,
         activity: detail.activityId ?? null,
         referenceId: detail.referenceID ?? detail.referenceId ?? null,
-        issueDate: this.parseDate(detail.issueDate) ?? new Date(),
+        issueDate: parseDateTime(detail.issueDate) ?? new Date(),
         hasFinancialImpact: critical === 'critical' || critical === 'high' || critical === 'yes',
         frequencyOfIssue: detail.frequencyOfIssue ?? '',
         issueDescription: detail.issueDescription ?? '',
@@ -276,7 +277,7 @@ export class CapalogAddupdate implements OnInit {
         comments: detail.comments ?? '',
         reportedBy: detail.reportedBy ?? detail.createdByName ?? '',
         processor: detail.processorId ?? null,
-        issueCorrectedDate: this.parseDate(detail.issueCorrectedDate),
+        issueCorrectedDate: parseDateTime(detail.issueCorrectedDate),
         numberOfEmployeesAffected: detail.employeesAffected ?? null,
         status: detail.status ?? 'Open'
       }, { emitEvent: false });
@@ -313,21 +314,6 @@ export class CapalogAddupdate implements OnInit {
     return !!control && control.invalid && (control.touched || this.submitted());
   }
 
-  // ==================== Date Helpers ====================
-  private formatDate(date: Date | null): string | null {
-    if (!date || Number.isNaN(date.getTime())) return null;
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
-  private parseDate(value: string | null | undefined): Date | null {
-    if (!value) return null;
-    const date = new Date(`${value.substring(0, 10)}T00:00:00`);
-    return Number.isNaN(date.getTime()) ? null : date;
-  }
-
   // ==================== Create / Update ====================
   async save(): Promise<void> {
     if (this.isSaving || this.isViewMode || this.isLoading()) return;
@@ -336,7 +322,7 @@ export class CapalogAddupdate implements OnInit {
     if (this.capaForm.invalid) return;
 
     const values = this.capaForm.getRawValue();
-    const issueDate = this.formatDate(values.issueDate);
+    const issueDate = formatDateTime(values.issueDate);
     if (!issueDate || values.numberOfErrors == null || values.client == null || values.processor == null) return;
     const criticality = this.criticalityOptions().find(option => {
       const name = option.value.toLowerCase().replace(/\s+/g, '');
@@ -374,7 +360,7 @@ export class CapalogAddupdate implements OnInit {
       reportedBy: values.reportedBy ?? '',
       processorId: values.processor,
       processorName: this.getLabel(this.processorOptions(), values.processor) || null,
-      issueCorrectedDate: this.formatDate(values.issueCorrectedDate),
+      issueCorrectedDate: formatDateTime(values.issueCorrectedDate),
       employeesAffected: values.numberOfEmployeesAffected,
       status: values.status ?? 'Open'
     };
