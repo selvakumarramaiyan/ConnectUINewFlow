@@ -18,7 +18,7 @@ import { formatDate, formatDateTime, parseDate, parseDateTime } from '../../../.
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
-import { ActivityRecord, ActivityRow, ClientProcess, ClientSubprocess, FrequencyMaster, ProcessMaster, SubprocessRecord } from '../../../../core/interface/client/client-activities.models';
+import { ActivityRecord, ActivityRow, ClientProcess, ClientSubprocess, FrequencyMaster, SubprocessRecord } from '../../../../core/interface/client/client-activities.models';
 
 type Option<T extends string | number> = { label: string; value: T };
 
@@ -67,7 +67,6 @@ export class ClientActivities implements OnInit, OnChanges {
   readonly frequencyOptions = signal<Option<string>[]>([]);
   private readonly clientProcesses = signal<ClientProcess[]>([]);
   private readonly clientSubprocesses = signal<ClientSubprocess[]>([]);
-  private readonly masterProcesses = signal<ProcessMaster[]>([]);
   readonly selectedProcess = signal<number | null>(null);
 
   // Activity Form
@@ -137,11 +136,22 @@ export class ClientActivities implements OnInit, OnChanges {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(processId => {
         const selectedId = Number(processId) || 0;
+
         this.selectedProcess.set(selectedId);
         this.activityForm.controls.subprocess.setValue(0, { emitEvent: false });
         this.clientSubprocesses.set([]);
+
         if (selectedId <= 0 || this.clientId <= 0) return;
-        this.loadSubprocesses(selectedId);
+
+        const selectedProcess = this.clientProcesses().find(
+          item => item.compiledId === selectedId
+        );
+
+        const parentId = selectedProcess?.psid;
+
+        if (parentId != null && parentId > 0) {
+          this.loadSubprocesses(parentId);
+        }
       });
 
     // Termination Date Validation
@@ -214,40 +224,65 @@ export class ClientActivities implements OnInit, OnChanges {
   }
 
   // Dropdown API
+  // Load Client Process Dropdown
   private loadDropdowns(): void {
+    if (this.clientId <= 0) return;
+
     const version = this.requestVersion;
     this.isLoadingOptions.set(true);
-    forkJoin({
-      processes: this.http.get<ApiResponse<ClientProcess[]>>(`${this.clientsUrl}/${this.clientId}/processes`,
-        { params: { includeInactive: 'false' } }),
-      subprocesses: this.http.get<ApiResponse<ClientSubprocess[]>>(`${this.clientsUrl}/${this.clientId}/subprocesses`,
-        { params: { includeInactive: 'false' } }),
-      masters: this.http.get<ApiResponse<ProcessMaster[]>>(`${this.baseUrl}/api/process`,
-        { params: { includeInactive: 'false' } })
-    }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
-      if (version === this.requestVersion) this.isLoadingOptions.set(false);
-    })).subscribe({
-      next: ({ processes, subprocesses, masters }) => {
-        if (version !== this.requestVersion) return;
-        if (!processes.success || !subprocesses.success || !masters.success) {
-          showMessage(this.messages, 'error', 'Load Failed', 'Unable to load activity dropdowns.');
-          return;
-        }
-        this.clientProcesses.set(processes.data ?? []);
-        this.clientSubprocesses.set(subprocesses.data ?? []);
-        this.masterProcesses.set(masters.data ?? []);
-        this.processOptions.set((processes.data ?? []).filter(p => p.active === 1)
-          .map(p => ({ label: p.process, value: p.compiledId })));
-      },
-      error: error => this.showError(error, 'Unable to load activity dropdowns.')
-    });
+
+    this.http.get<ApiResponse<ClientProcess[]>>(
+      `${this.clientsUrl}/${this.clientId}/processes`,
+      { params: { includeInactive: 'false' } }
+    )
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          if (version === this.requestVersion) {
+            this.isLoadingOptions.set(false);
+          }
+        })
+      )
+      .subscribe({
+        next: response => {
+          if (version !== this.requestVersion) return;
+
+          if (response.success && Array.isArray(response.data)) {
+            this.clientProcesses.set(response.data);
+
+            this.processOptions.set(
+              response.data
+                .filter(item => item.active === 1)
+                .map(item => ({
+                  label: item.process,
+                  value: item.compiledId
+                }))
+            );
+          } else {
+            showMessage(
+              this.messages,
+              'error',
+              'Load Failed',
+              response.message || 'Unable to load processes.'
+            );
+          }
+        },
+        error: error => this.showError(error, 'Unable to load processes.')
+      });
   }
 
+  // Load Subprocesses for Selected Process PSID
   loadSubprocesses(parentId: number): void {
     this.clientSubprocesses.set([]);
+
     if (this.clientId <= 0 || parentId <= 0) return;
+
+    const clientId = this.clientId;
+    const version = this.requestVersion;
+    const selectedProcessId = this.activityForm.controls.process.value;
+
     this.http.get<ApiResponse<SubprocessRecord[]>>(
-      `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses`,
+      `${this.clientsUrl}/${clientId}/subprocesses`,
       {
         params: {
           parentId: String(parentId),
@@ -258,6 +293,9 @@ export class ClientActivities implements OnInit, OnChanges {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
+          if (version !== this.requestVersion ||
+            selectedProcessId !== this.activityForm.controls.process.value) return;
+
           if (response.success && Array.isArray(response.data)) {
             this.clientSubprocesses.set(response.data);
           } else {
@@ -270,12 +308,10 @@ export class ClientActivities implements OnInit, OnChanges {
           }
         },
         error: (error: HttpErrorResponse) => {
-          showMessage(
-            this.messages,
-            'error',
-            'Load Failed',
-            error.error?.message || 'Unable to load subprocesses.'
-          );
+          if (version !== this.requestVersion ||
+            selectedProcessId !== this.activityForm.controls.process.value) return;
+
+          this.showError(error, 'Unable to load subprocesses.');
         }
       });
   }
@@ -411,6 +447,12 @@ export class ClientActivities implements OnInit, OnChanges {
           const data = response.data;
           this.editingId.set(data.aid);
           this.selectedProcess.set(data.processId);
+
+          const selectedProcess = this.clientProcesses().find(
+            item => item.compiledId === data.processId
+          );
+
+          const parentId = selectedProcess?.psid;
           this.activityForm.patchValue({
             process: data.processId,
             subprocess: data.subProcessId,
@@ -431,7 +473,9 @@ export class ClientActivities implements OnInit, OnChanges {
             clientSpoc2: data.clientSpocTwo ?? '',
             clientSpoc3: data.clientSpocThree ?? ''
           }, { emitEvent: false });
-
+          if (parentId != null && parentId > 0) {
+            this.loadSubprocesses(parentId);
+          }
           this.updateStandardTimeValidation(data.isStdTime === 1);
           this.updateTerminationDateValidation(data.active === 1);
           this.isEditing.set(true);

@@ -60,9 +60,10 @@
                 <label for="activityEffectiveDate" class="sm:col-span-4">Effective Date <span
                         class="text-red-500">*</span></label>
                 <div class="min-w-0 sm:col-span-8">
-                    <p-datepicker inputId="activityEffectiveDate" formControlName="effectiveDate" [showIcon]="true" [showTime]="true" hourFormat="12"
-                        iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                        placeholder="Select effective date" [fluid]="true" appendTo="body" />
+                    <p-datepicker inputId="activityEffectiveDate" formControlName="effectiveDate" [showIcon]="true"
+                        [showTime]="true" hourFormat="12" iconDisplay="input" dateFormat="mm/dd/yy"
+                        [showButtonBar]="true" [readonlyInput]="true" placeholder="Select effective date" [fluid]="true"
+                        appendTo="body" />
                 </div>
             </div>
             <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
@@ -81,9 +82,10 @@
                     Termination Date <span class="text-red-500">*</span>
                 </label>
                 <div class="min-w-0 sm:col-span-8">
-                    <p-datepicker inputId="activityTerminationDate" formControlName="terminationDate" [showIcon]="true" [showTime]="true" hourFormat="12"
-                        iconDisplay="input" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                        placeholder="Select termination date" [fluid]="true" appendTo="body" />
+                    <p-datepicker inputId="activityTerminationDate" formControlName="terminationDate" [showIcon]="true"
+                        [showTime]="true" hourFormat="12" iconDisplay="input" dateFormat="mm/dd/yy"
+                        [showButtonBar]="true" [readonlyInput]="true" placeholder="Select termination date"
+                        [fluid]="true" appendTo="body" />
                     @if (getFieldError('terminationDate')) {
                     <small class="mt-1 block text-[11px] text-red-500">
                         Termination Date is required.
@@ -283,7 +285,7 @@
                         <div class="flex items-center gap-1">
                             <p-button type="button" icon="pi pi-pencil" styleClass="connect-action-edit"
                                 ariaLabel="Edit activity" pTooltip="Edit" tooltipPosition="top"
-                                [disabled]="readOnly || isLoading() || isSaving() || isDeleting()"
+                                [disabled]="readOnly || isLoading() || isLoadingOptions() || isSaving() || isDeleting()"
                                 (onClick)="editActivity(activity)" />
 
                             <!-- Delete Activity -->
