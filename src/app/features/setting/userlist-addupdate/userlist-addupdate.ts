@@ -114,25 +114,34 @@ export class UserlistAddupdate implements OnInit {
     this.userForm.controls.isMFA.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.syncEmailNotify());
-    const idParam = this.route.snapshot.paramMap.get('id');
+
+    const params = this.route.snapshot.queryParamMap;
+    const mode = params.get('mode');
+    const idParam = params.get('id');
+
+    // Validate mode
+    if (mode !== 'add' && mode !== 'edit' && mode !== 'view') {
+      this.showError('Invalid user operation.');
+      this.userForm.disable({ emitEvent: false });
+      return;
+    }
+    this.isEditMode.set(mode === 'edit' || mode === 'view');
 
     // Add User
-    if (!idParam) {
+    if (mode === 'add') {
       this.loadOptions();
       return;
     }
 
+    // Edit / View User
     const id = Number(idParam);
-
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    if (idParam === null || !Number.isSafeInteger(id) || id <= 0) {
       this.showError('Invalid user ID.');
       this.userForm.disable({ emitEvent: false });
       return;
     }
 
-    // Edit / View User
     this.editingId = id;
-    this.isEditMode.set(true);
     this.assignmentUserId.set(id);
     this.loadOptionsAndUser(id);
   }

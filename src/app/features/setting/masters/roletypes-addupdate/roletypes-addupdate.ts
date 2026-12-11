@@ -46,21 +46,28 @@ export class RoletypesAddupdate {
   });
 
   ngOnInit(): void {
-    const routePath = this.route.snapshot.routeConfig?.path ?? '';
-    const isView = routePath.includes('/view/');
-    const isEdit = routePath.includes('/edit/');
+    const params = this.route.snapshot.queryParamMap;
+    const mode = params.get('mode') ?? 'add';
 
-    this.isViewMode.set(isView);
-    this.isEditMode.set(isEdit);
+    this.isViewMode.set(mode === 'view');
+    this.isEditMode.set(mode === 'edit');
 
-    if (!isView && !isEdit) {
+    if (!['add', 'edit', 'view'].includes(mode)) {
+      this.showError('Invalid Role Type operation.');
+      this.roleTypeForm.disable({ emitEvent: false });
+      return;
+    }
+
+    if (mode === 'add') {
+      this.roleId = 0;
       this.roleTypeForm.reset({
-        roleName: '', active: true
+        roleName: '',
+        active: true
       });
       return;
     }
 
-    const idParam = this.route.snapshot.paramMap.get('roleId');
+    const idParam = params.get('roleId');
     const id = Number(idParam);
 
     if (idParam === null || !Number.isSafeInteger(id) || id <= 0) {
@@ -276,7 +283,7 @@ export class RoletypesAddupdate {
   }
 
   private navigateToList(): void {
-      void this.router.navigateByUrl(this.listUrl);
+    void this.router.navigateByUrl(this.listUrl);
   }
 
   cancel(): void {

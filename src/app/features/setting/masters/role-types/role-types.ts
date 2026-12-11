@@ -125,7 +125,24 @@ export class RoleTypes {
   }
 
   addRoleType(): void {
-    this.router.navigate(['add'], { relativeTo: this.route });
+    void this.router.navigate(['form'], {
+      relativeTo: this.route,
+      queryParams: { mode: 'add' }
+    });
+  }
+
+  editRoleType(roleId: number): void {
+    void this.router.navigate(['form'], {
+      relativeTo: this.route,
+      queryParams: { mode: 'edit', roleId }
+    });
+  }
+
+  viewRoleType(roleId: number): void {
+    void this.router.navigate(['form'], {
+      relativeTo: this.route,
+      queryParams: { mode: 'view', roleId }
+    });
   }
 
   onAction(event: GridActionEvent<Record<string, any>>): void {
@@ -155,15 +172,7 @@ export class RoleTypes {
         break;
     }
   }
-
-  viewRoleType(roleId: number): void {
-    this.router.navigate(['view', roleId], { relativeTo: this.route });
-  }
-
-  editRoleType(roleId: number): void {
-    this.router.navigate(['edit', roleId], { relativeTo: this.route });
-  }
-
+  
   deactivateRoleType(role: RoleTypeResponseDto): void {
     if (this.isLoading || role.roleId <= 0) return;
 
