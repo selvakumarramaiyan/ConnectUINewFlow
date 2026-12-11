@@ -67,12 +67,12 @@
 
         <ng-template pTemplate="header">
             <tr class="bg-[#faf7ff]">
-                @if (actions().length) {
-                <th class="!px-2 !py-2">
-                    Actions
+               @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
+                <th class="!px-2 !py-2"
+                    [style.width]="actionColumnWidth(actionColumn.fieldName)">
+                    {{ actionColumn.label }}
                 </th>
                 }
-
                 @for (column of columns(); track column.field) {
                 <th class="!px-2 !py-2" [style.width]="column.width"
                     [attr.aria-sort]="isSorted(column) ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : null"
@@ -95,16 +95,40 @@
         <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
             <tr class="transition-colors hover:!bg-[#fcfaff]" (click)="rowClick.emit(row)">
 
-                @if (actions().length) {
-                <td class="!px-2 !py-1">
+              @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
+                <td class="!px-2 !py-1"
+                    [style.width]="actionColumnWidth(actionColumn.fieldName)">
+
                     <div class="flex items-center gap-1">
-                        @for (action of visibleActions(row); track $index) {
-                        <button type="button" (click)="onAction(action, row, $event)" [attr.aria-label]="action.label"
-                            [title]="action.label" [ngClass]="action.variant === 'danger'
-                                ? ['!bg-[#fff1f2]', '!text-[#e11d48]', 'hover:!bg-[#ffe4e6]']
-                                : []" class="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center 
-                                justify-center rounded-md border-0 bg-[#f3e8ff] p-0 text-[#7c3aed] 
-                                transition-colors hover:bg-[#e9d5ff]">
+                        @for (action of actionsForField(actionColumn.fieldName); track $index) {
+
+                        @if (action.type === 'link') {
+                        <a href="#"
+                            (click)="onAction(action, row, $event)"
+                            [attr.aria-label]="action.label"
+                            [title]="action.label"
+                            [ngClass]="action.cssClass || ''"
+                            class="inline-flex cursor-pointer items-center gap-1 text-purple-700 hover:underline">
+
+                            @if (action.icon) {
+                            <i [class]="action.icon" aria-hidden="true"></i>
+                            }
+
+                        <!-- {{ action.label }} -->
+                        </a>
+                        } @else {
+                        <button type="button"
+                            (click)="onAction(action, row, $event)"
+                            [attr.aria-label]="action.label"
+                            [title]="action.label"
+                            [ngClass]="[
+                                'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 p-0 transition-colors',
+                                action.cssClass || '',
+                                action.variant === 'danger'
+                                    ? '!bg-[#fff1f2] !text-[#e11d48] hover:!bg-[#ffe4e6]'
+                                    : 'bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]'
+                            ]">
+
                             @if (action.icon) {
                             <i [class]="action.icon" class="!text-[14px]" aria-hidden="true"></i>
                             } @else {
@@ -112,36 +136,42 @@
                             }
                         </button>
                         }
+
+                        }
                     </div>
                 </td>
                 }
+@for (column of columns(); track column.field) {
+    <td class="!px-2 !py-1">
 
-                @for (column of columns(); track column.field) {
-                <td class="!px-2 !py-1">
-                    @if (column.type === 'boolean' || column.type === 'badge') {
+        @if (hasPresentationAction(column.field, 'badge')) {
 
-                    @if (column.field.toLowerCase() === 'active') {
-                    <p-tag styleClass="!px-2 !py-1 !text-[14px] !leading-4"
-                        [value]="isActive(getValue(row, column.field)) ? 'Active' : 'Inactive'"
-                        [severity]="isActive(getValue(row, column.field)) ? 'success' : 'danger'" />
+            @if (!isEmpty(getValue(row, column.field))) {
+                <span [attr.style]="actionCssStyle(column.field, 'badge')">
+                    {{ getValue(row, column.field) }}
+                </span>
+            } @else {
+                <span>-</span>
+            }
 
-                    } @else if (!isEmpty(getValue(row, column.field))) {
-                    <p-tag styleClass="!px-2 !py-1 !text-[14px] !leading-4" [value]="displayValue(row, column)"
-                        [severity]="getBadgeSeverity(row, column)" />
-                    } @else {
-                    <span>-</span>
-                    }
-                    } @else {
-                    <span>{{ displayValue(row, column) }}</span>
-                    }
-                </td>
-                }
+        } @else if (hasPresentationAction(column.field, 'format')) {
+
+            <span [attr.style]="actionCssStyle(column.field, 'format')">
+                {{ formatActionDate(row, column.field) }}
+            </span>
+
+        } @else {
+            <span>{{ displayValue(row, column) }}</span>
+        }
+
+    </td>
+}
             </tr>
         </ng-template>
 
         <ng-template pTemplate="emptymessage">
             <tr>
-                <td [attr.colspan]="columns().length + (actions().length ? 1 : 0)" class="!px-2 !py-1">
+                <td [attr.colspan]="columns().length + actionColumns().length" class="!px-2 !py-1">
                     @if (loading()) {
                     <div class="flex flex-col items-center justify-center gap-3 py-14 text-[#7a83a0]">
                         <i class="pi pi-spin pi-spinner !text-[25px]"></i>
