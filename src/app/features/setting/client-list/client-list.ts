@@ -37,10 +37,43 @@ export class ClientList {
   // readonly endpoint = `${environment.apiBaseUrl}/api/Clients/grid`;
   private readonly clientsUrl = `${environment.apiBaseUrl}/api/Clients`;
   readonly endpoint = `${this.clientsUrl}/grid`;
+  private readonly clientFormRoute = '/app/connect/setting/client-management/form';
 
   // Add Client
   addClient(): void {
-    void this.router.navigateByUrl('/app/connect/setting/client-management/add');
+    void this.router.navigate([this.clientFormRoute], {
+      queryParams: { mode: 'add' }
+    });
+  }
+
+  // View Client
+  viewClient(client: ClientRecord): void {
+    const id = this.getClientId(client);
+
+    if (id === null) {
+      this.showError('Client ID is missing.');
+      return;
+    }
+
+    void this.router.navigate([this.clientFormRoute], {
+      queryParams: { mode: 'view', id },
+      state: { client }
+    });
+  }
+
+  // Edit Client
+  editClient(client: ClientRecord): void {
+    const id = this.getClientId(client);
+
+    if (id === null) {
+      this.showError('Client ID is missing.');
+      return;
+    }
+
+    void this.router.navigate([this.clientFormRoute], {
+      queryParams: { mode: 'edit', id },
+      state: { client }
+    });
   }
 
   // Handle GlobalTable Actions
@@ -78,37 +111,6 @@ export class ClientList {
     return id !== undefined && Number.isSafeInteger(id) && id > 0
       ? id
       : null;
-  }
-
-  // View Client
-  viewClient(client: ClientRecord): void {
-    const id = this.getClientId(client);
-    if (id === null) {
-      this.showError('Client ID is missing.');
-      return;
-    }
-
-    void this.router.navigate(
-      ['/app/connect/setting/client-management', id, 'edit'],
-      {
-        queryParams: { mode: 'view' },
-        state: { client }
-      }
-    );
-  }
-
-  // Edit Client
-  editClient(client: ClientRecord): void {
-    const id = this.getClientId(client);
-    if (id === null) {
-      this.showError('Client ID is missing.');
-      return;
-    }
-
-    void this.router.navigate(
-      ['/app/connect/setting/client-management', id, 'edit'],
-      { state: { client } }
-    );
   }
 
   // Delete / Deactivate Client

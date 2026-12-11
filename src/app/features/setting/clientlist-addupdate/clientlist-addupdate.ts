@@ -80,19 +80,35 @@ export class ClientlistAddupdate implements OnInit {
 
   // Initialization
   ngOnInit(): void {
-    this.isViewMode.set(this.route.snapshot.queryParamMap.get('mode') === 'view');
+    const params = this.route.snapshot.queryParamMap;
+    const mode = params.get('mode');
+    const idParam = params.get('id');
 
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (!idParam) return;
+    if (mode !== 'add' && mode !== 'edit' && mode !== 'view') {
+      this.showMessage('error', 'Invalid Operation', 'Invalid client operation.');
+      return;
+    }
 
+    this.isViewMode.set(mode === 'view');
+    this.isEditMode.set(mode === 'edit' || mode === 'view');
+
+    // Add Client
+    if (mode === 'add') {
+      this.editingId = 0;
+      this.currentStep.set(0);
+      this.updateClientSteps();
+      return;
+    }
+
+    // Edit / View Client
     const id = Number(idParam);
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    if (idParam === null || !Number.isSafeInteger(id) || id <= 0) {
       this.showMessage('error', 'Invalid Client', 'Invalid client ID.');
       return;
     }
 
     this.editingId = id;
-    this.isEditMode.set(true);
+    this.currentStep.set(0);
     this.updateClientSteps();
   }
 

@@ -6,6 +6,8 @@ import { SIDEBAR_PROJECTS } from './layouts/data/sidebar-menu.data';
 import { SidebarMenuItem } from './core/interface/sidebar-menu.models';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
+
+// ROLE PERMISSIONS
 const SUPER_ADMIN_ONLY: UserRole[] = [
   UserRole.SuperAdmin
 ];
@@ -14,18 +16,22 @@ const CONNECT_ROLES: UserRole[] = [
   UserRole.Manager,
   UserRole.User
 ];
+
 const CONNECT_ANALYTICS_ROLES: UserRole[] = [
   UserRole.SuperAdmin,
   UserRole.Manager
 ];
+
 const CONNECT_PORTAL_ROLES: UserRole[] = [
   UserRole.SuperAdmin,
   UserRole.Client
 ];
+
 const LMS_ADMIN_ROLES: UserRole[] = [
   UserRole.SuperAdmin,
   UserRole.LMSAdmin
 ];
+
 const LEARN_HUB_ROLES: UserRole[] = [
   UserRole.SuperAdmin,
   UserRole.Auditor,
@@ -37,44 +43,36 @@ const LEARN_HUB_ROLES: UserRole[] = [
   UserRole.Bot,
   UserRole.PracticeLead
 ];
+
+// GENERATED SIDEBAR ROUTES
 function getMenuAllowedRoles(path: string): UserRole[] {
-  if (path.startsWith('connect/setting/')) {
-    return SUPER_ADMIN_ONLY;
-  }
-  if (path.startsWith('connect/analytics/')) {
-    return CONNECT_ANALYTICS_ROLES;
-  }
-  if (path.startsWith('connect/')) {
-    return CONNECT_ROLES;
-  }
-  if (path.startsWith('connect-portal/')) {
-    return CONNECT_PORTAL_ROLES;
-  }
+  if (path.startsWith('connect/setting/')) return SUPER_ADMIN_ONLY;
+  if (path.startsWith('connect/analytics/')) return CONNECT_ANALYTICS_ROLES;
+  if (path.startsWith('connect/')) return CONNECT_ROLES;
+  if (path.startsWith('connect-portal/')) return CONNECT_PORTAL_ROLES;
+
   if (path.startsWith('learn-hub/') && (
     path.includes('/soft-skills-training-setting/') ||
     path.includes('/menu-setting/') ||
     path.endsWith('/menu-setting')
-  )) {
-    return LMS_ADMIN_ROLES;
-  }
-  if (path.startsWith('learn-hub/')) {
-    return LEARN_HUB_ROLES;
-  }
+  )) return LMS_ADMIN_ROLES;
+
+  if (path.startsWith('learn-hub/')) return LEARN_HUB_ROLES;
   return [];
 }
+
 function createMenuRoutes(items: SidebarMenuItem[]): Routes {
   const routes: Routes = [];
+
   for (const item of items) {
     if (item.children !== undefined) {
-      routes.push(
-        ...createMenuRoutes(item.children)
-      );
+      routes.push(...createMenuRoutes(item.children));
       continue;
     }
-    if (!item.route) {
-      continue;
-    }
+
+    if (!item.route) continue;
     const routePath = item.route.replace(/^\/?app\//, '');
+
     routes.push({
       path: routePath,
       data: {
@@ -88,30 +86,42 @@ function createMenuRoutes(items: SidebarMenuItem[]): Routes {
   }
   return routes;
 }
-const menuRoutes: Routes = SIDEBAR_PROJECTS.flatMap(project => createMenuRoutes(project.items));
+
+const menuRoutes: Routes = SIDEBAR_PROJECTS.flatMap(
+  project => createMenuRoutes(project.items)
+);
+
+// APPLICATION LANDING GUARD
 const appLandingGuard: CanActivateFn = () => {
   const router = inject(Router);
   const session = inject(SessionStateService);
+
   if (!session.isAuthenticated()) {
     return router.createUrlTree(['/login']);
   }
+
   switch (session.userRole()) {
     case UserRole.Client:
       return router.createUrlTree(['/app/connect-portal/dashboard']);
+
     case UserRole.SuperAdmin:
     case UserRole.Manager:
     case UserRole.User:
       return router.createUrlTree(['/app/connect/dashboard']);
+
     case UserRole.LMSAdmin:
     case UserRole.Auditor:
     case UserRole.TeamLead:
     case UserRole.PracticeLead:
     case UserRole.Bot:
       return router.createUrlTree(['/app/learn-hub/dashboard']);
+
     default:
       return router.createUrlTree(['/access-denied']);
   }
 };
+
+// APPLICATION ROUTES
 export const routes: Routes = [
   {
     path: '',
@@ -143,16 +153,6 @@ export const routes: Routes = [
         .then(m => m.Setpassword)
   },
   {
-    path: 'access-denied',
-    title: 'Access Denied | CONNECT',
-    data: {
-      pageTitle: 'Access Denied'
-    },
-    loadComponent: () =>
-      import('./features/placeholder/placeholder')
-        .then(m => m.Placeholder)
-  },
-  {
     path: 'connect/my-profile',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -180,6 +180,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./layouts/main-layout/main-layout')
         .then(m => m.MainLayout),
+
     children: [
       {
         path: '',
@@ -199,28 +200,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/dashboard/dashboard')
             .then(m => m.Dashboard)
-      },
-      {
-        path: 'connect/production',
-        title: 'Production | CONNECT',
-        data: {
-          pageTitle: 'Production',
-          allowedRoles: CONNECT_ROLES
-        },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder')
-            .then(m => m.Placeholder)
-      },
-      {
-        path: 'connect/view-sop',
-        title: 'View SOP | CONNECT',
-        data: {
-          pageTitle: 'View SOP',
-          allowedRoles: CONNECT_ROLES
-        },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder')
-            .then(m => m.Placeholder)
       },
       {
         path: 'connect/capa-tracker',
@@ -245,50 +224,6 @@ export const routes: Routes = [
             .then(m => m.CapalogAddupdate)
       },
       {
-        path: 'connect/analytics/by-client',
-        title: 'Analytics By Client | CONNECT',
-        data: {
-          pageTitle: 'By Client',
-          allowedRoles: CONNECT_ANALYTICS_ROLES
-        },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder')
-            .then(m => m.Placeholder)
-      },
-      {
-        path: 'connect/analytics/by-processor',
-        title: 'Analytics By Processor | CONNECT',
-        data: {
-          pageTitle: 'By Processor',
-          allowedRoles: CONNECT_ANALYTICS_ROLES
-        },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder')
-            .then(m => m.Placeholder)
-      },
-      {
-        path: 'connect/analytics/employee-monitor',
-        title: 'Employee Monitor | CONNECT',
-        data: {
-          pageTitle: 'Employee Monitor',
-          allowedRoles: CONNECT_ANALYTICS_ROLES
-        },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder')
-            .then(m => m.Placeholder)
-      },
-      {
-        path: 'connect/reports',
-        title: 'Reports | CONNECT',
-        data: {
-          pageTitle: 'Reports',
-          allowedRoles: CONNECT_ROLES
-        },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder')
-            .then(m => m.Placeholder)
-      },
-      {
         path: 'connect/setting/user-management',
         title: 'User Management | CONNECT',
         data: {
@@ -300,21 +235,10 @@ export const routes: Routes = [
             .then(m => m.UserList)
       },
       {
-        path: 'connect/setting/user-management/add',
-        title: 'Add User | CONNECT',
+        path: 'connect/setting/user-management/form',
+        title: 'User Account | CONNECT',
         data: {
-          pageTitle: 'Add User',
-          allowedRoles: SUPER_ADMIN_ONLY
-        },
-        loadComponent: () =>
-          import('./features/setting/userlist-addupdate/userlist-addupdate')
-            .then(m => m.UserlistAddupdate)
-      },
-      {
-        path: 'connect/setting/user-management/:id/edit',
-        title: 'Edit User | CONNECT',
-        data: {
-          pageTitle: 'Edit User',
+          pageTitle: 'User Account',
           allowedRoles: SUPER_ADMIN_ONLY
         },
         loadComponent: () =>
@@ -333,28 +257,16 @@ export const routes: Routes = [
             .then(m => m.ClientList)
       },
       {
-        path: 'connect/setting/client-management/add',
-        title: 'Add Client | CONNECT',
+        path: 'connect/setting/client-management/form',
+        title: 'Client Account | CONNECT',
         data: {
-          pageTitle: 'Add Client',
+          pageTitle: 'Client Account',
           allowedRoles: SUPER_ADMIN_ONLY
         },
         loadComponent: () =>
           import('./features/setting/clientlist-addupdate/clientlist-addupdate')
             .then(m => m.ClientlistAddupdate)
       },
-      {
-        path: 'connect/setting/client-management/:id/edit',
-        title: 'Edit Client | CONNECT',
-        data: {
-          pageTitle: 'Edit Client',
-          allowedRoles: SUPER_ADMIN_ONLY
-        },
-        loadComponent: () =>
-          import('./features/setting/clientlist-addupdate/clientlist-addupdate')
-            .then(m => m.ClientlistAddupdate)
-      },
-      // CONNECT - ROLE TYPES MASTER
       {
         path: 'connect/setting/masters/role-types',
         title: 'Role Types | CONNECT',
@@ -367,76 +279,15 @@ export const routes: Routes = [
             .then(m => m.RoleTypes)
       },
       {
-        path: 'connect/setting/masters/role-types',
-        title: 'Role Types | CONNECT',
+        path: 'connect/setting/masters/role-types/form',
+        title: 'Role Type | CONNECT',
         data: {
-          pageTitle: 'Role Types',
-          allowedRoles: SUPER_ADMIN_ONLY
-        },
-        loadComponent: () =>
-          import('./features/setting/masters/role-types/role-types')
-            .then(m => m.RoleTypes)
-      },
-
-      // Add Role Type
-      {
-        path: 'connect/setting/masters/role-types/add',
-        title: 'Add Role Type | CONNECT',
-        data: {
-          pageTitle: 'Add Role Type',
+          pageTitle: 'Role Type',
           allowedRoles: SUPER_ADMIN_ONLY
         },
         loadComponent: () =>
           import('./features/setting/masters/roletypes-addupdate/roletypes-addupdate')
             .then(m => m.RoletypesAddupdate)
-      },
-
-      // Edit Role Type
-      {
-        path: 'connect/setting/masters/role-types/edit/:roleId',
-        title: 'Update Role Type | CONNECT',
-        data: {
-          pageTitle: 'Update Role Type',
-          allowedRoles: SUPER_ADMIN_ONLY
-        },
-        loadComponent: () =>
-          import('./features/setting/masters/roletypes-addupdate/roletypes-addupdate')
-            .then(m => m.RoletypesAddupdate)
-      },
-
-      // View Role Type
-      {
-        path: 'connect/setting/masters/role-types/view/:roleId',
-        title: 'View Role Type | CONNECT',
-        data: {
-          pageTitle: 'View Role Type',
-          allowedRoles: SUPER_ADMIN_ONLY
-        },
-        loadComponent: () =>
-          import('./features/setting/masters/roletypes-addupdate/roletypes-addupdate')
-            .then(m => m.RoletypesAddupdate)
-      },
-      {
-        path: 'connect/setting/spli/bdm',
-        title: 'SPLI BDM | CONNECT',
-        data: {
-          pageTitle: 'BDM',
-          allowedRoles: SUPER_ADMIN_ONLY
-        },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder')
-            .then(m => m.Placeholder)
-      },
-      {
-        path: 'connect/setting/spli/agency',
-        title: 'SPLI Agency | CONNECT',
-        data: {
-          pageTitle: 'Agency',
-          allowedRoles: SUPER_ADMIN_ONLY
-        },
-        loadComponent: () =>
-          import('./features/placeholder/placeholder')
-            .then(m => m.Placeholder)
       },
       {
         path: 'connect/user-profile/my-profile',
@@ -472,35 +323,10 @@ export const routes: Routes = [
             .then(m => m.LoginHistory)
       },
       {
-        path: 'learn-hub/soft-skills-training-setting/add-and-update-process',
-        title: 'Add and Update Process | CONNECT',
+        path: 'learn-hub/soft-skills-training-setting/form',
+        title: 'Soft Skills Training Settings | CONNECT',
         data: {
-          mode: 'process',
-          pageTitle: 'Add and Update Process',
-          allowedRoles: LMS_ADMIN_ROLES
-        },
-        loadComponent: () =>
-          import('./features/learn-hub/training-setting/training-setting')
-            .then(m => m.TrainingSetting)
-      },
-      {
-        path: 'learn-hub/soft-skills-training-setting/add-and-update-module',
-        title: 'Add and Update Module | CONNECT',
-        data: {
-          mode: 'module',
-          pageTitle: 'Add and Update Module',
-          allowedRoles: LMS_ADMIN_ROLES
-        },
-        loadComponent: () =>
-          import('./features/learn-hub/training-setting/training-setting')
-            .then(m => m.TrainingSetting)
-      },
-      {
-        path: 'learn-hub/soft-skills-training-setting/add-and-update-subprocess',
-        title: 'Add and Update SubProcess | CONNECT',
-        data: {
-          mode: 'subprocess',
-          pageTitle: 'Add and Update SubProcess',
+          pageTitle: 'Soft Skills Training Settings',
           allowedRoles: LMS_ADMIN_ROLES
         },
         loadComponent: () =>
@@ -551,9 +377,108 @@ export const routes: Routes = [
           import('./features/learn-hub/soft-skills-content/soft-skills-content')
             .then(m => m.SoftSkillsContent)
       },
+      //Need te remove
+      {
+        path: 'connect/production',
+        title: 'Production | CONNECT',
+        data: {
+          pageTitle: 'Production',
+          allowedRoles: CONNECT_ROLES
+        },
+        loadComponent: () =>
+          import('./features/placeholder/placeholder')
+            .then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/view-sop',
+        title: 'View SOP | CONNECT',
+        data: {
+          pageTitle: 'View SOP',
+          allowedRoles: CONNECT_ROLES
+        },
+        loadComponent: () =>
+          import('./features/placeholder/placeholder')
+            .then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/analytics/by-client',
+        title: 'Analytics By Client | CONNECT',
+        data: {
+          pageTitle: 'By Client',
+          allowedRoles: CONNECT_ANALYTICS_ROLES
+        },
+        loadComponent: () =>
+          import('./features/placeholder/placeholder')
+            .then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/analytics/by-processor',
+        title: 'Analytics By Processor | CONNECT',
+        data: {
+          pageTitle: 'By Processor',
+          allowedRoles: CONNECT_ANALYTICS_ROLES
+        },
+        loadComponent: () =>
+          import('./features/placeholder/placeholder')
+            .then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/analytics/employee-monitor',
+        title: 'Employee Monitor | CONNECT',
+        data: {
+          pageTitle: 'Employee Monitor',
+          allowedRoles: CONNECT_ANALYTICS_ROLES
+        },
+        loadComponent: () =>
+          import('./features/placeholder/placeholder')
+            .then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/reports',
+        title: 'Reports | CONNECT',
+        data: {
+          pageTitle: 'Reports',
+          allowedRoles: CONNECT_ROLES
+        },
+        loadComponent: () =>
+          import('./features/placeholder/placeholder')
+            .then(m => m.Placeholder)
+      },
+      {
+        path: 'access-denied',
+        title: 'Access Denied | CONNECT',
+        data: { pageTitle: 'Access Denied' },
+        loadComponent: () =>
+          import('./features/placeholder/placeholder')
+            .then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/setting/spli/bdm',
+        title: 'SPLI BDM | CONNECT',
+        data: {
+          pageTitle: 'BDM',
+          allowedRoles: SUPER_ADMIN_ONLY
+        },
+        loadComponent: () =>
+          import('./features/placeholder/placeholder')
+            .then(m => m.Placeholder)
+      },
+      {
+        path: 'connect/setting/spli/agency',
+        title: 'SPLI Agency | CONNECT',
+        data: {
+          pageTitle: 'Agency',
+          allowedRoles: SUPER_ADMIN_ONLY
+        },
+        loadComponent: () =>
+          import('./features/placeholder/placeholder')
+            .then(m => m.Placeholder)
+      },
+
       ...menuRoutes
     ]
   },
+
   {
     path: '**',
     redirectTo: 'login'

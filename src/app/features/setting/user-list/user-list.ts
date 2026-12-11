@@ -53,30 +53,45 @@ export class UserList {
   readonly isDeleting = signal(false);
   private readonly usersUrl = `${environment.apiBaseUrl}/api/users`;
   readonly endpoint = `${this.usersUrl}/grid`;
+  readonly userFormRoute = '/app/connect/setting/user-management/form';
 
   @ViewChild(GlobalTable) grid?: GlobalTable<UserRecord>;
 
   addUser(): void {
-    void this.router.navigateByUrl('/app/connect/setting/user-management/add');
+    void this.router.navigate([this.userFormRoute], {
+      queryParams: { mode: 'add' }
+    });
+  }
+
+  editUser(userId: number, user?: UserRecord): void {
+    void this.router.navigate([this.userFormRoute], {
+      queryParams: { mode: 'edit', id: userId },
+      state: user ? { user } : undefined
+    });
+  }
+
+  viewUser(userId: number, user?: UserRecord): void {
+    void this.router.navigate([this.userFormRoute], {
+      queryParams: { mode: 'view', id: userId },
+      state: user ? { user } : undefined
+    });
   }
 
   // Handle API-defined action names
   onAction(event: GridActionEvent<Record<string, any>>): void {
     const user = event.row as UserRecord;
+    const userId = Number(user['userId'] ?? user['user_ID']);
 
     switch (event.method) {
       case 'viewUser':
-        this.viewUser(user);
+        this.viewUser(userId, user);
         break;
 
       case 'editUser':
-        this.editUser(user);
+        this.editUser(userId, user);
         break;
 
       case 'deleteUser':
-        this.deleteUser(user);
-        break;
-
       case 'deactivateUser':
         this.deleteUser(user);
         break;
@@ -89,19 +104,6 @@ export class UserList {
           life: 1000
         });
     }
-  }
-
-  viewUser(user: UserRecord): void {
-    void this.router.navigate(
-      ['/app/connect/setting/user-management', user.user_ID, 'edit'],
-      { queryParams: { mode: 'view' } }
-    );
-  }
-
-  editUser(user: UserRecord): void {
-    void this.router.navigate(
-      ['/app/connect/setting/user-management', user.user_ID, 'edit']
-    );
   }
 
   deleteUser(user: UserRecord): void {
