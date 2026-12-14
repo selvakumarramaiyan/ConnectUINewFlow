@@ -10,7 +10,7 @@ type ApiRecord = Record<string, unknown>;
 export class ClientAssignService {
     private readonly http = inject(HttpClient);
     private readonly baseUrl = environment.apiBaseUrl;
-    private readonly apiUrl = `${this.baseUrl}/api/client-process-managers`;
+    public readonly apiUrl = `${this.baseUrl}/api/client-process-managers`;
 
     // ==================== Dropdown APIs ====================
     getClients(userId: number): Observable<ClientAssignOption[]> {

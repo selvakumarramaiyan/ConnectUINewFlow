@@ -104,84 +104,22 @@
         </form>
 
         @if (clientId > 0) {
-        <p-table [value]="filteredProcesses()" [scrollable]="true" showGridlines [loading]="loadingProcesses()"
-            [tableStyle]="{ 'min-width': '750px' }" size="small" class="connect-compact-table">
+                <app-global-table
+        [endpoint]="processesGridEndpoint"
+        [pageSize]="10"
+        [pageSizeOptions]="[10, 25, 50, 100]"   
+        searchPlaceholder="Search processes..."
+        exportFileName="CONNECT_Client_Processes.xlsx"
+        (actionClick)="onProcessAction($event)">
 
-            <ng-template #caption>
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="relative w-full max-w-[250px]">
-                        <i
-                            class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
-                        <input pInputText type="search" [value]="processSearch()"
-                            (input)="onProcessSearch($any($event.target).value)" placeholder="Search processes..."
-                            class="w-full !pl-11 !pr-4 rounded-lg border border-[#e5e7eb] bg-[#faf9ff] text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
-                    </div>
-
-                    <button type="button" (click)="exportProcesses()"
-                        [disabled]="loadingProcesses() || !filteredProcesses().length" aria-label="Export processes"
-                        title="Export Excel"
-                        class="grid h-9 w-9 cursor-pointer place-items-center rounded-lg bg-[#16a34a] text-white hover:bg-[#15803d] disabled:cursor-not-allowed disabled:opacity-50">
-                        <i class="pi pi-file-excel text-[16px]"></i>
-                    </button>
-                </div>
-            </ng-template>
-
-            <ng-template #header>
-                <tr class="bg-[#faf7ff]">
-                    @if (!readOnly) {
-                    <th>Actions</th>
-                    }
-                    <th>Process</th>
-                    <th>FTE</th>
-                    <th>Effective Date</th>
-                    <th>Status</th>
-                </tr>
-            </ng-template>
-
-            <ng-template #body let-process>
-                <tr class="transition-colors hover:!bg-[#fcfaff]">
-                    @if (!readOnly) {
-                    <td>
-                        <div class="flex items-center gap-1">
-                            <button type="button" (click)="editProcess(process.compiledId)"
-                                [disabled]="loadingProcesses() || savingProcess() || deleting()"
-                                aria-label="Edit process" title="Edit"
-                                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff] disabled:opacity-50">
-                                <i class="pi pi-pencil !text-[13px]"></i>
-                            </button>
-
-                            <button type="button" (click)="deleteProcess(process.compiledId)"
-                                [disabled]="loadingProcesses() || savingProcess() || deleting()"
-                                aria-label="Delete process" title="Delete"
-                                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6] disabled:opacity-50">
-                                <i class="pi pi-trash !text-[13px]"></i>
-                            </button>
-                        </div>
-                    </td>
-                    }
-                    <td>{{ process.process }}</td>
-                    <td>{{ process.fte ?? '-' }}</td>
-                    <td>
-                        {{ process.effDate ? (process.effDate | date:'MM-dd-yyyy hh:mm a') : '-' }}
-                    </td>
-                    <td>
-                        <p-tag [value]="process.active === 1 ? 'Active' : 'Inactive'"
-                            [severity]="process.active === 1 ? 'success' : 'secondary'" />
-                    </td>
-                </tr>
-            </ng-template>
-
-            <ng-template #emptymessage>
-                <tr>
-                    <td [attr.colspan]="readOnly ? 4 : 5">
-                        <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
-                            <i class="pi pi-sitemap !text-[30px]"></i>
-                            <span class="text-[13px]">No processes available.</span>
-                        </div>
-                    </td>
-                </tr>
-            </ng-template>
-        </p-table>
+        <p-button
+            gridToolbar
+            icon="pi pi-file-excel"
+            severity="success"
+            ariaLabel="Export Excel"
+            styleClass="connect-action-export"
+            (onClick)="exportProcesses()" />
+    </app-global-table>
         }
     </section>
 
@@ -293,84 +231,23 @@
         </form>
 
         @if (clientId > 0) {
-        <p-table [value]="filteredSubprocesses()" [scrollable]="true" showGridlines [loading]="loadingSubprocesses()"
-            [tableStyle]="{ 'min-width': '850px' }" size="small" class="connect-compact-table">
+      
+    <app-global-table
+        [endpoint]="subProcessesGridEndpoint"        
+        [pageSize]="10"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        searchPlaceholder="Search sub processes..."
+        exportFileName="CONNECT_Client_SubProcesses.xlsx"
+        (actionClick)="onSubProcessAction($event)">
 
-            <ng-template #caption>
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="relative w-full max-w-[250px]">
-                        <i
-                            class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
-                        <input pInputText type="search" [value]="subprocessSearch()"
-                            (input)="onSubprocessSearch($any($event.target).value)" placeholder="Search subprocesses..."
-                            class="w-full !pl-11 !pr-4 rounded-lg border border-[#e5e7eb] bg-[#faf9ff] text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
-                    </div>
-
-                    <button type="button" (click)="exportSubprocesses()"
-                        [disabled]="loadingSubprocesses() || !filteredSubprocesses().length"
-                        aria-label="Export subprocesses" title="Export Excel"
-                        class="grid h-9 w-9 cursor-pointer place-items-center rounded-lg bg-[#16a34a] text-white hover:bg-[#15803d] disabled:cursor-not-allowed disabled:opacity-50">
-                        <i class="pi pi-file-excel text-[16px]"></i>
-                    </button>
-                </div>
-            </ng-template>
-
-            <ng-template #header>
-                <tr class="bg-[#faf7ff]">
-                    @if (!readOnly) {
-                    <th>Actions</th>
-                    }
-                    <th>Process</th>
-                    <th>Subprocess</th>
-                    <th>Effective Date</th>
-                    <th>Status</th>
-                </tr>
-            </ng-template>
-
-            <ng-template #body let-subprocess>
-                <tr class="transition-colors hover:!bg-[#fcfaff]">
-                    @if (!readOnly) {
-                    <td>
-                        <div class="flex items-center gap-1">
-                            <button type="button" (click)="editSubprocess(subprocess.compiledId)"
-                                [disabled]="loadingSubprocesses() || savingSubprocess() || deleting()"
-                                aria-label="Edit subprocess" title="Edit"
-                                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff] disabled:opacity-50">
-                                <i class="pi pi-pencil !text-[13px]"></i>
-                            </button>
-
-                            <button type="button" (click)="deleteSubprocess(subprocess.compiledId)"
-                                [disabled]="loadingSubprocesses() || savingSubprocess() || deleting()"
-                                aria-label="Delete subprocess" title="Delete"
-                                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] hover:bg-[#ffe4e6] disabled:opacity-50">
-                                <i class="pi pi-trash !text-[13px]"></i>
-                            </button>
-                        </div>
-                    </td>
-                    }
-                    <td>{{ subprocess.process }}</td>
-                    <td>{{ subprocess.subProcess }}</td>
-                    <td>
-                        {{ subprocess.effDate ? (subprocess.effDate | date:'MM-dd-yyyy hh:mm a') : '-' }}
-                    </td>
-                    <td>
-                        <p-tag [value]="subprocess.active === 1 ? 'Active' : 'Inactive'"
-                            [severity]="subprocess.active === 1 ? 'success' : 'secondary'" />
-                    </td>
-                </tr>
-            </ng-template>
-
-            <ng-template #emptymessage>
-                <tr>
-                    <td [attr.colspan]="readOnly ? 4 : 5">
-                        <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
-                            <i class="pi pi-sitemap !text-[30px]"></i>
-                            <span class="text-[13px]">No subprocesses available.</span>
-                        </div>
-                    </td>
-                </tr>
-            </ng-template>
-        </p-table>
+        <p-button
+            gridToolbar
+            icon="pi pi-file-excel"
+            severity="success"
+            ariaLabel="Export Excel"
+            styleClass="connect-action-export"
+            (onClick)="exportSubprocesses()" />
+    </app-global-table>
         }
     </section>
 

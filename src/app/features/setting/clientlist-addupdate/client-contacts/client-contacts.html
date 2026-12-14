@@ -105,85 +105,24 @@
 
     @if (clientId > 0) {
     <div>
-        <p-table [value]="filteredContacts()" [scrollable]="true" showGridlines [loading]="isLoading()"
-            [tableStyle]="{ 'min-width': '900px' }" size="small">
+         <!-- Global API Table -->
+        <app-global-table
+            [endpoint]="contactsGridEndpoint"
+            [pageSize]="10"
+            [pageSizeOptions]="[10, 25, 50, 100]"
+            searchPlaceholder="Search contacts..."
+            exportFileName="CONNECT_Client_Contacts.xlsx"
+            (actionClick)="onAction($event)">
 
-            <ng-template #caption>
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="relative w-full max-w-[250px]">
-                        <i
-                            class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
-                        <input pInputText type="search" [value]="search()"
-                            (input)="onSearchChange($any($event.target).value)" placeholder="Search contacts..."
-                            class="w-full !pl-11 !pr-4 rounded-lg border border-[#e5e7eb] bg-[#faf9ff] text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
-                    </div>
+            <p-button
+                gridToolbar
+                icon="pi pi-file-excel"
+                severity="success"
+                ariaLabel="Export Excel"
+                styleClass="connect-action-export"
+                (onClick)="exportExcel()" />
 
-                    <button type="button" (click)="exportExcel()" [disabled]="isLoading() || !filteredContacts().length"
-                        aria-label="Export Excel" title="Export Excel"
-                        class="grid h-9 w-9 cursor-pointer place-items-center rounded-lg bg-[#16a34a] text-white hover:bg-[#15803d] disabled:cursor-not-allowed disabled:opacity-50">
-                        <i class="pi pi-file-excel text-[16px]"></i>
-                    </button>
-                </div>
-            </ng-template>
-
-            <ng-template #header>
-                <tr class="bg-[#faf7ff]">
-                    @if (!readOnly) {
-                    <th>Actions</th>
-                    }
-                    <th>Contact Name</th>
-                    <th>Designation</th>
-                    <th>Contact Number</th>
-                    <th>Email ID</th>
-                </tr>
-            </ng-template>
-
-            <ng-template #body let-contact>
-                <tr class="transition-colors hover:!bg-[#fcfaff]">
-                    @if (!readOnly) {
-                    <td>
-                        <div class="flex items-center gap-1">
-                            <button type="button" (click)="editContact(contact.ccid)"
-                                [disabled]="isLoading() || isSaving()" aria-label="Edit contact" title="Edit"
-                                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#f3e8ff] text-[#7c3aed] transition-colors hover:bg-[#e9d5ff] disabled:opacity-50">
-                                <i class="pi pi-pencil !text-[13px]"></i>
-                            </button>
-                            <button type="button" (click)="deleteContact(contact.ccid)"
-                                [disabled]="readOnly || isDeleting() || isSaving() || isLoading()"
-                                aria-label="Delete contact" title="Delete"
-                                class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#fff1f2] text-[#e11d48] transition-colors hover:bg-[#ffe4e6] disabled:cursor-not-allowed disabled:opacity-50">
-                                <i class="pi pi-trash !text-[13px]"></i>
-                            </button>
-                        </div>
-                    </td>
-                    }
-                    <td>{{ contact.contactName }}</td>
-                    <td>{{ contact.designation || '-' }}</td>
-                    <td>
-                        {{ contact.code || '+1' }}
-                        {{ contact.contactNumber || '-' }}
-                        @if (contact.extension) {
-                        Ext. {{ contact.extension }}
-                        }
-                    </td>
-                    <td>{{ contact.emailId || '-' }}</td>
-                </tr>
-            </ng-template>
-
-            <ng-template #emptymessage>
-                <tr>
-                    <td [attr.colspan]="readOnly ? 4 : 5">
-                        <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
-                            <i class="pi pi-users !text-[30px]"></i>
-                            <span class="text-[13px]">No contacts available.</span>
-                        </div>
-                    </td>
-                </tr>
-            </ng-template>
-        </p-table>
-        <!-- <div class="pt-3 text-[12px] text-[#7a83a0]">
-            Showing {{ filteredContacts().length }} of {{ contacts().length }} records
-        </div> -->
+        </app-global-table>
     </div>
     }
     @else {

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked , ViewChild} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,16 +10,16 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmationService, MessageService } from 'primeng/api';
-
 import { ClientAssignService } from '../../../core/services/client-assign.service';
 import { ClientAssignOption, ClientAssignment, SaveClientAssignmentRequest } from '../../../core/interface/client-assign.models';
+import { GlobalTable, GridActionEvent } from '../../../shared/components/global-table/global-table';
 
 @Component({
   selector: 'app-client-assign',
   standalone: true,
   imports: [
     FormsModule, TableModule, SelectModule, InputTextModule,
-    ToastModule, ConfirmDialogModule, ButtonModule
+    ToastModule, ConfirmDialogModule, ButtonModule,GlobalTable
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-assign.html',
@@ -38,7 +38,9 @@ export class ClientAssign {
   readonly clientId = input<number>(0);
   readonly clientName = input<string>('');
   readonly readOnly = input<boolean>(false);
-
+    //grid 
+    @ViewChild(GlobalTable) grid?: GlobalTable<ClientAssign>;
+  
   // ==================== Dropdown State ====================
   readonly clientOptions = signal<ClientAssignOption[]>([]);
   readonly userOptions = signal<ClientAssignOption[]>([]);
@@ -111,7 +113,8 @@ export class ClientAssign {
         if (flow === 'user') {
           if (Number.isSafeInteger(userId) && userId > 0) {
             this.loadClients(userId);
-            this.loadAssignments();
+           // this.loadAssignments();
+           this.grid?.reload();
           }
           return;
         }
@@ -130,7 +133,8 @@ export class ClientAssign {
 
           // Load User dropdown and assignment table
           this.loadUsers();
-          this.loadAssignments();
+         // this.loadAssignments();
+         this.grid?.reload();
         }
       });
     });
@@ -207,39 +211,7 @@ export class ClientAssign {
     });
   }
 
-  // ==================== Assignment List ====================
-  loadAssignments(): void {
-    const flow = this.flow();
-    const userId = this.userId();
-    const clientId = this.clientId();
-    const id = flow === 'user' ? userId : clientId;
-
-    if (!Number.isSafeInteger(id) || id <= 0) return;
-
-    const version = ++this.listVersion;
-    this.isLoading.set(true);
-
-    this.api.getAssignments(flow, id).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => {
-        if (version === this.listVersion) this.isLoading.set(false);
-      })
-    ).subscribe({
-      next: rows => {
-        if (version !== this.listVersion || flow !== this.flow()) return;
-        if (flow === 'user' && userId !== this.userId()) return;
-        if (flow === 'client' && clientId !== this.clientId()) return;
-
-        this.assignments.set(rows);
-      },
-      error: error => {
-        if (version === this.listVersion) {
-          this.showError('Unable to load client assignments', error);
-        }
-      }
-    });
-  }
-
+  
   // ==================== Edit Assignment ====================
   editAssignment(row: ClientAssignment): void {
     if (this.readOnly() || this.isSaving() || this.isLoadingDetails() || this.isLoadingOptions()) return;
@@ -410,7 +382,8 @@ export class ClientAssign {
         );
 
         this.cancelEdit();
-        this.loadAssignments();
+      //  this.loadAssignments();
+      this.grid?.reload();
       },
       error: error => this.showError('Unable to save assignment', error)
     });
@@ -443,7 +416,8 @@ export class ClientAssign {
               }
               this.showMessage('success', 'Deleted', response?.message || 'Assignment deleted successfully.');
               if (this.editingId() === row.id) this.cancelEdit();
-              this.loadAssignments();
+             // this.loadAssignments();
+             this.grid?.reload();
             },
             error: error => this.showError('Unable to delete assignment', error)
           });
@@ -492,4 +466,31 @@ export class ClientAssign {
   ): void {
     this.messages.add({ severity, summary, detail, life: 3000 });
   }
+get processManagersGridEndpoint(): string {
+    const queryParam = this.flow() === 'user'
+        ? `?userId=${this.userId()}`
+        : `?clientId=${this.clientId()}`;
+
+    return `${this.api.apiUrl}/grid${queryParam}`;
+}
+
+onProcessManagerAction(event: GridActionEvent<Record<string, any>>): void {
+  const row = event.row as ClientAssignment;
+
+  switch (event.method) {
+    case 'editProcessManager':
+      this.editAssignment(row);
+      break;
+    case 'deleteProcessManager':
+      this.deleteAssignment(row);
+      break;
+    default:
+      this.messages.add({
+                severity: 'warn',
+                summary: 'Action Not Configured',
+                detail: `No handler is configured for ${event.method}.`,
+                life: 1000
+            });
+  }
+}
 }
