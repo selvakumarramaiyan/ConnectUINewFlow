@@ -29,68 +29,33 @@
         </div>
         <!-- MSA List -->
         <div class="space-y-3">
-            <p-table [value]="msaDocuments()" dataKey="id" [loading]="isLoadingMSAs()" [scrollable]="true" showGridlines
-                [tableStyle]="{ 'min-width': '750px' }" size="small" class="connect-compact-table">
-                <ng-template #caption>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="relative w-full max-w-[250px]">
-                            <i
-                                class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
-                            <input pInputText type="search" [ngModel]="msaSearch()"
-                                (ngModelChange)="msaSearch.set($event)" placeholder="Search MSA documents..."
-                                class="!pl-11 !pr-4 !bg-[#faf9ff] focus:!border-[#a855f7]" />
-                        </div>
-                        <p-button type="button" icon="pi pi-file-excel" styleClass="connect-action-export"
-                            ariaLabel="Export Excel" pTooltip="Export Excel" tooltipPosition="top"
-                            (onClick)="exportExcel('MSA')" />
-                    </div>
-                </ng-template>
-                <ng-template #header>
-                    <tr class="bg-[#faf7ff]">
-                        <th>Actions</th>
-                        <th pSortableColumn="clientName">
-                            Client <p-sortIcon field="clientName" />
-                        </th>
-                        <th pSortableColumn="fileName">
-                            MSA <p-sortIcon field="fileName" />
-                        </th>
-                        <th pSortableColumn="createdBy">
-                            Created By <p-sortIcon field="createdBy" />
-                        </th>
-                        <th pSortableColumn="createdDate">
-                            Created Date <p-sortIcon field="createdDate" />
-                        </th>
-                    </tr>
-                </ng-template>
-                <ng-template #body let-doc>
-                    <tr class="transition-colors hover:!bg-[#fcfaff]">
-                        <td>
-                            <div class="flex items-center gap-1">
-                                <p-button type="button" icon="pi pi-eye" styleClass="connect-action-view"
-                                    ariaLabel="View MSA" pTooltip="View" tooltipPosition="top"
-                                    (onClick)="viewMSA(doc)" />
-                                <p-button type="button" icon="pi pi-trash" styleClass="connect-action-delete"
-                                    ariaLabel="Delete MSA" pTooltip="Delete" tooltipPosition="top"
-                                    (onClick)="deleteMSA(doc)" />
-                            </div>
-                        </td>
-                        <td>{{ doc.clientName }}</td>
-                        <td>{{ doc.fileName }}</td>
-                        <td>{{ doc.createdBy }}</td>
-                        <td>{{ doc.createdDate }}</td>
-                    </tr>
-                </ng-template>
-                <ng-template #emptymessage>
-                    <tr>
-                        <td colspan="5">
-                            <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
-                                <i class="pi pi-file !text-[30px]"></i>
-                                <span class="text-[13px]">No MSA documents found.</span>
-                            </div>
-                        </td>
-                    </tr>
-                </ng-template>
-            </p-table>
+
+    @if (clientId() > 0) {
+
+    <app-global-table
+        #msaGrid
+        [endpoint]="msaGridEndpoint()"
+        [pageSize]="10"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        [extraParams]="msaGridParams"
+        defaultSortBy="CreatedDate"
+        defaultSortDirection="desc"
+        searchPlaceholder="Search MSA documents..."
+        exportFileName="CONNECT_MSA_Documents.xlsx"
+        (actionClick)="onMsaAction($event)">
+
+        <p-button
+            gridToolbar
+            type="button"
+            icon="pi pi-file-excel"
+            severity="success"
+            ariaLabel="Export Excel"
+            class="connect-excel-button"
+            (onClick)="msaGrid.exportExcel()" />
+
+    </app-global-table>
+
+}
         </div>
     </section>
     <section class="space-y-3">
@@ -198,88 +163,34 @@
                 (onClick)="cancelSowEdit()" />
         </div>
         }
-        <!-- SOW List -->
-        <div class="space-y-3">
+        <!-- ==================== SOW GLOBAL GRID ==================== -->
 
-            <p-table [value]="sowDocuments()" dataKey="id" [loading]="isLoadingSows()" [scrollable]="true" showGridlines
-                [tableStyle]="{ 'min-width': '950px' }" size="small" class="connect-compact-table">
-                <ng-template #caption>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="relative w-full max-w-[250px]">
-                            <i
-                                class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
-                            <input pInputText type="search" [ngModel]="sowSearch()"
-                                (ngModelChange)="sowSearch.set($event)" placeholder="Search SOW documents..."
-                                class="!pl-11 !pr-4 !bg-[#faf9ff] focus:!border-[#a855f7]" />
-                        </div>
-                        <p-button type="button" icon="pi pi-file-excel" styleClass="connect-action-export"
-                            ariaLabel="Export Excel" pTooltip="Export Excel" tooltipPosition="top"
-                            (onClick)="exportSOWExcel()" />
-                    </div>
-                </ng-template>
-                <ng-template #header>
-                    <tr class="bg-[#faf7ff]">
-                        <th>Actions</th>
-                        <th pSortableColumn="clientName">
-                            Client <p-sortIcon field="clientName" />
-                        </th>
-                        <th pSortableColumn="processName">
-                            Process <p-sortIcon field="processName" />
-                        </th>
-                        <th pSortableColumn="fte">
-                            FTE <p-sortIcon field="fte" />
-                        </th>
-                        <th pSortableColumn="hourlyRate">
-                            Hourly Rate <p-sortIcon field="hourlyRate" />
-                        </th>
-                        <th pSortableColumn="flatFee">
-                            Flat Fee <p-sortIcon field="flatFee" />
-                        </th>
-                        <th pSortableColumn="fileName">
-                            SOW <p-sortIcon field="fileName" />
-                        </th>
-                        <th pSortableColumn="createdBy">
-                            Created By <p-sortIcon field="createdBy" />
-                        </th>
-                        <th pSortableColumn="createdDate">
-                            Created Date <p-sortIcon field="createdDate" />
-                        </th>
-                    </tr>
-                </ng-template>
-                <ng-template #body let-doc>
-                    <tr class="transition-colors hover:!bg-[#fcfaff]">
-                        <td>
-                            <div class="flex items-center gap-1">
-                                <p-button type="button" icon="pi pi-eye" styleClass="connect-action-view"
-                                    ariaLabel="View SOW" pTooltip="View" tooltipPosition="top"
-                                    [disabled]="!doc.id || doc.id <= 0" (onClick)="viewSOW(doc)" />
-                                <p-button type="button" icon="pi pi-trash" styleClass="connect-action-delete"
-                                    ariaLabel="Delete SOW" pTooltip="Delete" tooltipPosition="top"
-                                    (onClick)="deleteSOW(doc)" />
-                            </div>
-                        </td>
-                        <td>{{ doc.clientName }}</td>
-                        <td>{{ doc.processName ?? '-' }}</td>
-                        <td>{{ doc.fte ?? '-' }}</td>
-                        <td>{{ doc.hourlyRate ?? '-' }}</td>
-                        <td>{{ doc.flatFee ?? '-' }}</td>
-                        <td>{{ doc.fileName }}</td>
-                        <td>{{ doc.createdByName }}</td>
-                        <td>{{ doc.createdDate }}</td>
-                    </tr>
-                </ng-template>
-                <ng-template #emptymessage>
-                    <tr>
-                        <td colspan="9">
-                            <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
-                                <i class="pi pi-file !text-[30px]"></i>
-                                <span class="text-[13px]">No SOW documents found.</span>
-                            </div>
-                        </td>
-                    </tr>
-                </ng-template>
-            </p-table>
-        </div>
+@if (clientId() > 0) {
+
+    <app-global-table
+        #sowGrid
+        [endpoint]="sowGridEndpoint()"
+        [pageSize]="10"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        [extraParams]="sowGridParams"
+        defaultSortBy="CreatedDate"
+        defaultSortDirection="desc"
+        searchPlaceholder="Search SOW documents..."
+        exportFileName="CONNECT_SOW_Documents.xlsx"
+        (actionClick)="onSowAction($event)">
+
+        <p-button
+            gridToolbar
+            type="button"
+            icon="pi pi-file-excel"
+            severity="success"
+            ariaLabel="Export Excel"
+            class="connect-excel-button"
+            (onClick)="sowGrid.exportExcel()" />
+
+    </app-global-table>
+
+}
     </section>
     <!-- ==================== SOP SECTION ==================== -->
     <section class="space-y-3">
@@ -347,81 +258,34 @@
                 [disabled]="isUploadingSOP()" (onClick)="addSOP()" />
         </div>
         <!-- SOP List -->
-        <div class="space-y-3">
-            <p-table [value]="filteredSopDocuments()" dataKey="id" [loading]="isLoadingSOPs()" [scrollable]="true"
-                showGridlines [tableStyle]="{ 'min-width': '1100px' }" size="small" class="connect-compact-table">
-                <ng-template #caption>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="relative w-full max-w-[250px]">
-                            <i
-                                class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
-                            <input pInputText type="search" [ngModel]="sopSearch()"
-                                (ngModelChange)="sopSearch.set($event)" placeholder="Search SOP documents..."
-                                class="!pl-11 !pr-4 !bg-[#faf9ff] focus:!border-[#a855f7]" />
-                        </div>
-                        <p-button type="button" icon="pi pi-file-excel" styleClass="connect-action-export"
-                            ariaLabel="Export SOP Excel" pTooltip="Export Excel" tooltipPosition="top"
-                            [disabled]="!filteredSopDocuments().length" (onClick)="exportSOPExcel()" />
-                    </div>
-                </ng-template>
-                <ng-template #header>
-                    <tr class="bg-[#faf7ff]">
-                        <th>Actions</th>
-                        <th pSortableColumn="clientName">Client
-                            <p-sortIcon field="clientName" />
-                        </th>
-                        <th pSortableColumn="processName">Process
-                            <p-sortIcon field="processName" />
-                        </th>
-                        <th pSortableColumn="subprocessName">
-                            Subprocess <p-sortIcon field="subprocessName" /></th>
-                        <th pSortableColumn="activityName">Activity
-                            <p-sortIcon field="activityName" />
-                        </th>
-                        <th pSortableColumn="fileName">SOP Name
-                            <p-sortIcon field="fileName" />
-                        </th>
-                        <th pSortableColumn="uploadedBy">Uploaded By
-                            <p-sortIcon field="uploadedBy" />
-                        </th>
-                        <th pSortableColumn="uploadedDate">Uploaded
-                            Date <p-sortIcon field="uploadedDate" /></th>
-                    </tr>
-                </ng-template>
-                <ng-template #body let-doc>
-                    <tr class="transition-colors hover:!bg-[#fcfaff]">
-                        <td>
-                            <div class="flex items-center gap-1">
-                                <p-button type="button" icon="pi pi-eye" styleClass="connect-action-view"
-                                    ariaLabel="View SOP" pTooltip="View" tooltipPosition="top"
-                                    (onClick)="viewSOP(doc)" />
-                                <p-button type="button" icon="pi pi-trash" styleClass="connect-action-delete"
-                                    ariaLabel="Delete SOP" pTooltip="Delete" tooltipPosition="top"
-                                    (onClick)="deleteSOP(doc)" />
-                            </div>
-                        </td>
-                        <td>{{ doc.clientName }}</td>
-                        <td>{{ doc.processName }}</td>
-                        <td>{{ doc.subprocessName }}</td>
-                        <td>{{ doc.activityName }}</td>
-                        <td>{{ doc.fileName }}</td>
-                        <td>{{ doc.uploadedBy || '-' }}</td>
-                        <td>{{ doc.uploadedDate ? (doc.uploadedDate |
-                            date:'MM/dd/yyyy') : '-' }}</td>
-                    </tr>
-                </ng-template>
-                <ng-template #emptymessage>
-                    <tr>
-                        <td colspan="8">
-                            <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
-                                <i class="pi pi-file-pdf !text-[30px]"></i>
-                                <span class="text-[13px]">No SOP documents found.</span>
-                            </div>
-                        </td>
-                    </tr>
-                </ng-template>
-            </p-table>
-        </div>
+<!-- ==================== SOP GLOBAL GRID ==================== -->
+
+@if (clientId() > 0) {
+
+    <app-global-table
+        #sopGrid
+        [endpoint]="sopGridEndpoint()"
+        [pageSize]="10"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        [extraParams]="sopGridParams"
+        defaultSortBy="CreatedDate"
+        defaultSortDirection="desc"
+        searchPlaceholder="Search SOP documents..."
+        exportFileName="CONNECT_SOP_Documents.xlsx"
+        (actionClick)="onSopAction($event)">
+
+        <p-button
+            gridToolbar
+            type="button"
+            icon="pi pi-file-excel"
+            severity="success"
+            ariaLabel="Export Excel"
+            class="connect-excel-button"
+            (onClick)="sopGrid.exportExcel()" />
+
+    </app-global-table>
+
+}
     </section>
     <!-- ==================== OTHER DOCUMENTS ==================== -->
     <section class="space-y-3">
@@ -450,69 +314,33 @@
                 [disabled]="isSavingOther() || clientId() <= 0" (onClick)="addOtherDocument()" />
         </div>
         <!-- Other Documents List -->
-        <div class="space-y-3">
-            <p-table [value]="otherDocuments()" dataKey="id" [loading]="isLoadingOthers()" [scrollable]="true"
-                showGridlines [tableStyle]="{ 'min-width': '750px' }" size="small" class="connect-compact-table">
-                <ng-template #caption>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="relative w-full max-w-[250px]">
-                            <i
-                                class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
-                            <input pInputText type="search" [ngModel]="otherSearch()"
-                                (ngModelChange)="otherSearch.set($event)" placeholder="Search other documents..."
-                                class="!pl-11 !pr-4 !bg-[#faf9ff] focus:!border-[#a855f7]" />
-                        </div>
-                        <p-button type="button" icon="pi pi-file-excel" styleClass="connect-action-export"
-                            ariaLabel="Export Excel" pTooltip="Export Excel" tooltipPosition="top"
-                            (onClick)="exportExcel('OTHER')" />
-                    </div>
-                </ng-template>
-                <ng-template #header>
-                    <tr class="bg-[#faf7ff]">
-                        <th>Actions</th>
-                        <th pSortableColumn="clientName">
-                            Client <p-sortIcon field="clientName" />
-                        </th>
-                        <th pSortableColumn="fileName">
-                            Other Docs <p-sortIcon field="fileName" />
-                        </th>
-                        <th pSortableColumn="createdBy">
-                            Created By <p-sortIcon field="createdBy" />
-                        </th>
-                        <th pSortableColumn="createdDate">
-                            Created Date <p-sortIcon field="createdDate" />
-                        </th>
-                    </tr>
-                </ng-template>
-                <ng-template #body let-doc>
-                    <tr class="transition-colors hover:!bg-[#fcfaff]">
-                        <td>
-                            <div class="flex items-center gap-1">
-                                <p-button type="button" icon="pi pi-eye" styleClass="connect-action-view"
-                                    ariaLabel="View document" pTooltip="View" tooltipPosition="top"
-                                    (onClick)="viewOtherDocument(doc)" />
-                                <p-button type="button" icon="pi pi-trash" styleClass="connect-action-delete"
-                                    ariaLabel="Delete document" pTooltip="Delete" tooltipPosition="top"
-                                    (onClick)="deleteOtherDocument(doc)" />
-                            </div>
-                        </td>
-                        <td>{{ doc.clientName }}</td>
-                        <td>{{ doc.fileName }}</td>
-                        <td>{{ doc.createdBy }}</td>
-                        <td>{{ doc.createdDate }}</td>
-                    </tr>
-                </ng-template>
-                <ng-template #emptymessage>
-                    <tr>
-                        <td colspan="5">
-                            <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
-                                <i class="pi pi-file !text-[30px]"></i>
-                                <span class="text-[13px]">No other documents found.</span>
-                            </div>
-                        </td>
-                    </tr>
-                </ng-template>
-            </p-table>
-        </div>
+        <!-- ==================== OTHER DOCUMENTS GLOBAL GRID ==================== -->
+
+    @if (clientId() > 0) {
+
+    <app-global-table
+        #otherGrid
+        [endpoint]="otherGridEndpoint()"
+        [pageSize]="10"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        [extraParams]="otherGridParams"
+        defaultSortBy="CreatedDate"
+        defaultSortDirection="desc"
+        searchPlaceholder="Search other documents..."
+        exportFileName="CONNECT_Other_Documents.xlsx"
+        (actionClick)="onOtherDocumentAction($event)">
+
+        <p-button
+            gridToolbar
+            type="button"
+            icon="pi pi-file-excel"
+            severity="success"
+            ariaLabel="Export Excel"
+            class="connect-excel-button"
+            (onClick)="otherGrid.exportExcel()" />
+
+    </app-global-table>
+
+}
     </section>
 </div>
