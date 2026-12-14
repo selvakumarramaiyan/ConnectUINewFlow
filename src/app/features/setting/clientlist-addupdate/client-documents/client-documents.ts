@@ -1,5 +1,4 @@
-import { Component, DestroyRef, effect, computed, inject, input, model, output, signal, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, DestroyRef, effect, computed, inject, input, model, output, signal, untracked, ViewChild} from '@angular/core';import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,13 +19,14 @@ import {
 } from 'primeng/api';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { DocumentApiRecord, DocumentRow, SopActivity, SopDocument, SopOption, SopProcess, SopServerRecord, SopSubprocess, SowProcess, SowRecord, SowRow, SowSaveResult } from '../../../../core/interface/client/client-document.models';
-
+import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
 type DocumentCategory = 'SOW' | 'MSA' | 'OTHER';
 
 @Component({
   selector: 'app-client-documents',
   standalone: true,
   imports: [
+    GlobalTable,
     FormsModule,
     DatePipe,
     TableModule,
@@ -52,20 +52,247 @@ export class ClientDocuments {
   private readonly sopDestroyRef = inject(DestroyRef);
   private readonly sopExcelExport = inject(ExcelExportService);
   private get sowEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sows`; }
+  // ==================== SOW GLOBAL GRID ====================
+
+@ViewChild('sowGrid')
+sowGrid?: GlobalTable<SowRecord>;
+
+readonly sowGridEndpoint = computed(() =>
+  `${this.sowEndpoint}/grid`
+);
+
+readonly sowGridParams = {
+  includeInactive: false
+};
+
+onSowAction(
+  event: GridActionEvent<Record<string, any>>
+): void {
+
+  const record = event.row as SowRecord;
+
+  if (
+    !Number.isSafeInteger(record.sowId) ||
+    record.sowId <= 0 ||
+    record.clientId !== this.clientId()
+  ) {
+    this.showMessage(
+      'error',
+      'Invalid SOW',
+      'Unable to identify the SOW document.'
+    );
+    return;
+  }
+
+  const row = this.mapSowRow(record);
+
+  switch (event.method) {
+
+    case 'viewSOW':
+      this.viewSOW(row);
+      break;
+
+    case 'deleteSOW':
+      this.deleteSOW(row);
+      break;
+
+    default:
+      this.showMessage(
+        'warn',
+        'Action Not Configured',
+        `No handler configured for ${event.method}.`
+      );
+      break;
+  }
+}
   private get msaEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/msas`; }
+  // ==================== MSA GLOBAL GRID ====================
+
+@ViewChild('msaGrid')
+msaGrid?: GlobalTable<DocumentApiRecord>;
+
+readonly msaGridEndpoint = computed(() =>
+  `${environment.apiBaseUrl}/api/clients/${this.clientId()}/msas/grid`
+);
+
+readonly msaGridParams = {
+  includeInactive: false
+};
+
+onMsaAction(
+  event: GridActionEvent<Record<string, any>>
+): void {
+
+  const record = event.row as DocumentApiRecord;
+
+  if (!record.msaId || record.msaId <= 0) {
+    this.showMessage(
+      'error',
+      'Invalid MSA',
+      'Unable to identify the MSA document.'
+    );
+    return;
+  }
+
+  const row = this.mapDocumentRow(record, 'MSA');
+
+  switch (event.method) {
+
+    case 'viewMSA':
+      this.viewMSA(row);
+      break;
+
+    case 'deleteMSA':
+      this.deleteMSA(row);
+      break;
+
+    default:
+      this.showMessage(
+        'warn',
+        'Action Not Configured',
+        `No handler configured for ${event.method}.`
+      );
+      break;
+  }
+}
   private get otherEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/otherdocs`; }
+
+  // ==================== OTHER DOCUMENTS GLOBAL GRID ====================
+
+@ViewChild('otherGrid')
+otherGrid?: GlobalTable<DocumentApiRecord>;
+
+readonly otherGridEndpoint = computed(() =>
+  `${this.otherEndpoint}/grid`
+);
+
+readonly otherGridParams = {
+  includeInactive: false
+};
+
+onOtherDocumentAction(
+  event: GridActionEvent<Record<string, any>>
+): void {
+
+  const record = event.row as DocumentApiRecord;
+
+  const documentId = record.odsId ?? record.otherDocId ?? 0;
+
+  if (
+    !Number.isSafeInteger(documentId) ||
+    documentId <= 0 ||
+    record.clientId !== this.clientId()
+  ) {
+    this.showMessage(
+      'error',
+      'Invalid Document',
+      'Unable to identify the selected document.'
+    );
+    return;
+  }
+
+  const row = this.mapDocumentRow(record, 'OTHER');
+
+  switch (event.method) {
+
+    case 'viewOtherDocument':
+      this.viewOtherDocument(row);
+      break;
+
+    case 'deleteOtherDocument':
+      this.deleteOtherDocument(row);
+      break;
+
+    default:
+      this.showMessage(
+        'warn',
+        'Action Not Configured',
+        `No handler configured for ${event.method}.`
+      );
+      break;
+  }
+}
+
   private get sopEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sops`; }
+  
+  // ==================== SOP GLOBAL GRID ====================
+
+@ViewChild('sopGrid')
+sopGrid?: GlobalTable<SopServerRecord>;
+
+readonly sopGridEndpoint = computed(() =>
+  `${this.sopEndpoint}/grid`
+);
+
+readonly sopGridParams = {
+  includeInactive: false
+};
+
+onSopAction(
+  event: GridActionEvent<Record<string, any>>
+): void {
+
+  const record = event.row as SopServerRecord;
+
+  const sopId = record.sopId ?? record.id ?? 0;
+
+  if (
+    !Number.isSafeInteger(sopId) ||
+    sopId <= 0 ||
+    record.clientId !== this.clientId()
+  ) {
+    this.showMessage(
+      'error',
+      'Invalid SOP',
+      'Unable to identify the SOP document.'
+    );
+    return;
+  }
+
+  const doc: SopDocument = {
+    id: sopId,
+    clientName: record.clientName ?? this.clientName(),
+    processName: record.processName ?? '-',
+    subprocessName: record.subProcessName ?? '-',
+    activityName: record.activityName ?? '-',
+    fileName: record.sopName ?? record.fileName ?? '-',
+    uploadedBy: record.uploadedBy
+      ?? record.createdByName
+      ?? record.userName
+      ?? null,
+    uploadedDate: record.uploadedDate
+      ?? record.createdDate
+      ?? ''
+  };
+
+  switch (event.method) {
+
+    case 'viewSOP':
+      this.viewSOP(doc);
+      break;
+
+    case 'deleteSOP':
+      this.deleteSOP(doc);
+      break;
+
+    default:
+      this.showMessage(
+        'warn',
+        'Action Not Configured',
+        `No handler configured for ${event.method}.`
+      );
+      break;
+  }
+}
+  
   private documentListVersion = 0;
   readonly isLoadingMSAs = signal(false);
   readonly isSavingMSA = signal(false);
   readonly isDeletingMSA = signal(false);
-  readonly isLoadingOthers = signal(false);
   readonly isSavingOther = signal(false);
   readonly isDeletingOther = signal(false);
-  readonly isLoadingSOPs = signal(false);
   readonly isDeletingSOP = signal(false);
   readonly msaRecords = signal<DocumentRow[]>([]);
-  readonly otherRecords = signal<DocumentRow[]>([]);
   private sowListVersion = 0;
   private readonly sopApiUrl = `${environment.apiBaseUrl}/api/Clients`;
   private sopRequestVersion = 0;
@@ -89,24 +316,14 @@ export class ClientDocuments {
   readonly sopSubprocessId = signal<number | null>(null);
   readonly sopActivityId = signal<number | null>(null);
   readonly sopFiles = signal<File[]>([]);
-  readonly sopSearch = signal('');
   readonly isUploadingSOP = signal(false);
   readonly sopProcessOptions = signal<SopOption[]>([]);
   private readonly sopProcesses = signal<SopProcess[]>([]);
   readonly sopSubprocessOptions = signal<SopOption[]>([]);
   readonly sopActivityOptions = signal<SopOption[]>([]);
-  readonly sopDocuments = signal<SopDocument[]>([]);
   readonly sopClientOptions = computed<SopOption[]>(() =>
     this.clientId() > 0 ? [{ label: this.clientName(), value: this.clientId() }] : []
   );
-  readonly filteredSopDocuments = computed(() => {
-    const query = this.sopSearch().trim().toLowerCase();
-    if (!query) return this.sopDocuments();
-    return this.sopDocuments().filter(doc => [
-      doc.clientName, doc.processName, doc.subprocessName,
-      doc.activityName, doc.fileName, doc.uploadedBy, doc.uploadedDate
-    ].some(value => String(value ?? '').toLowerCase().includes(query)));
-  });
 
   constructor() {
     effect(() => {
@@ -123,10 +340,8 @@ export class ClientDocuments {
   readonly processOptions = signal<SopOption[]>([]);
   readonly selectedProcess = signal<number | null>(null);
   readonly editingSowId = signal<number | null>(null);
-  readonly isLoadingSows = signal(false);
   readonly isSavingSow = signal(false);
   readonly isDeletingSow = signal(false);
-  readonly sowRecords = signal<SowRow[]>([]);
   readonly billFTE = signal(false);
   readonly billHourly = signal(false);
   readonly billFlatFee = signal(false);
@@ -140,21 +355,8 @@ export class ClientDocuments {
   readonly otherFiles = signal<File[]>([]);
 
   // ----------------------- SEARCH AND FILTER STATE -----------------------
-  readonly sowSearch = signal('');
   readonly msaSearch = signal('');
-  readonly otherSearch = signal('');
-  // Computed document lists.
-  readonly sowDocuments = computed(() => {
-    const keyword = this.sowSearch().trim().toLowerCase();
-    const rows = this.sowRecords();
-    if (!keyword) return rows;
-    return rows.filter(item => [
-      item.clientName, item.processName, item.fileName, item.fte,
-      item.hourlyRate, item.flatFee, item.createdByName, item.createdDate
-    ].some(value => String(value ?? '').toLowerCase().includes(keyword)));
-  });
-  readonly msaDocuments = computed(() => this.filterServerDocuments(this.msaRecords(), this.msaSearch()));
-  readonly otherDocuments = computed(() => this.filterServerDocuments(this.otherRecords(), this.otherSearch()));
+
 
   // ----------------------- SHARED DOCUMENT HELPERS -----------------------
   private filterServerDocuments(records: DocumentRow[], search: string): DocumentRow[] {
@@ -194,12 +396,10 @@ export class ClientDocuments {
   // ----------------------- SOW API OPERATIONS -----------------------
   private reloadSowForClient(clientId: number): void {
     const version = ++this.sowListVersion;
-    this.sowRecords.set([]);
     this.processOptions.set([]);
     this.cancelSowEdit();
     if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
     this.loadSowProcesses(clientId, version);
-    this.loadSows(clientId, version);
   }
 
   private loadSowProcesses(clientId: number, version: number): void {
@@ -225,29 +425,7 @@ export class ClientDocuments {
   }
 
   // SOW: Retrieve list from server
-  private loadSows(clientId = this.clientId(), version = this.sowListVersion): void {
-    if (clientId <= 0) return;
-    this.isLoadingSows.set(true);
-    this.sopHttp.get<ApiResponse<SowRecord[]>>(
-      `${environment.apiBaseUrl}/api/clients/${clientId}/sows`,
-      { params: new HttpParams().set('includeInactive', 'false') }
-    ).pipe(
-      takeUntilDestroyed(this.sopDestroyRef),
-      finalize(() => { if (version === this.sowListVersion) this.isLoadingSows.set(false); })
-    ).subscribe({
-      next: response => {
-        if (version !== this.sowListVersion) return;
-        if (response.success && Array.isArray(response.data)) {
-          this.sowRecords.set(response.data.map(item => this.mapSowRow(item)));
-        } else {
-          this.showMessage('error', 'SOW Load Failed', response.message || 'Unable to load SOW records.');
-        }
-      },
-      error: (error: HttpErrorResponse) => {
-        if (version === this.sowListVersion) this.showMessage('error', 'SOW Load Failed', this.httpError(error, 'Unable to load SOW records.'));
-      }
-    });
-  }
+
 
   private mapSowRow(record: SowRecord): SowRow {
     const processId = record.processId ?? record.processIdCompiled ?? 0;
@@ -329,7 +507,8 @@ export class ClientDocuments {
         }
         this.showMessage('success', isUpdate ? 'SOW Updated' : 'SOW Added', response.message || 'SOW saved successfully.');
         this.cancelSowEdit();
-        this.loadSows(clientId, version);
+        this.sowGrid?.page.set(1);
+        this.sowGrid?.reload();
       },
       error: (error: HttpErrorResponse) => this.showMessage('error', 'Save Failed', this.httpError(error, 'Unable to save SOW.'))
     });
@@ -337,7 +516,7 @@ export class ClientDocuments {
 
   // SOW: Get by ID before edit
   editSOW(row: SowRow): void {
-    if (this.isSavingSow() || this.isLoadingSows() || this.isDeletingSow()) return;
+if (this.isSavingSow() || this.isDeletingSow()) return;
     const version = this.sowListVersion;
     this.sopHttp.get<ApiResponse<SowRecord>>(`${this.sowEndpoint}/${row.id}`)
       .pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
@@ -435,40 +614,20 @@ export class ClientDocuments {
             }
             if (this.editingSowId() === row.id) this.cancelSowEdit();
             this.showMessage('success', 'SOW Deleted', response.message || 'SOW deleted successfully.');
-            this.loadSows(clientId, version);
+const grid = this.sowGrid;
+
+if (grid) {
+  if (grid.rows().length === 1 && grid.page() > 1) {
+    grid.page.set(grid.page() - 1);
+  }
+
+  grid.reload();
+}
           },
           error: (error: HttpErrorResponse) => this.showMessage('error', 'Delete Failed', this.httpError(error, 'Unable to delete SOW.'))
         });
       }
     });
-  }
-
-  async exportSOWExcel(): Promise<void> {
-    const rows = this.sowDocuments();
-    if (!rows.length) {
-      this.showMessage('warn', 'No Data', 'No SOW records available to export.');
-      return;
-    }
-    try {
-      await this.sopExcelExport.export({
-        fileName: `CONNECT_Client_SOW_${this.clientId()}.xlsx`,
-        sheetName: 'SOW',
-        columns: [
-          { header: 'Client', key: 'clientName', width: 30 },
-          { header: 'Process', key: 'processName', width: 30 },
-          { header: 'FTE', key: 'fte', width: 15 },
-          { header: 'Hourly Rate', key: 'hourlyRate', width: 20 },
-          { header: 'Flat Fee', key: 'flatFee', width: 20 },
-          { header: 'SOW', key: 'fileName', width: 40 },
-          { header: 'Created By', key: 'createdByName', width: 25 },
-          { header: 'Created Date', key: 'createdDate', width: 25 }
-        ],
-        data: rows
-      });
-    } catch (error) {
-      console.error('SOW Excel export failed:', error);
-      this.showMessage('error', 'Export Failed', 'Unable to export SOW list.');
-    }
   }
 
   private httpError(error: HttpErrorResponse, fallback: string): string {
@@ -477,18 +636,16 @@ export class ClientDocuments {
 
   // ----------------------- MSA AND OTHER DOCUMENT APIs -----------------------
   private reloadDocumentsForClient(clientId: number): void {
-    const version = ++this.documentListVersion;
-    this.msaRecords.set([]);
-    this.otherRecords.set([]);
-    this.sopDocuments.set([]);
-    this.msaFiles.set([]);
-    this.otherFiles.set([]);
-    this.sopFiles.set([]);
-    if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
-    this.loadMSAs(clientId, version);
-    this.loadOtherDocuments(clientId, version);
-    this.loadSOPs(clientId, version);
-  }
+  const version = ++this.documentListVersion;
+
+  
+
+  this.msaFiles.set([]);
+  this.otherFiles.set([]);
+  this.sopFiles.set([]);
+
+  if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
+}
 
   private mapDocumentRow(record: DocumentApiRecord, category: 'MSA' | 'OTHER'): DocumentRow {
     return {
@@ -502,28 +659,6 @@ export class ClientDocuments {
     };
   }
 
-  private loadMSAs(clientId = this.clientId(), version = this.documentListVersion): void {
-    if (clientId <= 0) return;
-    this.isLoadingMSAs.set(true);
-    this.sopHttp.get<ApiResponse<DocumentApiRecord[]>>(`${this.sopApiUrl}/${clientId}/msas`, {
-      params: { includeInactive: 'false' }
-    }).pipe(
-      takeUntilDestroyed(this.sopDestroyRef),
-      finalize(() => { if (version === this.documentListVersion) this.isLoadingMSAs.set(false); })
-    ).subscribe({
-      next: response => {
-        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
-        if (response.success && Array.isArray(response.data)) {
-          this.msaRecords.set(response.data.map(item => this.mapDocumentRow(item, 'MSA')));
-        } else {
-          this.showMessage('error', 'MSA Load Failed', response.message || 'Unable to load MSA documents.');
-        }
-      },
-      error: (error: HttpErrorResponse) => {
-        if (version === this.documentListVersion) this.showMessage('error', 'MSA Load Failed', this.httpError(error, 'Unable to load MSA documents.'));
-      }
-    });
-  }
 
   addMSA(): void {
     const files = this.msaFiles();
@@ -551,7 +686,8 @@ export class ClientDocuments {
         this.msaFiles.set([]);
         this.clearFileInput('msaFile');
         this.showMessage('success', 'MSA Added', response.message || 'MSA uploaded successfully.');
-        this.loadMSAs(clientId, version);
+        this.msaGrid?.page.set(1);
+        this.msaGrid?.reload();
       },
       error: (error: HttpErrorResponse) => this.showMessage('error', 'MSA Upload Failed', this.httpError(error, 'Unable to upload MSA.'))
     });
@@ -586,7 +722,14 @@ export class ClientDocuments {
               return;
             }
             this.showMessage('success', 'MSA Deleted', response.message || 'MSA deleted successfully.');
-            this.loadMSAs(clientId, version);
+            const grid = this.msaGrid;
+
+            if (grid) {
+              if (grid.rows().length === 1 && grid.page() > 1) {
+                grid.page.set(grid.page() - 1);
+              }
+              grid.reload();
+            }
           },
           error: (error: HttpErrorResponse) => this.showMessage('error', 'Delete Failed', this.httpError(error, 'Unable to delete MSA.'))
         });
@@ -595,28 +738,7 @@ export class ClientDocuments {
   }
 
   // ----------------------- OTHER DOCUMENT OPERATIONS -----------------------
-  private loadOtherDocuments(clientId = this.clientId(), version = this.documentListVersion): void {
-    if (clientId <= 0) return;
-    this.isLoadingOthers.set(true);
-    this.sopHttp.get<ApiResponse<DocumentApiRecord[]>>(`${this.sopApiUrl}/${clientId}/otherdocs`, {
-      params: { includeInactive: 'false' }
-    }).pipe(
-      takeUntilDestroyed(this.sopDestroyRef),
-      finalize(() => { if (version === this.documentListVersion) this.isLoadingOthers.set(false); })
-    ).subscribe({
-      next: response => {
-        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
-        if (response.success && Array.isArray(response.data)) {
-          this.otherRecords.set(response.data.map(item => this.mapDocumentRow(item, 'OTHER')));
-        } else {
-          this.showMessage('error', 'Other Documents Load Failed', response.message || 'Unable to load documents.');
-        }
-      },
-      error: (error: HttpErrorResponse) => {
-        if (version === this.documentListVersion) this.showMessage('error', 'Other Documents Load Failed', this.httpError(error, 'Unable to load documents.'));
-      }
-    });
-  }
+  
 
   addOtherDocument(): void {
     const files = this.otherFiles();
@@ -644,7 +766,8 @@ export class ClientDocuments {
         this.otherFiles.set([]);
         this.clearFileInput('otherFile');
         this.showMessage('success', 'Document Added', response.message || 'Document uploaded successfully.');
-        this.loadOtherDocuments(clientId, version);
+        this.otherGrid?.page.set(1);
+        this.otherGrid?.reload();      
       },
       error: (error: HttpErrorResponse) => this.showMessage('error', 'Upload Failed', this.httpError(error, 'Unable to upload document.'))
     });
@@ -679,7 +802,15 @@ export class ClientDocuments {
               return;
             }
             this.showMessage('success', 'Document Deleted', response.message || 'Document deleted successfully.');
-            this.loadOtherDocuments(clientId, version);
+            const grid = this.otherGrid;
+
+              if (grid) {
+                if (grid.rows().length === 1 && grid.page() > 1) {
+                  grid.page.set(grid.page() - 1);
+                }
+
+  grid.reload();
+}
           },
           error: (error: HttpErrorResponse) => this.showMessage('error', 'Delete Failed', this.httpError(error, 'Unable to delete document.'))
         });
@@ -745,30 +876,6 @@ export class ClientDocuments {
     this.sowFiles.set([]);
   }
 
-  // ----------------------- MSA AND OTHER DOCUMENT EXCEL EXPORT -----------------------
-  async exportExcel(category: DocumentCategory): Promise<void> {
-    const records = category === 'MSA' ? this.msaDocuments() : category === 'OTHER' ? this.otherDocuments() : [];
-    if (!records.length) {
-      this.showMessage('warn', 'No Records', 'No documents available to export.');
-      return;
-    }
-    try {
-      await this.sopExcelExport.export({
-        fileName: `CONNECT_Client_${category}_Documents_${this.clientId()}.xlsx`,
-        sheetName: category === 'MSA' ? 'MSA' : 'Other Documents',
-        columns: [
-          { header: 'Client', key: 'clientName', width: 30 },
-          { header: category === 'MSA' ? 'MSA' : 'Other Docs', key: 'fileName', width: 45 },
-          { header: 'Created By', key: 'createdBy', width: 25 },
-          { header: 'Created Date', key: 'createdDate', width: 25 }
-        ],
-        data: records
-      });
-    } catch (error) {
-      console.error(`${category} Excel export failed:`, error);
-      this.showMessage('error', 'Export Failed', 'Unable to export document list.');
-    }
-  }
 
   // ----------------------- SOP CASCADING DROPDOWNS -----------------------
   onSopClientChange(clientId: number | null): void {
@@ -897,37 +1004,6 @@ export class ClientDocuments {
   }
 
   // ----------------------- SOP API OPERATIONS -----------------------
-  private loadSOPs(clientId = this.clientId(), version = this.documentListVersion): void {
-    if (clientId <= 0) return;
-    this.isLoadingSOPs.set(true);
-    this.sopHttp.get<ApiResponse<SopServerRecord[]>>(`${this.sopApiUrl}/${clientId}/sops`, {
-      params: { includeInactive: 'false' }
-    }).pipe(
-      takeUntilDestroyed(this.sopDestroyRef),
-      finalize(() => { if (version === this.documentListVersion) this.isLoadingSOPs.set(false); })
-    ).subscribe({
-      next: response => {
-        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
-        if (!response.success || !Array.isArray(response.data)) {
-          this.sopError(response.message || 'Unable to load SOPs.');
-          return;
-        }
-        this.sopDocuments.set(response.data.map(row => ({
-          id: row.sopId ?? row.id ?? 0,
-          clientName: row.clientName ?? this.clientName(),
-          processName: row.processName ?? '-',
-          subprocessName: row.subProcessName ?? '-',
-          activityName: row.activityName ?? '-',
-          fileName: row.sopName ?? row.fileName ?? '-',
-          uploadedBy: row.uploadedBy ?? row.createdByName ?? row.userName ?? null,
-          uploadedDate: row.uploadedDate ?? row.createdDate ?? ''
-        })));
-      },
-      error: (error: HttpErrorResponse) => {
-        if (version === this.documentListVersion) this.sopError(this.httpError(error, 'Unable to load SOPs.'));
-      }
-    });
-  }
 
   onSopFileSelected(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
@@ -1040,7 +1116,8 @@ export class ClientDocuments {
           response.message || 'SOP uploaded successfully.'
         );
 
-        this.loadSOPs(clientId, version);
+        this.sopGrid?.page.set(1);
+        this.sopGrid?.reload();
       },
       error: (error: HttpErrorResponse) => {
         this.sopError(this.httpError(error, 'Unable to upload SOP.'));
@@ -1077,39 +1154,20 @@ export class ClientDocuments {
               return;
             }
             this.showMessage('success', 'SOP Deleted', response.message || 'SOP deleted successfully.');
-            this.loadSOPs(clientId, version);
+            const grid = this.sopGrid;
+
+          if (grid) {
+            if (grid.rows().length === 1 && grid.page() > 1) {
+              grid.page.set(grid.page() - 1);
+              }
+
+             grid.reload();
+            }
           },
           error: (error: HttpErrorResponse) => this.sopError(this.httpError(error, 'Unable to delete SOP.'))
         });
       }
     });
-  }
-
-  async exportSOPExcel(): Promise<void> {
-    const docs = this.filteredSopDocuments();
-    if (!docs.length) {
-      this.showMessage('warn', 'No Records', 'No SOP documents available to export.');
-      return;
-    }
-    try {
-      await this.sopExcelExport.export({
-        fileName: `CONNECT_Client_SOP_${this.clientId()}.xlsx`,
-        sheetName: 'SOP',
-        columns: [
-          { header: 'Client', key: 'clientName', width: 30 },
-          { header: 'Process', key: 'processName', width: 30 },
-          { header: 'Subprocess', key: 'subprocessName', width: 30 },
-          { header: 'Activity', key: 'activityName', width: 35 },
-          { header: 'SOP Name', key: 'fileName', width: 45 },
-          { header: 'Uploaded By', key: 'uploadedBy', width: 25 },
-          { header: 'Uploaded Date', key: 'uploadedDate', width: 25 }
-        ],
-        data: docs
-      });
-    } catch (error) {
-      console.error('SOP Excel export failed:', error);
-      this.sopError('Unable to export SOP list.');
-    }
   }
 
   private sopError(detail: string): void {

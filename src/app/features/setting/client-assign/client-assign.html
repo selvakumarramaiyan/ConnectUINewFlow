@@ -80,72 +80,13 @@
     }
 
     <!-- Assignment Grid -->
-    <p-table [value]="filteredAssignments()" dataKey="id" [loading]="isLoading()" [scrollable]="true" showGridlines
-      [tableStyle]="{ 'min-width': '750px' }" size="small" class="connect-compact-table">
-
-      <ng-template #caption>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="relative w-full max-w-[250px]">
-            <i class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
-            <input pInputText type="search" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"
-              placeholder="Search assignments..." class="!bg-[#faf9ff] !pl-11 !pr-4" />
-          </div>
-        </div>
-      </ng-template>
-
-      <ng-template #header>
-        <tr>
-          @if (!readOnly()) {
-          <th>Actions</th>
-          }
-          @if (isClientFlow()) {
-          <th>User</th>
-          } @else {
-          <th>Client</th>
-          }
-          <th pSortableColumn="processName">
-            Process <p-sortIcon field="processName" />
-          </th>
-          <th pSortableColumn="reportingManagerName">
-            Reporting Manager <p-sortIcon field="reportingManagerName" />
-          </th>
-        </tr>
-      </ng-template>
-
-      <ng-template #body let-row>
-        <tr class="transition-colors hover:!bg-[#fcfaff]">
-          @if (!readOnly()) {
-          <td>
-            <div class="flex items-center gap-1">
-              <p-button type="button" icon="pi pi-pencil" styleClass="connect-action-edit" ariaLabel="Edit assignment"
-                [disabled]="isSaving() || isDeleting() || isLoadingDetails()" (onClick)="editAssignment(row)" />
-
-              <p-button type="button" icon="pi pi-trash" styleClass="connect-action-delete"
-                ariaLabel="Delete assignment" [disabled]="isSaving() || isDeleting()"
-                (onClick)="deleteAssignment(row)" />
-            </div>
-          </td>
-          }
-          @if (isClientFlow()) {
-          <td>{{ row.userName }}</td>
-          } @else {
-          <td>{{ row.clientName }}</td>
-          }
-          <td>{{ row.processName }}</td>
-          <td>{{ row.reportingManagerName }}</td>
-        </tr>
-      </ng-template>
-
-      <ng-template #emptymessage>
-        <tr>
-          <td [attr.colspan]="readOnly() ? 3 : 4">
-            <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
-              <i class="pi pi-list !text-[30px]"></i>
-              <span class="text-[13px]">No client assignments found.</span>
-            </div>
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+           <app-global-table
+        [endpoint]="processManagersGridEndpoint"
+        [pageSize]="10"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        searchPlaceholder="Search process managers..."
+        exportFileName="CONNECT_Client_Process_Managers.xlsx"
+        (actionClick)="onProcessManagerAction($event)">
+    </app-global-table>
   </div>
 </div>

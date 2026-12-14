@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnChanges, SimpleChanges, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, SimpleChanges, computed, inject, signal,ViewChild } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -17,6 +17,7 @@ import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
 import { ClientContact } from '../../../../core/interface/client/client.models';
 import { SelectModule } from 'primeng/select';
+import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
 
 @Component({
   selector: 'app-client-contacts',
@@ -29,7 +30,8 @@ import { SelectModule } from 'primeng/select';
     TableModule,
     ToastModule,
     ConfirmDialogModule,
-    ButtonModule
+    ButtonModule,
+    GlobalTable
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-contacts.html'
@@ -51,7 +53,13 @@ export class ClientContacts implements OnChanges {
   // API Configuration
   private readonly baseUrl = environment.apiBaseUrl;
   private readonly contactsEndpoint = `${this.baseUrl}/api/Clients`;
+  get contactsGridEndpoint(): string {
+  return `${this.contactsEndpoint}/${this.clientId}/contacts/grid`;
+}
   private requestVersion = 0;
+
+  //grid 
+  @ViewChild(GlobalTable) grid?: GlobalTable<ClientContact>;
 
   // State Signals
   readonly contacts = signal<ClientContact[]>([]);
@@ -106,7 +114,8 @@ export class ClientContacts implements OnChanges {
       this.cancelEdit();
       this.contacts.set([]);
       if (this.clientId > 0) {
-        this.loadContacts();
+       // this.loadContacts();
+       this.grid?.reload()
       }
     }
   }
@@ -124,51 +133,7 @@ export class ClientContacts implements OnChanges {
     const control = this.contactForm.get(field);
     return !!control && control.invalid && (control.touched || control.dirty);
   }
-
-  // Load Contacts
-  loadContacts(): void {
-    if (this.clientId <= 0) return;
-    const clientId = this.clientId;
-    const version = this.requestVersion;
-    this.isLoading.set(true);
-    this.http.get<ApiResponse<ClientContact[]>>(
-      `${this.contactsEndpoint}/${clientId}/contacts`
-    )
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          if (version === this.requestVersion) {
-            this.isLoading.set(false);
-          }
-        })
-      )
-      .subscribe({
-        next: response => {
-          if (version !== this.requestVersion) return;
-          if (!response.success || !Array.isArray(response.data)) {
-            this.contacts.set([]);
-            showMessage(
-              this.messages,
-              'error',
-              'Load Failed',
-              response.message || 'Unable to load contacts.'
-            );
-            return;
-          }
-          this.contacts.set(response.data);
-        },
-        error: (error: HttpErrorResponse) => {
-          if (version !== this.requestVersion) return;
-          this.contacts.set([]);
-          showMessage(
-            this.messages,
-            'error',
-            'Load Failed',
-            error.error?.message || 'Unable to load contacts.'
-          );
-        }
-      });
-  }
+  
 
   // Edit Contact
   editContact(ccid: number): void {
@@ -296,7 +261,8 @@ export class ClientContacts implements OnChanges {
             response.message || 'Contact saved successfully.'
           );
           this.cancelEdit();
-          this.loadContacts();
+          //this.loadContacts();
+          this.grid?.reload()
         },
         error: (error: HttpErrorResponse) => {
           if (version !== this.requestVersion) return;
@@ -359,7 +325,8 @@ export class ClientContacts implements OnChanges {
               if (this.editingId() === ccid) {
                 this.cancelEdit();
               }
-              this.loadContacts();
+             // this.loadContacts();
+              this.grid?.reload();
             },
             error: (error: HttpErrorResponse) => {
               if (version !== this.requestVersion) return;
@@ -383,27 +350,12 @@ export class ClientContacts implements OnChanges {
   }
 
   // Excel Export
-  async exportExcel(): Promise<void> {
-    const records = this.filteredContacts();
-    if (!records.length) {
-      showMessage(this.messages, 'warn', 'No Data', 'No contacts available to export.');
-      return;
-    }
+    async exportExcel(): Promise<void> {
     try {
-      await this.excelExport.export({
-        fileName: `CONNECT_Client_Contacts_${this.clientId}.xlsx`,
-        sheetName: 'Client Contacts',
-        columns: [
-          { header: 'Contact Name', key: 'contactName', width: 30 },
-          { header: 'Designation', key: 'designation', width: 30 },
-          { header: 'Contact Number', key: 'contactNumber', width: 20, type: 'phone' },
-          { header: 'Email ID', key: 'emailId', width: 40 }
-        ],
-        data: records
-      });
+      await this.grid?.exportExcel();
     } catch (error) {
-      console.error('Client contacts Excel export failed:', error);
-      showMessage(
+      console.error('Client Excel export failed:', error);
+     showMessage(
         this.messages,
         'error',
         'Export Failed',
@@ -411,4 +363,30 @@ export class ClientContacts implements OnChanges {
       );
     }
   }
+
+  onAction(event: GridActionEvent<Record<string, any>>): void {
+    const contact = event.row as ClientContact;
+
+    switch (event.method) {
+        case 'viewContact':
+            this.editContact(contact.ccid);
+            break;
+
+        case 'editContact':
+            this.editContact(contact.ccid);
+            break;
+
+        case 'deleteContact':
+            this.deleteContact(contact.ccid);
+            break;
+
+        default:
+            this.messages.add({
+                severity: 'warn',
+                summary: 'Action Not Configured',
+                detail: `No handler is configured for ${event.method}.`,
+                life: 1000
+            });
+    }
+}
 }

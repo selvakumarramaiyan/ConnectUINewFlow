@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, computed, inject, signal, ViewChild } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,6 +22,8 @@ import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
 import { ProcessMaster, ProcessOption, ProcessRecord, SubprocessRecord } from '../../../../core/interface/client/client.models';
 import { parseDateTime, formatDateTime, parseDate } from '../../../../shared/utils/date.utils';
+import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
+
 
 @Component({
   selector: 'app-client-processes',
@@ -37,7 +39,8 @@ import { parseDateTime, formatDateTime, parseDate } from '../../../../shared/uti
     TagModule,
     ToastModule,
     ConfirmDialogModule,
-    CommonModule, ButtonModule
+    CommonModule, ButtonModule,
+    GlobalTable
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-processes.html'
@@ -57,6 +60,8 @@ export class ClientProcesses implements OnInit, OnChanges {
   @Input() clientId = 0;
   @Input() readOnly = false;
 
+  //grid
+  @ViewChild(GlobalTable) grid?: GlobalTable<any>;
   // State Signals
   readonly processes = signal<ProcessRecord[]>([]);
   readonly subprocesses = signal<SubprocessRecord[]>([]);
@@ -89,6 +94,12 @@ export class ClientProcesses implements OnInit, OnChanges {
   }
   private get subprocessEndpoint(): string {
     return `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses`;
+  }
+  get processesGridEndpoint(): string {
+  return `${this.baseUrl}/api/Clients/${this.clientId}/processes/grid`;
+  }
+  get subProcessesGridEndpoint(): string {
+    return `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses/grid`;
   }
   private readonly processMasterEndpoint = `${this.baseUrl}/api/process?includeInactive=false`;
   private requestVersion = 0;
@@ -795,4 +806,50 @@ export class ClientProcesses implements OnInit, OnChanges {
         }
       });
   }
+
+onProcessAction(event: GridActionEvent<Record<string, any>>): void {
+  const process = event.row as ProcessRecord;
+
+  switch (event.method) {   
+
+    case 'editProcess':
+      this.editProcess(process.compiledId);
+      break;
+
+    case 'deleteProcess':
+      this.deleteProcess(process.compiledId);
+      break;
+
+    default:
+            this.messages.add({
+                severity: 'warn',
+                summary: 'Action Not Configured',
+                detail: `No handler is configured for ${event.method}.`,
+                life: 1000
+            });
+  }
+}
+onSubProcessAction(event: GridActionEvent<Record<string, any>>): void {
+  const sub = event.row as SubprocessRecord;
+
+  switch (event.method) {
+    case 'editSubProcess':
+      this.editSubprocess(sub.compiledId);
+      break;
+
+    case 'deleteSubProcess':
+      this.deleteSubprocess(sub.compiledId);
+      break;
+
+    default:
+       this.messages.add({
+    severity: 'warn',
+    summary: 'Action Not Configured',
+    detail: `No handler is configured for ${event.method}.`,
+    life: 1000
+  });
+  }
+}
+
+
 }
