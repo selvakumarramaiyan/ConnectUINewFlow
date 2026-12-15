@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, computed, inject, input, model, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, computed, inject, input, model, signal ,ViewChild} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -19,6 +19,8 @@ import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
 import { ActivityRecord, ActivityRow, ClientProcess, ClientSubprocess, FrequencyMaster, SubprocessRecord } from '../../../../core/interface/client/client-activities.models';
+import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
+
 
 type Option<T extends string | number> = { label: string; value: T };
 
@@ -26,7 +28,8 @@ type Option<T extends string | number> = { label: string; value: T };
   selector: 'app-client-activities',
   standalone: true,
   imports: [ReactiveFormsModule, DatePipe, TableModule, InputTextModule, SelectModule,
-    DatePickerModule, ToggleSwitchModule, ToastModule, ConfirmDialogModule, ButtonModule],
+    DatePickerModule, ToggleSwitchModule, ToastModule, ConfirmDialogModule, ButtonModule,
+    GlobalTable],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-activities.html'
 })
@@ -40,6 +43,10 @@ export class ClientActivities implements OnInit, OnChanges {
   private readonly messages = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly excelExport = inject(ExcelExportService);
+  
+  //grid 
+  @ViewChild(GlobalTable) grid?: GlobalTable<ActivityRecord>;
+
 
   // API Endpoints
   private readonly baseUrl = environment.apiBaseUrl;
@@ -179,7 +186,8 @@ export class ClientActivities implements OnInit, OnChanges {
       this.clientSubprocesses.set([]);
       if (this.clientId > 0) {
         this.loadDropdowns();
-        this.loadActivities();
+       // this.loadActivities();
+        this.grid?.reload();
       }
     }
   }
@@ -345,24 +353,7 @@ export class ClientActivities implements OnInit, OnChanges {
   }
 
   // Activity List API
-  loadActivities(): void {
-    if (this.clientId <= 0) return;
-    const version = this.requestVersion;
-    this.isLoading.set(true);
-    this.http.get<ApiResponse<ActivityRecord[]>>(`${this.clientsUrl}/${this.clientId}/activities`,
-      { params: { includeInactive: 'false' } })
-      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
-        if (version === this.requestVersion) this.isLoading.set(false);
-      })).subscribe({
-        next: response => {
-          if (version !== this.requestVersion) return;
-          if (response.success && Array.isArray(response.data)) {
-            this.activities.set(response.data.map(record => this.toRow(record)));
-          } else showMessage(this.messages, 'error', 'Load Failed', response.message || 'Unable to load activities.');
-        },
-        error: error => this.showError(error, 'Unable to load activities.')
-      });
-  }
+  
 
   // Form Validation
   getFieldError(field: string): boolean {
@@ -421,7 +412,8 @@ export class ClientActivities implements OnInit, OnChanges {
           showMessage(this.messages, 'success', updating ? 'Activity Updated' : 'Activity Added',
             response?.message || 'Activity saved successfully.');
           this.resetForm();
-          this.loadActivities();
+          //this.loadActivities();
+          this.grid?.reload();
         },
         error: error => this.showError(error, 'Unable to save activity.')
       });
@@ -513,7 +505,8 @@ export class ClientActivities implements OnInit, OnChanges {
               }
               if (this.editingId() === aid) this.resetForm();
               showMessage(this.messages, 'success', 'Activity Deleted', response?.message || 'Activity deleted successfully.');
-              this.loadActivities();
+              //this.loadActivities();
+               this.grid?.reload();
             },
             error: error => this.showError(error, 'Unable to delete activity.')
           });
@@ -586,4 +579,30 @@ export class ClientActivities implements OnInit, OnChanges {
       showMessage(this.messages, 'error', 'Export Failed', 'Unable to export activities.');
     }
   }
+  get activitiesGridEndpoint(): string {
+  return `${this.clientsUrl}/${this.clientId}/activities/grid`;
+}
+
+onActivityAction(event: GridActionEvent<Record<string, any>>): void {
+  const activity = event.row as ActivityRow;
+
+  switch (event.method) {
+    // case 'viewActivity':
+    //   this.viewActivity(activity.aid);
+    //   break;
+    case 'editActivity':
+      this.editActivity(activity);
+      break;
+    case 'deleteActivity':
+      this.deleteActivity(activity);
+      break;
+    default:
+       this.messages.add({
+    severity: 'warn',
+    summary: 'Action Not Configured',
+    detail: `No handler is configured for ${event.method}.`,
+    life: 1000
+  });
+  }
+}
 }

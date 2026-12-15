@@ -230,101 +230,21 @@
 
     <!-- Activity List -->
     <div>
-        <p-table [value]="filteredActivities()" [scrollable]="true" showGridlines [loading]="isLoading()"
-            [tableStyle]="{ 'min-width': '1100px' }" size="small">
+    <app-global-table
+    [endpoint]="activitiesGridEndpoint"    
+    [pageSize]="10"
+    [pageSizeOptions]="[10, 25, 50, 100]"
+    searchPlaceholder="Search activities..."
+    exportFileName="CONNECT_Client_Activities.xlsx"
+    (actionClick)="onActivityAction($event)">
 
-            <ng-template #caption>
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="relative w-full max-w-[250px]">
-                        <i
-                            class="pi pi-search pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]"></i>
-                        <input pInputText type="search" [value]="searchText()"
-                            (input)="searchText.set($any($event.target).value)" placeholder="Search activities..."
-                            class="w-full !pl-11 !pr-4 rounded-lg border border-[#e5e7eb] bg-[#faf9ff] text-[13px] text-[#0a102b] focus:border-[#a855f7]" />
-                    </div>
-                    <button type="button" (click)="exportExcel()"
-                        [disabled]="isLoading() || !filteredActivities().length" aria-label="Export Excel"
-                        title="Export Excel"
-                        class="grid h-9 w-9 cursor-pointer place-items-center rounded-lg bg-[#16a34a] text-white hover:bg-[#15803d] disabled:cursor-not-allowed disabled:opacity-50">
-                        <i class="pi pi-file-excel text-[16px]"></i>
-                    </button>
-                </div>
-            </ng-template>
-
-            <ng-template #header>
-                <tr class="bg-[#faf7ff]">
-                    <th>Actions</th>
-                    <th pSortableColumn="clientName">
-                        Client <p-sortIcon field="clientName" />
-                    </th>
-                    <th pSortableColumn="process">
-                        Process <p-sortIcon field="process" />
-                    </th>
-                    <th pSortableColumn="subprocess">
-                        Subprocess <p-sortIcon field="subprocess" />
-                    </th>
-                    <th pSortableColumn="activityName">
-                        Activity Name <p-sortIcon field="activityName" />
-                    </th>
-                    <th pSortableColumn="effectiveDate">
-                        Effective Date <p-sortIcon field="effectiveDate" />
-                    </th>
-                    <th>Status</th>
-                    <th pSortableColumn="createdBy">
-                        Created By <p-sortIcon field="createdBy" />
-                    </th>
-                    <th pSortableColumn="createdDate">
-                        Created Date <p-sortIcon field="createdDate" />
-                    </th>
-                </tr>
-            </ng-template>
-
-            <ng-template #body let-activity>
-                <tr class="transition-colors hover:!bg-[#fcfaff]">
-                    <td>
-                        <div class="flex items-center gap-1">
-                            <p-button type="button" icon="pi pi-pencil" styleClass="connect-action-edit"
-                                ariaLabel="Edit activity" pTooltip="Edit" tooltipPosition="top"
-                                [disabled]="readOnly || isLoading() || isLoadingOptions() || isSaving() || isDeleting()"
-                                (onClick)="editActivity(activity)" />
-
-                            <!-- Delete Activity -->
-                            <p-button type="button" icon="pi pi-trash" styleClass="connect-action-delete"
-                                ariaLabel="Delete activity" pTooltip="Delete" tooltipPosition="top"
-                                [disabled]="readOnly || isLoading() || isSaving() || isDeleting()"
-                                (onClick)="deleteActivity(activity)" />
-                        </div>
-                    </td>
-                    <td>{{ activity.clientName || clientName() }}</td>
-                    <td>{{ activity.process || '-' }}</td>
-                    <td>{{ activity.subprocess || '-' }}</td>
-                    <td>{{ activity.activityName || '-' }}</td>
-                    <td>
-                        {{ activity.effectiveDate ? (activity.effectiveDate | date:'MM-dd-yyyy hh:mm a') : '-' }}
-                    </td>
-                    <td>
-                        <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold"
-                            [class]="activity.active ? 'bg-[#dcfce7] text-[#15803d]' : 'bg-[#f1f5f9] text-[#64748b]'">
-                            {{ activity.active ? 'Active' : 'Inactive' }}
-                        </span>
-                    </td>
-                    <td>{{ activity.createdBy || '-' }}</td>
-                    <td>
-                        {{ activity.createdDate ? (activity.createdDate | date:'MM-dd-yyyy hh:mm a') : '-' }}
-                    </td>
-                </tr>
-            </ng-template>
-
-            <ng-template #emptymessage>
-                <tr>
-                    <td colspan="9">
-                        <div class="flex flex-col items-center justify-center gap-3 py-10 text-[#7a83a0]">
-                            <i class="pi pi-list !text-[30px]"></i>
-                            <span class="text-[13px]">No activities available.</span>
-                        </div>
-                    </td>
-                </tr>
-            </ng-template>
-        </p-table>
+    <p-button
+        gridToolbar
+        icon="pi pi-file-excel"
+        severity="success"
+        ariaLabel="Export Excel"
+        styleClass="connect-action-export"
+        (onClick)="exportExcel()" />
+</app-global-table>
     </div>
 </div>
