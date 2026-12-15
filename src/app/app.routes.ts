@@ -322,17 +322,44 @@ export const routes: Routes = [
           import('./shared/components/userprofile/login-history/login-history')
             .then(m => m.LoginHistory)
       },
+
       {
-        path: 'learn-hub/soft-skills-training-setting/form',
-        title: 'Soft Skills Training Settings | CONNECT',
+        path: 'learn-hub/soft-skills-training-setting/add-and-update-process',
+        title: 'Add and Update Process | CONNECT',
         data: {
-          pageTitle: 'Soft Skills Training Settings',
-          allowedRoles: LMS_ADMIN_ROLES
+          pageTitle: 'Add and Update Process',
+          allowedRoles: LMS_ADMIN_ROLES,
+          mode: 'process'
         },
         loadComponent: () =>
           import('./features/learn-hub/training-setting/training-setting')
             .then(m => m.TrainingSetting)
       },
+      {
+        path: 'learn-hub/soft-skills-training-setting/add-and-update-module',
+        title: 'Add and Update Module | CONNECT',
+        data: {
+          pageTitle: 'Add and Update Module',
+          allowedRoles: LMS_ADMIN_ROLES,
+          mode: 'module'
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/training-setting/training-setting')
+            .then(m => m.TrainingSetting)
+      },
+      {
+        path: 'learn-hub/soft-skills-training-setting/add-and-update-subprocess',
+        title: 'Add and Update SubProcess | CONNECT',
+        data: {
+          pageTitle: 'Add and Update SubProcess',
+          allowedRoles: LMS_ADMIN_ROLES,
+          mode: 'subprocess'
+        },
+        loadComponent: () =>
+          import('./features/learn-hub/training-setting/training-setting')
+            .then(m => m.TrainingSetting)
+      },
+
       {
         path: 'learn-hub/dashboard',
         title: 'Soft Skills Dashboard | CONNECT',
