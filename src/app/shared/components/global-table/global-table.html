@@ -147,7 +147,7 @@
         @if (hasPresentationAction(column.field, 'badge')) {
 
             @if (!isEmpty(getValue(row, column.field))) {
-                <span [attr.style]="actionCssStyle(column.field, 'badge')">
+                <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
                     {{ getValue(row, column.field) }}
                 </span>
             } @else {
@@ -156,7 +156,7 @@
 
         } @else if (hasPresentationAction(column.field, 'format')) {
 
-            <span [attr.style]="actionCssStyle(column.field, 'format')">
+            <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
                 {{ formatActionDate(row, column.field) }}
             </span>
 
