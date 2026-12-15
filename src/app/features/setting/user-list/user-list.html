@@ -11,7 +11,7 @@
     </div>
 
     <!-- Global API Table -->
-    <app-global-table [endpoint]="endpoint" [pageSize]="10" [pageSizeOptions]="[10, 25, 50, 100]"
+    <app-global-table [endpoint]="endpoint" 
         searchPlaceholder="Search users..." exportFileName="CONNECT_Users.xlsx" (actionClick)="onAction($event)">
 
         <p-button gridToolbar icon="pi pi-file-excel" severity="success" ariaLabel="Export Excel"
