@@ -138,134 +138,18 @@
     </form>
   </div>
 
-  <!-- Existing records -->
-  <div class="overflow-hidden rounded-2xl border border-[#e9e3f2] bg-white p-4 shadow-sm">
-    <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
-      <div class="relative w-full sm:w-[280px]">
-        <i class="pi pi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#98a2b3]" aria-hidden="true"></i>
-        <input pInputText type="search" aria-label="Search training records"
-          [value]="tableSearch()" (input)="onTableSearch($any($event.target).value)"
-          [placeholder]="'Search ' + entityName.toLowerCase() + 's...'"
-          class="w-full !pl-10" />
-      </div>
-      <span class="text-[12px] text-connect-muted">Total: {{ filteredRows().length }}</span>
-    </div>
-
-    <p-table [value]="pagedRows()" [loading]="tableLoading()"
-      [scrollable]="true" [tableStyle]="{ 'min-width': '760px' }" size="small">
-
-      <ng-template #header>
-        <tr>
-          <th class="w-[115px] bg-[#faf7ff] text-center text-[12px] text-[#596475]">Actions</th>
-          <th class="bg-[#faf7ff] text-[12px] text-[#596475]">ID</th>
-          @if (mode() !== 'process') {
-            <th class="bg-[#faf7ff] text-[12px] text-[#596475]">Process</th>
-          }
-          <th class="bg-[#faf7ff] text-[12px] text-[#596475]">{{ entityName }} Name</th>
-          @if (mode() === 'subprocess') {
-            <th class="bg-[#faf7ff] text-[12px] text-[#596475]">Module</th>
-            <th class="bg-[#faf7ff] text-[12px] text-[#596475]">Video</th>
-          }
-        </tr>
-      </ng-template>
-
-      <ng-template #body let-item>
-        <tr>
-          <td>
-            <div class="flex items-center justify-center gap-2">
-              <button type="button" (click)="edit(item)" [disabled]="saving() || deleting()"
-                [attr.aria-label]="'Edit ' + item.training" [title]="'Edit ' + item.training"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3e8ff] text-connect-violet hover:bg-[#e9d5ff] disabled:cursor-not-allowed disabled:opacity-50">
-                <i class="pi pi-pencil text-[13px]" aria-hidden="true"></i>
-              </button>
-              <button type="button" (click)="confirmDelete(item)" [disabled]="saving() || deleting()"
-                [attr.aria-label]="'Delete ' + item.training" [title]="'Delete ' + item.training"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50">
-                <i [class]="deletingId() === item.vId ? 'pi pi-spin pi-spinner' : 'pi pi-trash'"
-                  class="text-[13px]" aria-hidden="true"></i>
-              </button>
-            </div>
-          </td>
-          <td>{{ item.vId }}</td>
-          @if (mode() !== 'process') { <td>{{ getProcessName(item.processTraining) }}</td> }
-          <td>{{ item.training }}</td>
-          @if (mode() === 'subprocess') {
-            <td>{{ getModuleName(item) }}</td>
-            <td>
-              <span class="rounded-md px-2 py-1 text-[11px] font-medium"
-                [class.bg-green-50]="item.vFlag === 1"
-                [class.text-green-700]="item.vFlag === 1"
-                [class.bg-slate-100]="item.vFlag !== 1"
-                [class.text-slate-600]="item.vFlag !== 1">
-                {{ item.vFlag === 1 ? 'Yes' : 'No' }}
-              </span>
-            </td>
-          }
-        </tr>
-      </ng-template>
-
-      <ng-template #emptymessage>
-        <tr>
-          <td [attr.colspan]="mode() === 'process' ? 3 : mode() === 'module' ? 4 : 6"
-            class="py-12 text-center text-[13px] text-connect-muted">
-            No records found.
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-
-    <!-- Compact paginator: matches the CONNECT GlobalTable footer layout. -->
-    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#eee8f5] pt-3">
-      <span class="text-[12px] text-connect-muted">
-        Showing {{ rangeFrom() }} to {{ rangeTo() }} of {{ filteredRows().length }} records
-      </span>
-
-      <nav class="flex flex-wrap items-center gap-1" aria-label="Training records pagination">
-        <button type="button" aria-label="First page" (click)="goToPage(1)"
-          [disabled]="displayedPage() <= 1 || tableLoading()"
-          class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-connect-violet disabled:cursor-not-allowed disabled:opacity-40">
-          <i class="pi pi-angle-double-left" aria-hidden="true"></i>
-        </button>
-        <button type="button" aria-label="Previous page" (click)="goToPage(displayedPage() - 1)"
-          [disabled]="displayedPage() <= 1 || tableLoading()"
-          class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-connect-violet disabled:cursor-not-allowed disabled:opacity-40">
-          <i class="pi pi-angle-left" aria-hidden="true"></i>
-        </button>
-        @for (p of pageNumbers(); track p) {
-          <button type="button" (click)="goToPage(p)" [disabled]="tableLoading()"
-            [attr.aria-label]="'Page ' + p" [attr.aria-current]="p === displayedPage() ? 'page' : null"
-            [class.bg-connect-violet]="p === displayedPage()"
-            [class.text-white]="p === displayedPage()"
-            class="grid h-8 min-w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] px-2 text-[12px] font-semibold text-connect-violet disabled:cursor-not-allowed disabled:opacity-50">
-            {{ p }}
-          </button>
-        }
-        <button type="button" aria-label="Next page" (click)="goToPage(displayedPage() + 1)"
-          [disabled]="displayedPage() >= totalPages() || tableLoading()"
-          class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-connect-violet disabled:cursor-not-allowed disabled:opacity-40">
-          <i class="pi pi-angle-right" aria-hidden="true"></i>
-        </button>
-        <button type="button" aria-label="Last page" (click)="goToPage(totalPages())"
-          [disabled]="displayedPage() >= totalPages() || tableLoading()"
-          class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-connect-violet disabled:cursor-not-allowed disabled:opacity-40">
-          <i class="pi pi-angle-double-right" aria-hidden="true"></i>
-        </button>
-      </nav>
-
-      <div class="flex items-center gap-2">
-        <label for="training-page-size" class="whitespace-nowrap text-[12px] text-connect-muted">
-          Rows per page
-        </label>
-        <!-- Native select avoids global PrimeNG .p-select { width: 100% } overriding the footer. -->
-        <select id="training-page-size" [value]="pageSize()"
-          (change)="changePageSize($any($event.target).value)"
-          aria-label="Rows per page" [disabled]="tableLoading()"
-          class="h-9 w-[85px] shrink-0 rounded-lg border border-[#e9e3f2] bg-white px-2 text-[12px] text-connect-text focus:border-connect-violet focus:outline-none disabled:opacity-50">
-          @for (size of pageSizeOptions; track size) {
-            <option [value]="size">{{ size }}</option>
-          }
-        </select>
-      </div>
-    </div>
+    <!-- Existing records -->
+  <div class="min-w-0">
+    <app-global-table
+      #trainingGrid
+      [endpoint]="gridEndpoint()"
+      [pageSize]="10"
+      [pageSizeOptions]="[10, 25, 50, 100]"
+      [defaultSortBy]="'VId'"
+      [defaultSortDirection]="'desc'"
+      [searchPlaceholder]="gridSearchPlaceholder()"
+      [exportFileName]="gridExportFileName()"
+      (actionClick)="onAction($event)">
+    </app-global-table>
   </div>
 </section>

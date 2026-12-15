@@ -9,64 +9,18 @@
     </div>
 
     <!-- Archives List -->
-    <div
-        class="overflow-hidden rounded-[16px] border border-[#e9e3f2] bg-white p-4 shadow-[0_8px_30px_rgba(47,20,90,0.05)]">
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <input #searchBox pInputText type="text" placeholder="Search archives..." class="w-full max-w-[250px]"
-                (input)="onSearch(searchBox.value)" />
-
-            <p-button icon="pi pi-file-excel" severity="success" ariaLabel="Export Excel" class="connect-excel-button"
-                [disabled]="isLoading() || !archives().length" (onClick)="exportExcel()" />
-        </div>
-
-        <p-table #archiveTable [value]="archives()" [loading]="isLoading()"
-            [globalFilterFields]="['meetingName', 'subjectName', 'fileName', 'createdBy']" [scrollable]="true"
-            [showGridlines]="true" size="small" class="connect-compact-table" dataKey="downId">
-
-            <ng-template #header>
-                <tr>
-                    <th class="text-center" style="width: 150px">Actions</th>
-                    <th pSortableColumn="meetingName">
-                        Training Name <p-sortIcon field="meetingName" />
-                    </th>
-                    <th pSortableColumn="subjectName">Subject Name <p-sortIcon field="subjectName" /></th>
-                    <th>Filename</th>
-                    <th pSortableColumn="createdDate">Created Date <p-sortIcon field="createdDate" /></th>
-                    <th>Created By</th>
-                </tr>
-            </ng-template>
-
-            <ng-template #body let-row>
-                <tr>
-                    <!-- View / Download / Delete Actions -->
-                    <td>
-                        <div class="flex items-center justify-center gap-2">
-                            <p-button icon="pi pi-eye" styleClass="connect-action-view" ariaLabel="View or print PDF"
-                                [disabled]="!row.hasFile || busyFileId() !== null" (onClick)="viewPdf(row)" />
-
-                            <p-button icon="pi pi-download" styleClass="connect-action-view" ariaLabel="Download PDF"
-                                [disabled]="!row.hasFile || busyFileId() !== null" (onClick)="downloadPdf(row)" />
-
-                            <p-button icon="pi pi-trash" styleClass="connect-action-delete" ariaLabel="Delete archive"
-                                [disabled]="isDeleting()" (onClick)="deleteArchive(row)" />
-                        </div>
-                    </td>
-
-                    <td>{{ row.meetingName || '-' }}</td>
-                    <td>{{ row.subjectName || '-' }}</td>
-                    <td>{{ row.fileName || '-' }}</td>
-                    <td>{{ row.createdDate ? (row.createdDate | date:'MM-dd-yyyy hh:mm a') : '-' }}</td>
-                    <td>{{ row.createdBy || '-' }}</td>
-                </tr>
-            </ng-template>
-
-            <ng-template #emptymessage>
-                <tr>
-                    <td colspan="6" class="py-5 text-center text-[#7a83a0]">
-                        No archives found.
-                    </td>
-                </tr>
-            </ng-template>
-        </p-table>
+        <!-- Archives List -->
+    <div class="min-w-0">
+        <app-global-table
+            #archiveGrid
+            [endpoint]="gridEndpoint"
+            [pageSize]="10"
+            [pageSizeOptions]="[10, 25, 50, 100]"
+            [defaultSortBy]="'DownId'"
+            [defaultSortDirection]="'desc'"
+            [searchPlaceholder]="'Search archives...'"
+            [exportFileName]="'CONNECT_Soft_Skills_Archives.xlsx'"
+            (actionClick)="onAction($event)">
+        </app-global-table>
     </div>
 </div>

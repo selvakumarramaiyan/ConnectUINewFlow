@@ -1,8 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
-import { Observable, Subject, map } from 'rxjs';
-
-import { environment } from '../../../environments/environment';
+import { EMPTY, Observable, Subject, expand, map, reduce } from 'rxjs';import { environment } from '../../../environments/environment';
 import {
   SaveSoftSkillsArchiveRequest,
   SoftSkillsArchive
@@ -13,6 +11,7 @@ import { SoftSkillsDashboardResponse, UserLookupDto } from '../../features/learn
 import { ServiceResultInfo, SoftSkillsModule, SoftSkillsModuleRequest, SoftSkillsModuleSaveResponse, SoftSkillsProcess, SoftSkillsProcessRequest, SoftSkillsProcessSaveResponse, SoftSkillsSlide, SoftSkillsSubprocess, SoftSkillsSubprocessRequest, SoftSkillsSubprocessSaveResponse } from '../../features/learn-hub/training-setting/training-setting';
 import { SoftSkillsVideoDetails, VideoCompletionProgress, VideoHeartbeatRequest, VideoPlaybackToken, VideoPlaybackValidation, VideoTokenRequest } from '../../features/learn-hub/soft-skills-tracked-video/soft-skills-tracked-video';
 import { SKIP_GLOBAL_LOADER } from '../interceptors/loading.interceptor';
+import type { GridPagedResult } from '../../shared/components/global-table/global-table';
 
 @Injectable({
   providedIn: 'root'
@@ -24,13 +23,73 @@ export class SoftSkillsService {
   private readonly apiUrl = `${environment.apiBaseUrl}/api/SoftSkills`;
   private readonly dashboardUrl = `${environment.apiBaseUrl}/api/SoftSkillsDashboard`;
 
+  // PROCESS GRID
+getProcessGridEndpoint(): string {
+  return `${this.apiUrl}/processes/grid`;
+}
+
+// MODULE GRID
+getModuleGridEndpoint(): string {
+  return `${this.apiUrl}/modules/grid`;
+}
+
+// SUBPROCESS GRID
+getSubprocessGridEndpoint(): string {
+  return `${this.apiUrl}/subprocesses/grid`;
+}
+
+// ==================== TRAINING DROPDOWN DATA ====================
+
+private getTrainingList<T>(
+  endpoint: string
+): Observable<ServiceResultInfo<T[]>> {
+
+  const getPage = (page: number) =>
+    this.http.get<ServiceResultInfo<GridPagedResult<T>>>(
+      endpoint,
+      {
+        params: {
+          page,
+          pageSize: 100,
+          active: true,
+          sortBy: 'Training',
+          sortDirection: 'ASC'
+        }
+      }
+    );
+
+  return getPage(1).pipe(
+    expand(response =>
+      response.success &&
+      response.data &&
+      response.data.page < response.data.totalPages
+        ? getPage(response.data.page + 1)
+        : EMPTY
+    ),
+    reduce(
+      (previous: ServiceResultInfo<T[]>, response): ServiceResultInfo<T[]> => ({
+        ...response,
+        data: response.success
+          ? previous.data.concat(response.data?.items ?? [])
+          : []
+      }),
+      {
+        success: true,
+        message: '',
+        statusCode: 200,
+        data: []
+      } as ServiceResultInfo<T[]>
+    )
+  );
+}
+
   // PROCESS
 
   getProcesses(): Observable<ServiceResultInfo<SoftSkillsProcess[]>> {
-    return this.http.get<ServiceResultInfo<SoftSkillsProcess[]>>(
-      `${this.apiUrl}/processes`
-    );
-  }
+  return this.getTrainingList<SoftSkillsProcess>(
+    this.getProcessGridEndpoint()
+  );
+}
 
   saveProcess(
     request: SoftSkillsProcessRequest
@@ -44,10 +103,10 @@ export class SoftSkillsService {
   // MODULE
 
   getModules(): Observable<ServiceResultInfo<SoftSkillsModule[]>> {
-    return this.http.get<ServiceResultInfo<SoftSkillsModule[]>>(
-      `${this.apiUrl}/modules`
-    );
-  }
+  return this.getTrainingList<SoftSkillsModule>(
+    this.getModuleGridEndpoint()
+  );
+}
 
   saveModule(
     request: SoftSkillsModuleRequest
@@ -60,12 +119,7 @@ export class SoftSkillsService {
 
   // SUBPROCESS
 
-  getSubprocesses(): Observable<ServiceResultInfo<SoftSkillsSubprocess[]>> {
-    return this.http.get<ServiceResultInfo<SoftSkillsSubprocess[]>>(
-      `${this.apiUrl}/subprocesses`
-    );
-  }
-
+  
   getModulesByProcess(
     processId: number
   ): Observable<ServiceResultInfo<SoftSkillsModule[]>> {
@@ -223,6 +277,10 @@ export class SoftSkillsService {
   // ==================== SOFT SKILLS ARCHIVES ====================
 
   private readonly archivesUrl = `${this.apiUrl}/archives`;
+
+  getArchivesGridEndpoint(): string {
+  return this.archivesUrl;
+  }
 
   getArchives(): Observable<SoftSkillsArchive[]> {
     return this.http.get<unknown>(this.archivesUrl).pipe(

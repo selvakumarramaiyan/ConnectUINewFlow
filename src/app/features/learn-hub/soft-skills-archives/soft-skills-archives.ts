@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ViewChild, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -13,15 +13,14 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { SoftSkillsArchive } from '../../../core/interface/soft-skills-archives.models';
 import { SoftSkillsService } from '../../../core/services/soft-skills.service';
 import { ExcelExportService } from '../../../core/downloads/excel-export.service';
+import { GlobalTable, GridActionEvent } from '../../../shared/components/global-table/global-table';
 
 @Component({
   selector: 'app-soft-skills-archives',
   standalone: true,
  imports: [
-  DatePipe,
-  TableModule,
+  GlobalTable,
   ButtonModule,
-  InputTextModule,
   ToastModule,
   ConfirmDialogModule
 ],
@@ -30,42 +29,65 @@ import { ExcelExportService } from '../../../core/downloads/excel-export.service
   styleUrl: './soft-skills-archives.scss'
 })
 
-export class SoftSkillsArchives implements OnInit {
+export class SoftSkillsArchives {
   private readonly api = inject(SoftSkillsService);
   private readonly messages = inject(MessageService);
   private readonly confirmations = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly archives = signal<SoftSkillsArchive[]>([]);
-  readonly isLoading = signal(false);
+// ==================== GLOBAL TABLE ====================
+
+@ViewChild('archiveGrid')
+archiveGrid?: GlobalTable<SoftSkillsArchive>;
+
+readonly gridEndpoint = this.api.getArchivesGridEndpoint();
+
   readonly isDeleting = signal(false);
   readonly busyFileId = signal<number | null>(null);
   private readonly router = inject(Router);
-  private readonly excelExport = inject(ExcelExportService);
 
-@ViewChild('archiveTable') archiveTable?: Table;
   // Change this constant if your application uses a different route.
   private readonly listRoute = '/app/learn-hub/soft-skills/archives';
 
-  ngOnInit(): void {
-    this.loadArchives();
-  }
+  // ==================== GLOBAL TABLE ACTIONS ====================
 
-  loadArchives(): void {
-    this.isLoading.set(true);
-    this.api.getArchives().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading.set(false))).subscribe({
-      next: rows => this.archives.set(rows),
-      error: error => this.notifyError('Unable to load archives', error)
-    });
+onAction(event: GridActionEvent<Record<string, any>>): void {
+  const row = event.row as SoftSkillsArchive;
+
+  switch (event.method) {
+    case 'viewArchiveFile':
+      if (row.hasFile) {
+        this.viewPdf(row);
+      }
+      break;
+
+    case 'editArchive':
+      void this.router.navigate(
+        [`${this.listRoute}/add-update`],
+        {
+          queryParams: {
+            mode: 'edit',
+            downId: row.downId
+          }
+        }
+      );
+      break;
+
+    case 'deleteArchive':
+      this.deleteArchive(row);
+      break;
+
+    case 'downloadArchiveFile':
+      if (row.hasFile) {
+        this.downloadPdf(row);
+      }
+      break;
   }
+}
 
   addArchive(): void {
     void this.router.navigate([`${this.listRoute}/add-update`], { queryParams: { mode: 'add' } });
   }
-
-onSearch(value: string): void {
-  this.archiveTable?.filterGlobal(value.trim(), 'contains');
-}
 
   deleteArchive(row: SoftSkillsArchive): void {
     if (this.isDeleting()) return;
@@ -83,7 +105,7 @@ onSearch(value: string): void {
             const message = this.api.archiveErrorMessage(response, 'Unable to delete archive.');
             if (message) { this.messages.add({ severity: 'error', summary: 'Delete Failed', detail: message }); return; }
             this.messages.add({ severity: 'success', summary: 'Deleted', detail: 'Archive deleted successfully.' });
-            this.loadArchives();
+            this.archiveGrid?.refresh();
           },
           error: error => this.notifyError('Delete Failed', error)
         });
@@ -135,41 +157,7 @@ onSearch(value: string): void {
   }
 
 
-async exportExcel(): Promise<void> {
-  try {
-    const rows = (this.archiveTable?.filteredValue ?? this.archives()) as SoftSkillsArchive[];
-
-    if (!rows.length) {
-      this.messages.add({
-        severity: 'warn',
-        summary: 'No Records',
-        detail: 'No archive records available to export.'
-      });
-      return;
-    }
-
-    await this.excelExport.export<SoftSkillsArchive>({
-      fileName: 'CONNECT_Soft_Skills_Archives.xlsx',
-      sheetName: 'Archives',
-      columns: [
-        { header: 'Training Name', key: 'meetingName', width: 30, type: 'text' },
-        { header: 'Subject Name', key: 'subjectName', width: 25, type: 'text' },
-        { header: 'Filename', key: 'fileName', width: 30, type: 'text' },
-        { header: 'Created Date', key: 'createdDate', width: 22, type: 'date' },
-        { header: 'Created By', key: 'createdBy', width: 25, type: 'text' }
-      ],
-      data: rows
-    });
-  } catch (error) {
-    console.error('Archives Excel export failed:', error);
-
-    this.messages.add({
-      severity: 'error',
-      summary: 'Export Failed',
-      detail: 'Unable to export archives to Excel.',
-      life: 3000
-    });
-  }
-}
 
 }
+
+
