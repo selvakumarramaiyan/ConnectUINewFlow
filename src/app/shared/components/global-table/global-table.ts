@@ -839,8 +839,32 @@ hasPresentationAction(fieldName: string, type: string): boolean {
   return !!this.presentationAction(fieldName, type);
 }
 
-// Get CSS class supplied by API.
-actionCssStyle(fieldName: string, type: string): string {
-  return this.presentationAction(fieldName, type)?.cssClass ?? '';
+// Get CSS style supplied by API and resolve conditional expressions.
+actionCssStyle(
+    fieldName: string,
+    type: string,
+    row?: T
+): string {
+
+    const cssClass = this.presentationAction(fieldName, type)?.cssClass;
+
+    if (!cssClass) return '';
+
+    // Resolve backend conditional expression
+    const match = cssClass.match(
+        /^value\s*==\s*(\d+)\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"$/
+    );
+
+    if (match && row) {
+        const [, expectedValue, trueStyle, falseStyle] = match;
+
+        const value = this.getValue(row, fieldName);
+
+        return String(value) === expectedValue
+            ? trueStyle
+            : falseStyle;
+    }
+
+    return cssClass;
 }
 }
