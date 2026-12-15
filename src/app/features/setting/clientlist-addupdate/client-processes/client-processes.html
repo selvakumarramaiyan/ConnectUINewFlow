@@ -106,8 +106,6 @@
         @if (clientId > 0) {
                 <app-global-table
         [endpoint]="processesGridEndpoint"
-        [pageSize]="10"
-        [pageSizeOptions]="[10, 25, 50, 100]"   
         searchPlaceholder="Search processes..."
         exportFileName="CONNECT_Client_Processes.xlsx"
         (actionClick)="onProcessAction($event)">
@@ -234,8 +232,7 @@
       
     <app-global-table
         [endpoint]="subProcessesGridEndpoint"        
-        [pageSize]="10"
-        [pageSizeOptions]="[10, 25, 50, 100]"
+       
         searchPlaceholder="Search sub processes..."
         exportFileName="CONNECT_Client_SubProcesses.xlsx"
         (actionClick)="onSubProcessAction($event)">

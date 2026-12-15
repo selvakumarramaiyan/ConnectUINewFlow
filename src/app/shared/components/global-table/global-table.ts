@@ -98,8 +98,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   private readonly destroyRef = inject(DestroyRef);
 
   @Input() endpoint = '';
-  @Input() pageSize = 10;
-  @Input() pageSizeOptions: number[] = [10, 25, 50, 100];
+  //@Input() pageSize = 10;
+  //@Input() pageSizeOptions: number[] = [10, 25, 50, 100];
+  @Input() pageSize = 50;
+  @Input() pageSizeOptions: number[] = [50, 100, 150, 200];
   @Input() defaultSortBy = '';
   @Input() defaultSortDirection: SortDirection = 'asc';
   @Input() searchPlaceholder = 'Search...';
@@ -402,6 +404,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   private buildParams(): HttpParams {
+    debugger
     let params = new HttpParams()
       .set('page', String(this.page()))
       .set('pageSize', String(this.pageSize));
