@@ -395,6 +395,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
       }
 
       default:
+         if (column.field.toLowerCase() === 'active') {
+          if (value === 1 || value === '1') return 'Yes';
+          if (value === 0 || value === '0') return 'No';
+        }
         return String(value);
     }
   }
