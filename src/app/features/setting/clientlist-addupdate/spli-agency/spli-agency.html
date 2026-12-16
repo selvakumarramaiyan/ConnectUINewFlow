@@ -44,8 +44,7 @@
         <h3 class="mb-2 border-b-2 border-[#7c1ac5] pb-1 text-[14px] font-semibold text-[#7c1ac5]">
             Agency List
         </h3>
-        <app-global-table [endpoint]="endpoint" [pageSize]="10" [pageSizeOptions]="[10, 25, 50, 100]"
-            searchPlaceholder="Search Agency Name..." exportFileName="CONNECT_SPLI_Agency.xlsx"
+        <app-global-table [endpoint]="endpoint"          searchPlaceholder="Search Agency Name..." exportFileName="CONNECT_SPLI_Agency.xlsx"
             (actionClick)="onAction($event)">
             <p-button gridToolbar icon="pi pi-file-excel" severity="success" ariaLabel="Export Excel"
                 class="connect-excel-button" (onClick)="exportExcel()" />
