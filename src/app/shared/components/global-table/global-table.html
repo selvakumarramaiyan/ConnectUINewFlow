@@ -1,65 +1,135 @@
 <div
     class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white p-3 shadow-[0_8px_30px_rgba(47,20,90,0.04)]">
     <!-- Table Toolbar -->
-    <div class="flex flex-wrap items-center justify-between gap-3 pb-2">
-        <div class="relative w-full max-w-[250px]">
-            <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
-            <input pInputText type="search" [ngModel]="search()" (ngModelChange)="onSearchChange($event)"
-                [placeholder]="searchPlaceholder"
-                class="w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] py-2 pr-4 pl-11 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
+    <div class="flex flex-wrap items-end gap-x-3 gap-y-3 pb-3">
+
+        <!-- Global Search -->
+        @if (showGlobalSearch()) {
+        <div class="relative w-full shrink-0 sm:w-[250px]">
+
+            <i class="pi pi-search absolute top-1/2 left-4
+                -translate-y-1/2 text-[#9ca3af]">
+            </i>
+
+            <input type="search" [ngModel]="search()" (ngModelChange)="onSearchChange($event)"
+                [placeholder]="searchPlaceholder" class="h-[36px] w-full rounded-lg
+                    border border-[#e5e7eb] bg-[#faf9ff]
+                    pr-4 pl-11 text-[14px] text-[#0a102b]
+                    focus:border-[#a855f7]" />
+
         </div>
-        <div class="flex items-center gap-2">
-            <!-- Grid filters from API -->
-            @for (filter of visibleFilters(); track filter.field) {
-            <div class="flex flex-col gap-1">
+        }
 
-                @if (filter.inputType.toLowerCase() !== 'checkbox') {
-                <label class="text-[14px] font-semibold text-[#596475]">
-                    {{ filter.label }}
-                    @if (filter.isRequired) { <span class="text-red-500">*</span> }
-                </label>
+        <!-- Dynamic Filters -->
+        @for (filter of mainFilters(); track filter.field) {
+
+        <div class="flex w-full min-w-0 flex-col gap-1" [ngClass]="filter.inputType.toLowerCase() === 'date'
+                ? 'sm:w-[210px]'
+                : 'sm:w-[150px]'">
+
+            <!-- Filter Label -->
+            <label class="text-[14px] font-medium text-[#596475]">
+
+                {{ filter.label }}
+
+                @if (filter.isRequired) {
+                <span class="text-red-500">*</span>
                 }
 
-                @switch (filter.inputType.toLowerCase()) {
+            </label>
 
-                @case ('dropdown') {
-                <p-select [options]="dropdownOptions()[filter.dropdownFunction ?? '']" optionLabel="label"
-                    optionValue="value" [ngModel]="filterValues()[filter.field]"
-                    (ngModelChange)="onFilterChange(filter, $event)" [showClear]="!filter.isRequired"
-                    [placeholder]="filter.isRequired ? 'Select' : 'All'" appendTo="body" size="small"
-                    class="w-[150px] !text-[14px]" />
-                }
+            @switch (filter.inputType.toLowerCase()) {
 
-                @case ('date') {
-                <p-datepicker [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
-                    [view]="datePickerView(filter)" [dateFormat]="datePickerFormat(filter)"
-                    [showClear]="!filter.isRequired" appendTo="body" size="small" class="w-[100px] !text-[14px]" />
-                }
+            <!-- Dropdown Filter -->
+            @case ('dropdown') {
 
-                @case ('number') {
-                <input type="number" [ngModel]="filterValues()[filter.field]"
-                    (ngModelChange)="onFilterChange(filter, $event)" [placeholder]="filter.label"
-                    class="w-[130px] rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 py-2 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
-                }
+            <p-select [options]="dropdownOptions()[filter.dropdownFunction ?? '']" optionLabel="label"
+                optionValue="value" [ngModel]="filterValues()[filter.field]"
+                (ngModelChange)="onFilterChange(filter, $event)" [disabled]="isFilterDisabled(filter)"
+                [showClear]="!filter.isRequired" [placeholder]="filter.isRequired ? 'Select' : 'All'" appendTo="body"
+                size="small" class="h-[36px] w-full !text-[14px]" />
 
-                @case ('checkbox') {
-                <label class="flex h-[38px] cursor-pointer items-center gap-2 text-[14px] text-[#334155]">
-                    <input type="checkbox" [ngModel]="filterValues()[filter.field]"
-                        (ngModelChange)="onFilterChange(filter, $event)" class="h-4 w-4 accent-[#7c1ac5]" />
-                    {{ filter.label }}
-                </label>
-                }
-
-                @default {
-                <input type="text" [ngModel]="filterValues()[filter.field]"
-                    (ngModelChange)="onFilterChange(filter, $event)" [placeholder]="filter.label"
-                    class="w-[150px] rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 py-2 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
-                }
-                }
-            </div>
             }
-            <ng-content select="[gridToolbar]" />
+
+            <!-- Date Filter -->
+            @case ('date') {
+
+            <p-datepicker [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+                [view]="datePickerView(filter)" [dateFormat]="datePickerFormat(filter)" [showClear]="!filter.isRequired"
+                [showIcon]="true" [readonlyInput]="true" appendTo="body" size="small" styleClass="w-full"
+                inputStyleClass="!h-[36px] !text-[14px]" class="w-full" />
+
+            }
+
+            <!-- Number Filter -->
+            @case ('number') {
+
+            <input type="number" [ngModel]="filterValues()[filter.field]"
+                (ngModelChange)="onFilterChange(filter, $event)" [placeholder]="filter.label" class="h-[36px] w-full rounded-lg
+                            border border-[#e5e7eb] bg-[#faf9ff]
+                            px-3 text-[14px] text-[#0a102b]
+                            focus:border-[#a855f7]" />
+
+            }
+
+            <!-- Text Filter -->
+            @default {
+
+            <input type="text" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+                [placeholder]="filter.label" class="h-[36px] w-full rounded-lg
+                            border border-[#e5e7eb] bg-[#faf9ff]
+                            px-3 text-[14px] text-[#0a102b]
+                            focus:border-[#a855f7]" />
+
+            }
+
+            }
+
         </div>
+
+        }
+
+        <!-- Right Aligned Toolbar Actions -->
+        <div class="ml-auto flex max-w-full shrink-0
+        flex-wrap items-center justify-end gap-3">
+
+            <!-- Checkbox Filters - Active Only -->
+            @for (filter of checkboxFilters(); track filter.field) {
+
+            <label class="flex h-[36px] cursor-pointer
+                items-center gap-2 whitespace-nowrap
+                text-[14px] text-[#334155]">
+
+                <input type="checkbox" [ngModel]="filterValues()[filter.field]"
+                    (ngModelChange)="onFilterChange(filter, $event)" class="h-4 w-4 cursor-pointer accent-[#7c1ac5]" />
+
+                {{ filter.label }}
+
+            </label>
+
+            }
+
+            <!-- Reset Filters -->
+            @if (visibleFilters().length) {
+
+            <button type="button" (click)="resetFilters()" title="Reset Filters" aria-label="Reset Filters" class="inline-flex h-[36px] cursor-pointer
+                    items-center gap-2 whitespace-nowrap
+                    rounded-lg border border-[#e9e3f2]
+                    bg-[#f3e8ff] px-3 text-[14px]
+                    text-[#7c1ac5] hover:bg-[#e9d5ff]">
+
+                <i class="pi pi-refresh"></i>
+                Reset
+
+            </button>
+
+            }
+
+            <!-- Export Excel / Parent Toolbar Actions -->
+            <ng-content select="[gridToolbar]" />
+
+        </div>
+
     </div>
 
     <!-- API Table -->
@@ -67,9 +137,8 @@
 
         <ng-template pTemplate="header">
             <tr class="bg-[#faf7ff]">
-               @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
-                <th class="!px-2 !py-2"
-                    [style.width]="actionColumnWidth(actionColumn.fieldName)">
+                @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
+                <th class="!px-2 !py-2" [style.width]="actionColumnWidth(actionColumn.fieldName)">
                     {{ actionColumn.label }}
                 </th>
                 }
@@ -95,33 +164,26 @@
         <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
             <tr class="transition-colors hover:!bg-[#fcfaff]" (click)="rowClick.emit(row)">
 
-              @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
-                <td class="!px-2 !py-1"
-                    [style.width]="actionColumnWidth(actionColumn.fieldName)">
+                @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
+                <td class="!px-2 !py-1" [style.width]="actionColumnWidth(actionColumn.fieldName)">
 
                     <div class="flex items-center gap-1">
                         @for (action of actionsForField(actionColumn.fieldName); track $index) {
 
                         @if (action.type === 'link') {
-                        <a href="#"
-                            (click)="onAction(action, row, $event)"
-                            [attr.aria-label]="action.label"
-                            [title]="action.label"
-                            [ngClass]="action.cssClass || ''"
+                        <a href="#" (click)="onAction(action, row, $event)" [attr.aria-label]="action.label"
+                            [title]="action.label" [ngClass]="action.cssClass || ''"
                             class="inline-flex cursor-pointer items-center gap-1 text-purple-700 hover:underline">
 
                             @if (action.icon) {
                             <i [class]="action.icon" aria-hidden="true"></i>
                             }
 
-                        <!-- {{ action.label }} -->
+                            <!-- {{ action.label }} -->
                         </a>
                         } @else {
-                        <button type="button"
-                            (click)="onAction(action, row, $event)"
-                            [attr.aria-label]="action.label"
-                            [title]="action.label"
-                            [ngClass]="[
+                        <button type="button" (click)="onAction(action, row, $event)" [attr.aria-label]="action.label"
+                            [title]="action.label" [ngClass]="[
                                 'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 p-0 transition-colors',
                                 action.cssClass || '',
                                 action.variant === 'danger'
@@ -141,31 +203,31 @@
                     </div>
                 </td>
                 }
-@for (column of columns(); track column.field) {
-    <td class="!px-2 !py-1">
+                @for (column of columns(); track column.field) {
+                <td class="!px-2 !py-1">
 
-        @if (hasPresentationAction(column.field, 'badge')) {
+                    @if (hasPresentationAction(column.field, 'badge')) {
 
-            @if (!isEmpty(getValue(row, column.field))) {
-                <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
-                    {{ getValue(row, column.field) }}
-                </span>
-            } @else {
-                <span>-</span>
-            }
+                    @if (!isEmpty(getValue(row, column.field))) {
+                    <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
+                        {{ displayValue(row, column) }}
+                    </span>
+                    } @else {
+                    <span>-</span>
+                    }
 
-        } @else if (hasPresentationAction(column.field, 'format')) {
+                    } @else if (hasPresentationAction(column.field, 'format')) {
 
-            <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
-                {{ formatActionDate(row, column.field) }}
-            </span>
+                    <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
+                        {{ formatActionDate(row, column.field) }}
+                    </span>
 
-        } @else {
-            <span>{{ displayValue(row, column) }}</span>
-        }
+                    } @else {
+                    <span>{{ displayValue(row, column) }}</span>
+                    }
 
-    </td>
-}
+                </td>
+                }
             </tr>
         </ng-template>
 

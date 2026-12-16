@@ -1,0 +1,469 @@
+<p-toast position="top-right" [baseZIndex]="10000" />
+
+<p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
+
+<div class="space-y-3">
+
+    <!-- Page Heading -->
+    <h1 class="text-[22px] font-medium text-[#7c1ac5]">
+        Production
+    </h1>
+
+    <!-- ====================================== -->
+    <!-- PRODUCTION ADD SECTION                 -->
+    <!-- ====================================== -->
+
+    <section class="production-section">
+
+        <!-- Section Header -->
+        <button type="button" class="production-section-header" (click)="toggleForm()"
+            [attr.aria-expanded]="isFormExpanded()" aria-controls="production-add-panel">
+
+            <div class="flex items-center gap-2">
+                <i class="pi pi-plus-circle"></i>
+
+                <span>
+                    {{ isAuditVisible() ? 'Production Details' : 'Production Add' }}
+                    - {{ clientName() }}
+                </span>
+            </div>
+
+            <i [class]="isFormExpanded()
+                ? 'pi pi-chevron-up'
+                : 'pi pi-chevron-down'">
+            </i>
+
+        </button>
+
+        <!-- Section Body -->
+        <div id="production-add-panel" class="production-section-body" [hidden]="!isFormExpanded()">
+
+            <form (ngSubmit)="saveProduction()">
+
+                <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-12">
+
+                    <!-- Process -->
+                    <div class="production-field sm:col-span-4">
+
+                        <label for="process">
+                            Process <span class="text-red-500">*</span>
+
+                            @if (isProcessLocked()) {
+                            <i class="pi pi-lock ml-1 text-[#7c1ac5]" pTooltip="Process is locked"></i>
+                            }
+                        </label>
+
+                        <p-select inputId="process" name="process" [options]="processOptions" [ngModel]="form.process"
+                            (ngModelChange)="onProcessChange($event)" optionLabel="label" optionValue="value"
+                            placeholder="Select Process" [loading]="isProcessLoading()"
+                            [disabled]="isProcessLocked() || isProcessLoading()" [filter]="true"
+                            [showClear]="!isProcessLocked()" appendTo="body" class="w-full" />
+
+                    </div>
+
+                    <!-- Subprocess -->
+                    <div class="production-field sm:col-span-4">
+
+                        <label for="subProcess">
+                            {{ clientId() === 6 ? 'Task Type' : 'Subprocess' }}
+                            <span class="text-red-500">*</span>
+                        </label>
+
+                        <p-select inputId="subProcess" name="subProcess" [options]="subProcessOptions"
+                            [ngModel]="form.subProcess" (ngModelChange)="onSubProcessChange($event)" optionLabel="label"
+                            optionValue="value" placeholder="Select" [loading]="isSubProcessLoading()"
+                            [disabled]="!form.process || isSubProcessLoading()" [filter]="true" [showClear]="true"
+                            appendTo="body" class="w-full" />
+
+                    </div>
+
+                    <!-- Activity / Agency -->
+                    @if (clientId() !== 6) {
+
+                    <div class="production-field sm:col-span-4">
+
+                        <label for="activity">
+                            Activity <span class="text-red-500">*</span>
+                        </label>
+
+                        <p-select inputId="activity" name="activity" [options]="activityOptions"
+                            [(ngModel)]="form.activityId" optionLabel="label" optionValue="value"
+                            placeholder="Select Activity" [loading]="isActivityLoading()"
+                            [disabled]="!form.subProcess || isActivityLoading()" [filter]="true" [showClear]="true"
+                            appendTo="body" class="w-full" />
+
+                    </div>
+
+                    } @else {
+
+                    <div class="production-field sm:col-span-4">
+
+                        <label for="agency">
+                            Agency
+                        </label>
+
+                        <p-select inputId="agency" name="agency" [options]="agencyOptions" [(ngModel)]="form.agencyId"
+                            optionLabel="label" optionValue="value" placeholder="Select Agency" [filter]="true"
+                            [showClear]="true" appendTo="body" class="w-full" />
+
+                    </div>
+
+                    }
+
+                    <!-- Received Date -->
+                    <div class="production-field sm:col-span-4">
+
+                        <label for="receivedDate">
+                            Received Date <span class="text-red-500">*</span>
+                        </label>
+
+                        <p-datepicker inputId="receivedDate" name="receivedDate" [(ngModel)]="form.receivedDate"
+                            dateFormat="mm-dd-yy" [showIcon]="true" [readonlyInput]="true" appendTo="body"
+                            styleClass="w-full" class="w-full" />
+
+                    </div>
+
+                    <!-- Client Name -->
+                    <div class="production-field sm:col-span-4">
+
+                        <label for="clientName">
+                            Client Name
+                        </label>
+
+                        <input pInputText id="clientName" name="clientName" [(ngModel)]="form.clientName"
+                            placeholder="Enter Client Name" autocomplete="off" class="w-full" />
+
+                    </div>
+
+                    <!-- Reference -->
+                    <div class="production-field sm:col-span-4">
+
+                        <label for="reference">
+
+                            {{ clientId() === 6
+                            ? 'BDM - Estimated Payroll'
+                            : 'Reference' }}
+
+                        </label>
+
+                        <input pInputText id="reference" name="reference" [(ngModel)]="form.reference"
+                            placeholder="Enter Reference" autocomplete="off" class="w-full" />
+
+                    </div>
+
+                    <!-- Production Count -->
+                    <div class="production-field sm:col-span-3 lg:col-span-2">
+
+                        <label for="count">
+                            Production Count
+                            <span class="text-red-500">*</span>
+                        </label>
+
+                        <p-inputnumber inputId="count" name="count" [(ngModel)]="form.count" [min]="1"
+                            [useGrouping]="false" [readonly]="true" styleClass="w-full" class="w-full" />
+
+                    </div>
+
+                    <!-- Status -->
+                    <div class="production-field sm:col-span-3 lg:col-span-2">
+
+                        <label for="status">
+                            Status <span class="text-red-500">*</span>
+                        </label>
+
+                        <p-select inputId="status" name="status" [options]="statusOptions" [(ngModel)]="form.status"
+                            optionLabel="label" optionValue="value" placeholder="Select Status" appendTo="body"
+                            class="w-full" />
+
+                    </div>
+
+                    <!-- Comments -->
+                    <div class="production-field sm:col-span-6 lg:col-span-8">
+
+                        <label for="comments">
+                            Comments
+                        </label>
+
+                        <textarea pTextarea id="comments" name="comments" [(ngModel)]="form.comments"
+                            placeholder="Enter Comments" rows="2" class="w-full resize-y">
+                        </textarea>
+
+                    </div>
+
+                    <!-- Start Time -->
+                    <div class="production-field sm:col-span-3 lg:col-span-2">
+
+                        <label for="startTime">Start Time</label>
+
+                        <input pInputText id="startTime" [value]="(form.startTime | date:'hh:mm:ss a') ?? ''"
+                            placeholder="--:--:-- --" readonly class="w-full production-readonly" />
+
+                    </div>
+
+                    <!-- Process Time -->
+                    <div class="production-field sm:col-span-3 lg:col-span-2">
+
+                        <label for="processTime">Process Time</label>
+
+                        <input pInputText id="processTime" [value]="processTime()" readonly
+                            class="w-full production-readonly production-timer-display"
+                            [class.timer-running]="isTimerStarted() && !isPaused()" [class.timer-paused]="isPaused()" />
+
+                    </div>
+
+                    <!-- Pause / Resume Button -->
+                    <div class="flex items-end gap-3 sm:col-span-3">
+
+                        <button type="button" class="production-timer-button" [disabled]="!isTimerStarted()"
+                            (click)="togglePause()" [pTooltip]="isPaused() ? 'Resume' : 'Pause'"
+                            [attr.aria-label]="isPaused() ? 'Resume' : 'Pause'" tooltipPosition="top">
+
+                            <i [class]="isPaused() ? 'pi pi-play' : 'pi pi-pause'"></i>
+
+                        </button>
+
+                        @if (isTimerStarted()) {
+                        <span class="self-center text-[13px] font-medium" [class.text-green-700]="!isPaused()"
+                            [class.text-amber-600]="isPaused()">
+
+                            {{ isPaused() ? 'Paused' : 'Running' }}
+
+                        </span>
+                        }
+
+                    </div>
+
+                </div>
+
+                <!-- Form Actions -->
+                <!-- Production Form Actions -->
+                @if (!isAuditVisible()) {
+
+                <div class="mt-4 flex flex-wrap items-center justify-end
+                    gap-2 border-t border-[#eee8f5] pt-3">
+
+                    <p-button type="button" label="Reset" icon="pi pi-refresh" severity="secondary" [outlined]="true"
+                        (onClick)="resetForm()" />
+
+                    <p-button type="submit" label="Save" icon="pi pi-save" [loading]="isSaving()" />
+
+                </div>
+
+                }
+
+            </form>
+
+        </div>
+
+    </section>
+
+    <!-- ====================================== -->
+    <!-- PRODUCTION AUDIT SECTION               -->
+    <!-- ====================================== -->
+
+    @if (isAuditVisible()) {
+
+    <section #auditSection class="production-section audit-section">
+
+        <!-- Section Header -->
+        <button type="button" class="production-section-header" (click)="toggleAudit()"
+            [attr.aria-expanded]="isAuditExpanded()" aria-controls="production-audit-panel">
+
+            <div class="flex items-center gap-2">
+
+                <i class="pi pi-check-square"></i>
+
+                <span>
+                    Production Audit - {{ clientName() }}
+                </span>
+
+            </div>
+
+            <i [class]="isAuditExpanded()
+            ? 'pi pi-chevron-up'
+            : 'pi pi-chevron-down'">
+            </i>
+
+        </button>
+
+        <!-- Audit Section Body -->
+        <div id="production-audit-panel" class="production-section-body" [hidden]="!isAuditExpanded()">
+
+            <form (ngSubmit)="saveAudit()">
+
+                <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-12">
+
+                    <!-- Error -->
+                    <div class="production-field sm:col-span-6 lg:col-span-2">
+
+                        <label for="auditError">
+                            Error <span class="text-red-500">*</span>
+                        </label>
+
+                        <p-select inputId="auditError" name="auditError" [options]="errorOptions"
+                            [(ngModel)]="auditForm.error" optionLabel="label" optionValue="value"
+                            placeholder="Select Error" appendTo="body" class="w-full" />
+
+                    </div>
+
+                    <!-- Error Count -->
+                    <div class="production-field sm:col-span-6 lg:col-span-2">
+
+                        <label for="errorCount">
+                            Error Count
+                        </label>
+
+                        <p-inputnumber inputId="errorCount" name="errorCount" [(ngModel)]="auditForm.errorCount"
+                            [min]="0" [maxFractionDigits]="0" [useGrouping]="false" styleClass="w-full"
+                            class="w-full" />
+
+                    </div>
+
+                    <!-- Issue Description -->
+                    <div class="production-field sm:col-span-8 lg:col-span-6">
+
+                        <label for="issueDescription">
+                            Issue Description
+                        </label>
+
+                        <textarea pTextarea id="issueDescription" name="issueDescription"
+                            [(ngModel)]="auditForm.issueDescription" placeholder="Enter Issue Description" rows="2"
+                            class="w-full resize-y">
+                    </textarea>
+
+                    </div>
+
+                    <!-- Audit Status -->
+                    <div class="production-field sm:col-span-4 lg:col-span-2">
+
+                        <label for="auditStatus">
+                            Audit Status <span class="text-red-500">*</span>
+                        </label>
+
+                        <p-select inputId="auditStatus" name="auditStatus" [options]="auditStatusOptions"
+                            [(ngModel)]="auditForm.auditStatus" optionLabel="label" optionValue="value"
+                            placeholder="Select Status" appendTo="body" class="w-full" />
+
+                    </div>
+
+                    <!-- Audit Start Time -->
+                    <div class="production-field sm:col-span-4 lg:col-span-2">
+
+                        <label for="auditStartTime">
+                            Start Time
+                        </label>
+
+                        <input pInputText id="auditStartTime" [value]="(auditForm.startTime | date:'hh:mm:ss a') ?? ''"
+                            readonly class="w-full production-readonly" />
+
+                    </div>
+
+                    <!-- Audit Time -->
+                    <div class="production-field sm:col-span-4 lg:col-span-2">
+
+                        <label for="auditTime">
+                            Audit Time
+                        </label>
+
+                        <input pInputText id="auditTime" [value]="auditTime()" readonly
+                            class="w-full production-readonly production-timer-display"
+                            [class.timer-running]="isAuditTimerStarted() && !isAuditPaused()"
+                            [class.timer-paused]="isAuditPaused()" />
+
+                    </div>
+
+                    <!-- Pause / Resume -->
+                    <div class="flex items-end gap-3 sm:col-span-4 lg:col-span-3">
+
+                        <button type="button" class="production-timer-button" [disabled]="!isAuditTimerStarted()"
+                            [class.timer-resume-button]="isAuditPaused()" (click)="toggleAuditPause()"
+                            [pTooltip]="isAuditPaused() ? 'Resume Audit' : 'Pause Audit'"
+                            [attr.aria-label]="isAuditPaused() ? 'Resume Audit' : 'Pause Audit'" tooltipPosition="top">
+
+                            <i [class]="isAuditPaused()
+                            ? 'pi pi-play'
+                            : 'pi pi-pause'">
+                            </i>
+
+                        </button>
+
+                        @if (isAuditTimerStarted()) {
+
+                        <span class="self-center text-[13px] font-medium" [class.text-green-700]="!isAuditPaused()"
+                            [class.text-amber-600]="isAuditPaused()">
+
+                            {{ isAuditPaused() ? 'Paused' : 'Running' }}
+
+                        </span>
+
+                        }
+
+                    </div>
+
+                </div>
+
+                <!-- Audit Actions -->
+                <div class="mt-4 flex flex-wrap items-center justify-end
+                gap-2 border-t border-[#eee8f5] pt-3">
+
+                    <p-button type="button" label="Cancel" icon="pi pi-times" severity="secondary" [outlined]="true"
+                        (onClick)="cancelAudit()" />
+
+                    <p-button type="submit" label="Save Audit" icon="pi pi-save" [loading]="isAuditSaving()" />
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </section>
+
+    }
+
+    <!-- ====================================== -->
+    <!-- PRODUCTION LIST SECTION                -->
+    <!-- ====================================== -->
+
+    <section class="production-section">
+
+        <!-- Section Header -->
+        <button type="button" class="production-section-header" (click)="toggleList()"
+            [attr.aria-expanded]="isListExpanded()" aria-controls="production-list-panel">
+
+            <div class="flex items-center gap-2">
+
+                <i class="pi pi-list"></i>
+
+                <span>
+                    Production List - {{ clientName() }}
+                </span>
+
+            </div>
+
+            <i [class]="isListExpanded()
+                ? 'pi pi-chevron-up'
+                : 'pi pi-chevron-down'">
+            </i>
+
+        </button>
+
+        <!-- Production Grid -->
+        <div id="production-list-panel" class="production-list-body" [hidden]="!isListExpanded()">
+
+            <app-global-table [endpoint]="endpoint" [additionalParams]="gridParams"
+                [dropdownResolvers]="dropdownResolvers" [filterDependencies]="filterDependencies()" [pageSize]="10"
+                [pageSizeOptions]="[10, 25, 50, 100]" searchPlaceholder="Search production records..."
+                exportFileName="CONNECT_ProductionList.xlsx" (actionClick)="onAction($event)">
+
+                <p-button gridToolbar icon="pi pi-file-excel" severity="success" ariaLabel="Export Excel"
+                    class="connect-excel-button" pTooltip="Export Excel" tooltipPosition="top"
+                    (onClick)="exportExcel()" />
+
+            </app-global-table>
+
+        </div>
+
+    </section>
+
+</div>
