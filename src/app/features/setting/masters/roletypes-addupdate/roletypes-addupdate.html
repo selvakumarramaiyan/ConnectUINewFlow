@@ -6,8 +6,8 @@
 
         <h1 class="text-[22px] font-medium text-[#7c1ac5]">
             {{ isViewMode() ? 'View Role Type' :
-               isEditMode() ? 'Update Role Type' :
-               'Create Role Type' }}
+            isEditMode() ? 'Update Role Type' :
+            'Create Role Type' }}
         </h1>
 
         <p-button severity="secondary" label="Back" icon="pi pi-arrow-left" (onClick)="cancel()" />
@@ -15,10 +15,10 @@
 
     <div class="overflow-hidden rounded-xl border border-[#e4e7ec] bg-white shadow-[0_4px_16px_rgba(47,20,90,0.04)]">
         @if (isLoading()) {
-            <div class="px-5 pt-4 text-[13px] text-[#7c1ac5]">
-                <i class="pi pi-spin pi-spinner mr-2"></i>
-                Loading role type details...
-            </div>
+        <div class="px-5 pt-4 text-[13px] text-[#7c1ac5]">
+            <i class="pi pi-spin pi-spinner mr-2"></i>
+            Loading role type details...
+        </div>
         }
 
         <form [formGroup]="roleTypeForm" (ngSubmit)="saveRoleType()" novalidate>
@@ -26,18 +26,18 @@
                 <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
                     <label for="roleName" class="sm:col-span-4"> Role Name
                         @if (!isViewMode()) {
-                            <span class="text-red-500">*</span>
+                        <span class="text-red-500">*</span>
                         }
                     </label>
 
                     <div class="min-w-0 sm:col-span-8">
-                        <input pInputText id="roleName" formControlName="roleName"
-                            placeholder="Enter role name" class="w-full" autocomplete="off" />
+                        <input pInputText id="roleName" formControlName="roleName" placeholder="Enter role name"
+                            class="w-full" autocomplete="off" />
 
                         @if (getFieldError('roleName')) {
-                            <small class="mt-1 block text-[11px] text-red-500">
-                                Role name is required.
-                            </small>
+                        <small class="mt-1 block text-[11px] text-red-500">
+                            Role name is required.
+                        </small>
                         }
                     </div>
                 </div>
@@ -46,8 +46,9 @@
                     <label for="active" class="sm:col-span-4"> Active </label>
                     <div class="flex min-h-9 items-center gap-3 sm:col-span-8">
                         <p-toggleswitch inputId="active" formControlName="active" />
+
                         <span class="text-[13px] text-[#596475]">
-                            {{ roleTypeForm.controls.active.value ? 'Active' : 'Inactive' }}
+                            {{ roleTypeForm.controls.active.value ? 'Yes' : 'No' }}
                         </span>
                     </div>
                 </div>
@@ -60,13 +61,13 @@
                         [disabled]="isSubmitting() || isLoading()" (onClick)="confirmDelete()" />
                 } -->
 
-                <p-button severity="secondary" [label]="isViewMode() ? 'Back' : 'Cancel'"
-                    icon="pi pi-times" (onClick)="cancel()" />
+                <p-button severity="secondary" [label]="isViewMode() ? 'Back' : 'Cancel'" icon="pi pi-times"
+                    (onClick)="cancel()" />
 
                 @if (!isViewMode()) {
-                    <p-button type="submit" [label]="isEditMode() ? 'Update Role Type' : 'Save Role Type'"
-                        [icon]="isSubmitting() ? 'pi pi-spin pi-spinner' : 'pi pi-save'"
-                        [disabled]="isSubmitting() || isLoading() || roleTypeForm.disabled" />
+                <p-button type="submit" [label]="isEditMode() ? 'Update Role Type' : 'Save Role Type'"
+                    [icon]="isSubmitting() ? 'pi pi-spin pi-spinner' : 'pi pi-save'"
+                    [disabled]="isSubmitting() || isLoading() || roleTypeForm.disabled" />
                 }
             </div>
         </form>
