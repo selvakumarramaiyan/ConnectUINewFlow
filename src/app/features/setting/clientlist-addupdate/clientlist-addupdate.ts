@@ -114,7 +114,12 @@ export class ClientlistAddupdate implements OnInit {
 
   // Step Validation
   private validateStep(step: number): boolean {
-    if (this.isViewMode() || step !== 0) return true;
+
+    // Edit/View Mode: Allow navigation without validation
+    if (this.isEditMode() || this.isViewMode()) return true;
+
+    // Validate only Client Demographics in Add Mode
+    if (step !== 0) return true;
 
     const child = this.demographicsComponent;
     if (!child || child.isLoading()) return false;
@@ -137,9 +142,15 @@ export class ClientlistAddupdate implements OnInit {
 
   // Step Navigation
   // Next Step
+  // Next Step
   nextStep(): void {
     if (!this.canNavigateNext()) return;
-    if (!this.validateStep(this.currentStep())) return;
+
+    // Add Mode: Validate before navigation
+    if (!this.isEditMode() && !this.validateStep(this.currentStep())) {
+      return;
+    }
+
     this.currentStep.update(step =>
       Math.min(step + 1, this.steps.length - 1)
     );
@@ -158,19 +169,22 @@ export class ClientlistAddupdate implements OnInit {
     const current = this.currentStep();
     if (step === current) return;
 
-    // Previous steps - always allowed
+    // Edit/View Mode: Navigate directly to any section
+    if (this.isEditMode() || this.isViewMode()) {
+      this.currentStep.set(step);
+      return;
+    }
+
+    // Add Mode: Previous steps always allowed
     if (step < current) {
       this.currentStep.set(step);
       return;
     }
 
-    // Forward navigation - follow Next button enabled condition
+    // Add Mode: Validate before moving forward
     if (!this.canNavigateNext()) return;
-
-    // Validate current step before navigating
     if (!this.validateStep(current)) return;
 
-    // Allow direct navigation to any future step
     this.currentStep.set(step);
   }
 
@@ -191,8 +205,9 @@ export class ClientlistAddupdate implements OnInit {
   }
 
   async updateDemographics(): Promise<void> {
-    if (!this.isEditMode() || this.isViewMode() || this.isSubmitting()) return;
-    if (!this.validateStep(0)) return;
+    if (!this.isEditMode() || this.isViewMode() || this.isSubmitting()) {
+      return;
+    }
 
     const child = this.demographicsComponent;
     if (!child) return;

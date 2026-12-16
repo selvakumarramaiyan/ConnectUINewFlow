@@ -161,7 +161,7 @@ export class RoletypesAddupdate {
     const payload: RoleTypeRequestDto = {
       roleId: this.isEditMode() ? this.roleId : 0,
       roleName: roleName,
-      active: values.active ? true : false
+      active: values.active ? 1 : 0
     };
 
     this.isSubmitting.set(true);

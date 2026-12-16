@@ -83,7 +83,7 @@
             <!-- Final Clickable Menu -->
             <a class="flex w-full min-w-0 cursor-pointer items-center gap-[11px] rounded-[9px] border-0 bg-transparent px-3 py-[9px] text-left font-[inherit] text-[13px] font-medium text-[#596475] no-underline transition-[background-color,color] duration-[180ms] ease-in-out hover:bg-[#f5f3ff] hover:text-[#7c3aed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b5cf6] motion-reduce:transition-none max-lg:min-h-10 [&.menu-active]:bg-[linear-gradient(90deg,#fce7f3,#f3e8ff)] [&.menu-active]:font-[650] [&.menu-active]:text-[#db2777]"
                 [class]="depth > 0 ? '!py-2 !text-[12.5px]' : ''" [routerLink]="item.route"
-                routerLinkActive="menu-active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"
+                routerLinkActive="menu-active" [routerLinkActiveOptions]="{ exact: false  }" ariaCurrentWhenActive="page"
                 (click)="onMenuSelected()">
                 <span class="min-w-0 flex-1 leading-[1.45] [overflow-wrap:anywhere]">
                     {{ item.label }}

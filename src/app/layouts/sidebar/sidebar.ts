@@ -253,21 +253,32 @@ export class Sidebar {
   }
 
   // Find nested menu path
+
   private findMenuPath(
     items: SidebarMenuItem[],
     route: string,
     ancestors: string[]
   ): string[] | null {
     for (const item of items) {
-      if (item.route === route) return ancestors;
+      if (item.route &&
+        (route === item.route || route.startsWith(item.route + '/'))) {
+        return ancestors;
+      }
 
       if (item.children?.length) {
-        const found = this.findMenuPath(item.children, route, [...ancestors, item.id]);
+        const found = this.findMenuPath(
+          item.children,
+          route,
+          [...ancestors, item.id]
+        );
+
         if (found !== null) return found;
       }
     }
+
     return null;
   }
+
 
 
   private mergeSoftSkillsItems(
@@ -303,46 +314,46 @@ export class Sidebar {
     });
   }
 
-  
-loadSoftSkillsSidebar(): void {
-  const version = ++this.sidebarRequestVersion;
 
-  this.loadingSoftSkillsSidebar.set(true);
+  loadSoftSkillsSidebar(): void {
+    const version = ++this.sidebarRequestVersion;
 
-  this.softSkillsService.getSidebar()
-    .pipe(takeUntilDestroyed(this.destroyRef))
-    .subscribe({
-      next: response => {
-        if (version !== this.sidebarRequestVersion) return;
+    this.loadingSoftSkillsSidebar.set(true);
 
-        this.loadingSoftSkillsSidebar.set(false);
+    this.softSkillsService.getSidebar()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: response => {
+          if (version !== this.sidebarRequestVersion) return;
 
-        if (!response.success) {
-          console.error(
-            'Unable to load Soft Skills sidebar:',
-            response.message
+          this.loadingSoftSkillsSidebar.set(false);
+
+          if (!response.success) {
+            console.error(
+              'Unable to load Soft Skills sidebar:',
+              response.message
+            );
+            return;
+          }
+
+          const items = buildSoftSkillsResourceMenu(
+            response.data ?? []
           );
-          return;
+
+          this.softSkillsItems.set(items);
+          this.syncMenuWithRoute(this.router.url);
+        },
+        error: error => {
+          if (version !== this.sidebarRequestVersion) return;
+
+          this.loadingSoftSkillsSidebar.set(false);
+
+          console.error(
+            'Soft Skills sidebar API failed:',
+            error
+          );
         }
-
-        const items = buildSoftSkillsResourceMenu(
-          response.data ?? []
-        );
-
-        this.softSkillsItems.set(items);
-        this.syncMenuWithRoute(this.router.url);
-      },
-      error: error => {
-        if (version !== this.sidebarRequestVersion) return;
-
-        this.loadingSoftSkillsSidebar.set(false);
-
-        console.error(
-          'Soft Skills sidebar API failed:',
-          error
-        );
-      }
-    });
-}
+      });
+  }
 
 }
