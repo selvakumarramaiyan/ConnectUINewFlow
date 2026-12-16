@@ -404,7 +404,6 @@ export const routes: Routes = [
           import('./features/learn-hub/soft-skills-content/soft-skills-content')
             .then(m => m.SoftSkillsContent)
       },
-      //Need te remove
       {
         path: 'connect/production',
         title: 'Production | CONNECT',
@@ -413,9 +412,10 @@ export const routes: Routes = [
           allowedRoles: CONNECT_ROLES
         },
         loadComponent: () =>
-          import('./features/placeholder/placeholder')
-            .then(m => m.Placeholder)
+          import('./features/connect/production/production-list/production-list')
+            .then(m => m.ProductionList)
       },
+      //Need te remove
       {
         path: 'connect/view-sop',
         title: 'View SOP | CONNECT',
