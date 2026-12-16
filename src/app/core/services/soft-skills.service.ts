@@ -1,17 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
-import { EMPTY, Observable, Subject, expand, map, reduce } from 'rxjs';import { environment } from '../../../environments/environment';
-import {
-  SaveSoftSkillsArchiveRequest,
-  SoftSkillsArchive
-} from '../interface/soft-skills-archives.models';
-
+import { Observable, Subject, map } from 'rxjs';
+import {SaveSoftSkillsArchiveRequest, SoftSkillsArchive} from '../interface/soft-skills-archives.models';
 import { SoftSkillsSidebarRecord } from '../../layouts/data/soft-skills-sidebar.mapper';
 import { SoftSkillsDashboardResponse, UserLookupDto } from '../../features/learn-hub/soft-skills-dashboard/soft-skills-dashboard';
 import { ServiceResultInfo, SoftSkillsModule, SoftSkillsModuleRequest, SoftSkillsModuleSaveResponse, SoftSkillsProcess, SoftSkillsProcessRequest, SoftSkillsProcessSaveResponse, SoftSkillsSlide, SoftSkillsSubprocess, SoftSkillsSubprocessRequest, SoftSkillsSubprocessSaveResponse } from '../../features/learn-hub/training-setting/training-setting';
 import { SoftSkillsVideoDetails, VideoCompletionProgress, VideoHeartbeatRequest, VideoPlaybackToken, VideoPlaybackValidation, VideoTokenRequest } from '../../features/learn-hub/soft-skills-tracked-video/soft-skills-tracked-video';
 import { SKIP_GLOBAL_LOADER } from '../interceptors/loading.interceptor';
-import type { GridPagedResult } from '../../shared/components/global-table/global-table';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -40,54 +36,12 @@ getSubprocessGridEndpoint(): string {
 
 // ==================== TRAINING DROPDOWN DATA ====================
 
-private getTrainingList<T>(
-  endpoint: string
-): Observable<ServiceResultInfo<T[]>> {
-
-  const getPage = (page: number) =>
-    this.http.get<ServiceResultInfo<GridPagedResult<T>>>(
-      endpoint,
-      {
-        params: {
-          page,
-          pageSize: 100,
-          active: true,
-          sortBy: 'Training',
-          sortDirection: 'ASC'
-        }
-      }
-    );
-
-  return getPage(1).pipe(
-    expand(response =>
-      response.success &&
-      response.data &&
-      response.data.page < response.data.totalPages
-        ? getPage(response.data.page + 1)
-        : EMPTY
-    ),
-    reduce(
-      (previous: ServiceResultInfo<T[]>, response): ServiceResultInfo<T[]> => ({
-        ...response,
-        data: response.success
-          ? previous.data.concat(response.data?.items ?? [])
-          : []
-      }),
-      {
-        success: true,
-        message: '',
-        statusCode: 200,
-        data: []
-      } as ServiceResultInfo<T[]>
-    )
-  );
-}
 
   // PROCESS
 
   getProcesses(): Observable<ServiceResultInfo<SoftSkillsProcess[]>> {
-  return this.getTrainingList<SoftSkillsProcess>(
-    this.getProcessGridEndpoint()
+  return this.http.get<ServiceResultInfo<SoftSkillsProcess[]>>(
+    `${this.apiUrl}/processes`
   );
 }
 
@@ -103,8 +57,8 @@ private getTrainingList<T>(
   // MODULE
 
   getModules(): Observable<ServiceResultInfo<SoftSkillsModule[]>> {
-  return this.getTrainingList<SoftSkillsModule>(
-    this.getModuleGridEndpoint()
+  return this.http.get<ServiceResultInfo<SoftSkillsModule[]>>(
+    `${this.apiUrl}/modules`
   );
 }
 
@@ -119,7 +73,12 @@ private getTrainingList<T>(
 
   // SUBPROCESS
 
-  
+  getSubprocesses(): Observable<ServiceResultInfo<SoftSkillsSubprocess[]>> {
+  return this.http.get<ServiceResultInfo<SoftSkillsSubprocess[]>>(
+    `${this.apiUrl}/subprocesses`
+  );
+}
+
   getModulesByProcess(
     processId: number
   ): Observable<ServiceResultInfo<SoftSkillsModule[]>> {
