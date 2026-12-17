@@ -189,8 +189,6 @@ export class SoftSkillsDashboard implements OnInit {
   readonly selectedVideo = signal<SoftSkillsDashboardVideo | null>(null);
   readonly showVideoDialog = signal(false);
 
-  readonly pageSize = 10;
-  readonly pageSizeOptions = [10, 25, 50, 100];
 
   readonly gridEndpoint = computed(() => {
     const userId = this.canSelectEmployee()

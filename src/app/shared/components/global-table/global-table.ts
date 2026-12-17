@@ -1,7 +1,8 @@
 
 import {
   Component, DestroyRef, Input, OnChanges, OnInit,
-  Output, EventEmitter, SimpleChanges, inject, signal, computed
+  Output, EventEmitter, SimpleChanges, inject, signal, computed,
+  input
 } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -80,8 +81,11 @@ export interface DropdownOption {
   value: string | number | boolean | null;
 }
 
-export type DropdownResolver =
-  () => Observable<DropdownOption[]> | Promise<DropdownOption[]> | DropdownOption[];
+export type DropdownResolver = (
+  filters: Readonly<Record<string, unknown>>
+) => Observable<DropdownOption[]> |
+  Promise<DropdownOption[]> |
+  DropdownOption[];
 
 @Component({
   selector: 'app-global-table',
@@ -98,8 +102,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   private readonly destroyRef = inject(DestroyRef);
 
   @Input() endpoint = '';
-  @Input() pageSize = 10;
-  @Input() pageSizeOptions: number[] = [10, 25, 50, 100];
+  //@Input() pageSize = 10;
+  //@Input() pageSizeOptions: number[] = [10, 25, 50, 100];
+  @Input() pageSize = 50;
+  @Input() pageSizeOptions: number[] = [50, 100, 150, 200];
   @Input() defaultSortBy = '';
   @Input() defaultSortDirection: SortDirection = 'asc';
   @Input() searchPlaceholder = 'Search...';
@@ -107,9 +113,11 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   @Input() extraParams: Record<string, string | number | boolean | null | undefined> = {};
   // Parent supplies functions keyed by the SP's DropdownFunction name
   @Input() dropdownResolvers: Record<string, DropdownResolver> = {};
+  @Input() filterDependencies: Record<string, string[]> = {};
   readonly filters = signal<GridFilter[]>([]);
   readonly filterValues = signal<Record<string, unknown>>({});
   readonly dropdownOptions = signal<Record<string, DropdownOption[]>>({});
+  readonly additionalParams = input<Record<string, string | number | boolean>>({});
 
   readonly visibleFilters = computed(() =>
     this.filters().filter(f => f.inputType?.toLowerCase() !== 'hidden')
@@ -118,6 +126,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   private readonly filterChange$ = new Subject<void>();
   private readonly filterDefaults: Record<string, unknown> = {};
   private readonly loadedDropdowns = new Set<string>();
+  private readonly dropdownRequestVersions = new Map<string, number>();
   //END
 
   @Output() actionClick = new EventEmitter<GridActionEvent<T>>();
@@ -314,14 +323,14 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   visibleActions(row: T): GridAction[] {
-  return this.actions().filter(action =>
-    this.isClickableAction(action) &&
-    (
-      !action.hideWhen ||
-      this.getValue(row, action.hideWhen.field) !== action.hideWhen.equals
-    )
-  );
-}
+    return this.actions().filter(action =>
+      this.isClickableAction(action) &&
+      (
+        !action.hideWhen ||
+        this.getValue(row, action.hideWhen.field) !== action.hideWhen.equals
+      )
+    );
+  }
 
 
   // Resolve API metadata fields against actual JSON item properties.
@@ -364,21 +373,47 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
       }
 
       case 'boolean':
-        return value === true ? 'Yes' : value === false ? 'No' : String(value);
+        return value === true || value === 1 || value === '1'
+          ? 'Yes'
+          : value === false || value === 0 || value === '0'
+            ? 'No'
+            : String(value);
 
-      case 'number':
+      case 'number': {
         if (column.field.replace(/_/g, '').toLowerCase() === 'userid') {
           return String(value);
+        }
+
+        if (column.field.toLowerCase() === 'active') {
+          if (value === 1 || value === '1') return 'Yes';
+          if (value === 0 || value === '0') return 'No';
         }
 
         return typeof value === 'number'
           ? value.toLocaleString('en-IN')
           : String(value);
+      }
 
       default:
+         if (column.field.toLowerCase() === 'active') {
+          if (value === 1 || value === '1') return 'Yes';
+          if (value === 0 || value === '0') return 'No';
+        }
         return String(value);
     }
   }
+
+  readonly mainFilters = computed(() =>
+    this.visibleFilters().filter(
+      f => f.inputType.toLowerCase() !== 'checkbox'
+    )
+  );
+
+  readonly checkboxFilters = computed(() =>
+    this.visibleFilters().filter(
+      f => f.inputType.toLowerCase() === 'checkbox'
+    )
+  );
 
   getBadgeSeverity(row: T, column: GridColumn): 'success' | 'danger' | 'info' | 'warn' | 'secondary' {
     const value = this.getValue(row, column.field);
@@ -402,40 +437,56 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   private buildParams(): HttpParams {
-    let params = new HttpParams()
-      .set('page', String(this.page()))
-      .set('pageSize', String(this.pageSize));
+    let params = new HttpParams();
 
+    // Additional and existing extra parameters
+    const baseParams = {
+      ...this.additionalParams(),
+      ...this.extraParams
+    };
+
+    for (const [key, value] of Object.entries(baseParams)) {
+      if (value !== null && value !== undefined && value !== '') {
+        params = params.set(key, String(value));
+      }
+    }
+
+    // Pagination
+    params = params
+      .set('page', this.page())
+      .set('pageSize', this.pageSize);
+
+    // Global Search
     if (this.search().trim()) {
       params = params.set('search', this.search().trim());
     }
 
+    // Sorting
     if (this.sortBy()) {
       params = params
         .set('sortBy', this.sortBy())
         .set('sortDirection', this.sortDirection());
     }
 
-    for (const [key, value] of Object.entries(this.extraParams)) {
-      if (value !== null && value !== undefined && value !== '') {
-        params = params.set(key, String(value));
-      }
-    }
-
-    //filter
+    // Dynamic Filters
     const values = this.filterValues();
+
     for (const f of this.filters()) {
-      if (f.inputType?.toLowerCase() === 'hidden') continue;   // e.g. loggedInUserId comes from the token
+      if (f.inputType?.toLowerCase() === 'hidden') {
+        continue;
+      }
+
+      if (!(f.field in values)) {
+        continue;
+      }
 
       const serialized = this.serializeFilter(f, values[f.field]);
-      if (serialized !== null) {
-        params = params.set(f.field, serialized);
-      } else {
-        params = params.delete(f.field);
-      }
+
+      params = serialized !== null
+        ? params.set(f.field, serialized)
+        : params.delete(f.field);
     }
 
-    //end
     return params;
   }
 
@@ -614,11 +665,32 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   // ---------- Filters ----------
 
   private resetFilterState(): void {
+    for (const [name, version] of this.dropdownRequestVersions) {
+      this.dropdownRequestVersions.set(name, version + 1);
+    }
     this.filters.set([]);
     this.filterValues.set({});
     this.dropdownOptions.set({});
     this.loadedDropdowns.clear();
     Object.keys(this.filterDefaults).forEach(k => delete this.filterDefaults[k]);
+  }
+
+  readonly showGlobalSearch = computed(() =>
+    !this.visibleFilters().some(
+      f => f.field.toLowerCase() === 'search'
+    )
+  );
+
+  isFilterDisabled(filter: GridFilter): boolean {
+    const parentFields = Object.entries(this.filterDependencies)
+      .filter(([, fields]) => fields.includes(filter.field))
+      .map(([parent]) => parent);
+
+    const values = this.filterValues();
+
+    return parentFields.some(parent =>
+      this.isEmpty(values[parent])
+    );
   }
 
   // Runs on every response, but only seeds values the first time a field is seen.
@@ -627,44 +699,72 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   // the request that was already sent, reload once so the data matches the UI.
   private initFilters(filters: GridFilter[]): void {
     const values = { ...this.filterValues() };
+
+    const initialParams = {
+      ...this.additionalParams(),
+      ...this.extraParams
+    };
+
     let seeded = false;
+    let needsReload = false;
 
     for (const f of filters) {
       if (!(f.field in values)) {
-        const parsed = this.parseDefault(f);
+        const initialValue = Object.prototype.hasOwnProperty.call(initialParams, f.field)
+          ? initialParams[f.field]
+          : f.defaultValue;
+
+        const parsed = this.parseDefault(f, initialValue);
+
         values[f.field] = parsed;
         this.filterDefaults[f.field] = parsed;
+
         seeded = true;
+
+        if (f.inputType?.toLowerCase() !== 'hidden') {
+          const wouldSend = this.serializeFilter(f, parsed);
+
+          const alreadySent = initialParams[f.field];
+
+          const sent = alreadySent === null ||
+            alreadySent === undefined ||
+            alreadySent === ''
+            ? null
+            : String(alreadySent);
+
+          if (wouldSend !== sent) {
+            needsReload = true;
+          }
+        }
       }
+    }
+
+    if (seeded) {
+      this.filterValues.set(values);
+    }
+
+    for (const f of filters) {
       this.loadDropdown(f);
     }
 
-    if (!seeded) return;
-
-    this.filterValues.set(values);
-
-    // Compare what the defaults would send with what extraParams already sent
-    const needsReload = filters.some(f => {
-      if (f.inputType?.toLowerCase() === 'hidden') return false;
-
-      const wouldSend = this.serializeFilter(f, values[f.field]) ?? '';
-      const alreadySent = this.extraParams[f.field];
-      const sent = alreadySent === null || alreadySent === undefined ? '' : String(alreadySent);
-
-      return wouldSend !== sent;
-    });
-
     if (needsReload) {
-      // Deferred so it doesn't re-enter the reload$ pipeline from inside its own subscribe
       queueMicrotask(() => this.reload());
     }
   }
 
-  private loadDropdown(f: GridFilter): void {
+  private loadDropdown(f: GridFilter, forceReload = false): void {
     const name = f.dropdownFunction;
-    if (f.inputType?.toLowerCase() !== 'dropdown' || !name || this.loadedDropdowns.has(name)) return;
+
+    if (f.inputType?.toLowerCase() !== 'dropdown' || !name) {
+      return;
+    }
+
+    if (!forceReload && this.loadedDropdowns.has(name)) {
+      return;
+    }
 
     const resolver = this.dropdownResolvers[name];
+
     if (!resolver) {
       console.warn(`No dropdown resolver provided for "${name}".`);
       return;
@@ -672,78 +772,217 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     this.loadedDropdowns.add(name);
 
-    const result = resolver();
+    const version = (this.dropdownRequestVersions.get(name) ?? 0) + 1;
+
+    this.dropdownRequestVersions.set(name, version);
+
+    const context = {
+      ...this.additionalParams(),
+      ...this.extraParams,
+      ...this.filterValues()
+    };
+
+    const result = resolver(context);
 
     const source$: Observable<DropdownOption[]> = Array.isArray(result)
       ? of(result)
-      : rxFrom(result as Observable<DropdownOption[]> | Promise<DropdownOption[]>);
+      : rxFrom(result);
 
     source$
       .pipe(
         catchError(() => {
-          this.loadedDropdowns.delete(name);
+          if (this.dropdownRequestVersions.get(name) === version) {
+            this.loadedDropdowns.delete(name);
+          }
+
           return of([] as DropdownOption[]);
         }),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe((options: DropdownOption[]) =>
-        this.dropdownOptions.update(o => ({ ...o, [name]: options ?? [] }))
-      );
+      .subscribe(options => {
+        if (this.dropdownRequestVersions.get(name) !== version) {
+          return;
+        }
+
+        this.dropdownOptions.update(current => ({
+          ...current,
+          [name]: options ?? []
+        }));
+      });
   }
+
   onFilterChange(filter: GridFilter, value: unknown): void {
-    this.filterValues.update(v => ({ ...v, [filter.field]: value }));
+    const currentValue = this.filterValues()[filter.field];
+
+    if (currentValue === value) {
+      return;
+    }
+
+    const dependentFields = this.filterDependencies[filter.field] ?? [];
+
+    this.filterValues.update(values => {
+      const updated = {
+        ...values,
+        [filter.field]: value
+      };
+
+      for (const field of dependentFields) {
+        updated[field] = null;
+      }
+
+      return updated;
+    });
+
+    // Reload dependent dropdowns
+    for (const field of dependentFields) {
+      const dependentFilter = this.filters().find(f => f.field === field);
+
+      if (dependentFilter?.dropdownFunction) {
+        const name = dependentFilter.dropdownFunction;
+
+        this.dropdownOptions.update(options => ({
+          ...options,
+          [name]: []
+        }));
+
+        this.loadDropdown(dependentFilter, true);
+      }
+    }
+
     this.filterChange$.next();
   }
 
   resetFilters(): void {
     this.filterValues.set({ ...this.filterDefaults });
+
     this.search.set('');
     this.page.set(1);
+
+    // Refresh dependent dropdown options
+    const dependentFields = new Set(
+      Object.values(this.filterDependencies).flat()
+    );
+
+    for (const field of dependentFields) {
+      const filter = this.filters().find(f => f.field === field);
+
+      if (filter?.dropdownFunction) {
+        this.dropdownOptions.update(options => ({
+          ...options,
+          [filter.dropdownFunction!]: []
+        }));
+
+        this.loadDropdown(filter, true);
+      }
+    }
+
     this.reload();
   }
 
-  datePickerView(f: GridFilter): 'month' | 'year' {
-    return f.format?.toUpperCase() === 'MM' ? 'month' : 'year';
+  datePickerView(f: GridFilter): 'date' | 'month' | 'year' {
+    switch (f.format) {
+      case 'MM':
+        return 'month';
+
+      case 'YYYY':
+      case 'yyyy':
+        return 'year';
+
+      default:
+        return 'date';
+    }
   }
 
   datePickerFormat(f: GridFilter): string {
-    return f.format?.toUpperCase() === 'MM' ? 'mm' : 'yy';   // PrimeNG tokens
+    switch (f.format) {
+      case 'MM':
+        return 'mm';
+
+      case 'YYYY':
+      case 'yyyy':
+        return 'yy';
+
+      default:
+        return 'mm-dd-yy';
+    }
   }
 
-  private parseDefault(f: GridFilter): unknown {
-    const v = f.defaultValue;
-    if (v === null || v === undefined || v === '') return null;
+  private parseDefault(f: GridFilter, value: unknown = f.defaultValue): unknown {
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
 
     switch (f.inputType?.toLowerCase()) {
       case 'checkbox':
-        return v === '1' || v.toLowerCase() === 'true';
-      case 'number':
-        return Number(v);
-      case 'date': {
-        const n = Number(v);
-        if (!Number.isFinite(n)) return null;
-        return f.format?.toUpperCase() === 'MM' ? new Date(2000, n - 1, 1) : new Date(n, 0, 1);
+        return value === true ||
+          value === 1 ||
+          String(value).toLowerCase() === 'true' ||
+          String(value) === '1';
+
+      case 'number': {
+        const numberValue = Number(value);
+        return Number.isFinite(numberValue) ? numberValue : null;
       }
+
+      case 'date': {
+        if (value instanceof Date) {
+          return Number.isNaN(value.getTime()) ? null : value;
+        }
+
+        const text = String(value);
+
+        if (f.format === 'MM') {
+          const month = Number(text);
+
+          return Number.isInteger(month) && month >= 1 && month <= 12
+            ? new Date(2000, month - 1, 1)
+            : null;
+        }
+
+        if (f.format?.toUpperCase() === 'YYYY') {
+          const year = Number(text);
+
+          return Number.isInteger(year) && year >= 1000 && year <= 9999
+            ? new Date(year, 0, 1)
+            : null;
+        }
+
+        // Full date: yyyy-MM-dd
+        return this.toExcelDate(text);
+      }
+
       default:
-        return v;
+        return value;
     }
   }
 
   private serializeFilter(f: GridFilter, value: unknown): string | null {
-    if (value === null || value === undefined || value === '') return null;
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
 
     switch (f.inputType?.toLowerCase()) {
       case 'checkbox':
-        // checked -> true; unchecked -> omitted (API passes NULL = show all)
         return value === true ? 'true' : null;
+
       case 'date': {
-        if (!(value instanceof Date)) return null;
-        return f.format?.toUpperCase() === 'MM'
-          ? String(value.getMonth() + 1)
-          : String(value.getFullYear());
+        if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+          return null;
+        }
+
+        if (f.format === 'MM') {
+          return String(value.getMonth() + 1);
+        }
+
+        if (f.format?.toUpperCase() === 'YYYY') {
+          return String(value.getFullYear());
+        }
+
+        return formatDate(value, 'yyyy-MM-dd', 'en-US');
       }
+
       default:
-        return String(value);
+        return String(value).trim() || null;
     }
   }
 
@@ -762,109 +1001,129 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
   //new alters 
   // Group clickable actions by fieldName, preserving API order.
-actionColumns(): GridAction[] {
-  const seen = new Set<string>();
+  actionColumns(): GridAction[] {
+    const seen = new Set<string>();
 
-  return this.actions().filter(action => {
-    if (!this.isClickableAction(action)) return false;
+    return this.actions().filter(action => {
+      if (!this.isClickableAction(action)) return false;
 
-    const fieldName = action.fieldName?.trim();
+      const fieldName = action.fieldName?.trim();
 
-    if (!fieldName || seen.has(fieldName)) return false;
+      if (!fieldName || seen.has(fieldName)) return false;
 
-    seen.add(fieldName);
-    return true;
-  });
-}
+      seen.add(fieldName);
+      return true;
+    });
+  }
 
-// Return all actions belonging to a particular action column.
-actionsForField(fieldName: string): GridAction[] {
-  return this.visibleActionsForField(fieldName);
-}
+  // Return all actions belonging to a particular action column.
+  actionsForField(fieldName: string): GridAction[] {
+    return this.visibleActionsForField(fieldName);
+  }
 
-private visibleActionsForField(fieldName: string): GridAction[] {
-  return this.actions()
-    .filter(action =>
-      action.fieldName === fieldName &&
-      this.isClickableAction(action)
+  private visibleActionsForField(fieldName: string): GridAction[] {
+    return this.actions()
+      .filter(action =>
+        action.fieldName === fieldName &&
+        this.isClickableAction(action)
+      );
+  }
+
+  // Distinguish clickable actions from presentation metadata.
+  isClickableAction(action: GridAction): boolean {
+    return ['button', 'link'].includes(action.type?.toLowerCase());
+  }
+
+  isPresentationAction(action: GridAction): boolean {
+    return ['badge', 'format'].includes(action.type?.toLowerCase());
+  }
+
+  // Get presentation metadata for a particular field.
+  presentationAction(fieldName: string, type?: string): GridAction | undefined {
+    return this.actions().find(action =>
+      action.fieldName?.toLowerCase() === fieldName.toLowerCase() &&
+      (!type || action.type?.toLowerCase() === type.toLowerCase())
     );
-}
+  }
 
-// Distinguish clickable actions from presentation metadata.
-isClickableAction(action: GridAction): boolean {
-  return ['button', 'link'].includes(action.type?.toLowerCase());
-}
+  // Format date using API-provided dateFormat.
+  formatActionDate(row: T, fieldName: string): string {
+    const action = this.presentationAction(fieldName, 'format');
+    const value = this.getValue(row, fieldName);
 
-isPresentationAction(action: GridAction): boolean {
-  return ['badge', 'format'].includes(action.type?.toLowerCase());
-}
+    if (this.isEmpty(value)) return '-';
 
-// Get presentation metadata for a particular field.
-presentationAction(fieldName: string, type?: string): GridAction | undefined {
-  return this.actions().find(action =>
-    action.fieldName?.toLowerCase() === fieldName.toLowerCase() &&
-    (!type || action.type?.toLowerCase() === type.toLowerCase())
-  );
-}
+    const date = value instanceof Date ? value : new Date(value);
 
-// Format date using API-provided dateFormat.
-formatActionDate(row: T, fieldName: string): string {
-  const action = this.presentationAction(fieldName, 'format');
-  const value = this.getValue(row, fieldName);
+    if (Number.isNaN(date.getTime())) return String(value);
 
-  if (this.isEmpty(value)) return '-';
+    return formatDate(
+      date,
+      action?.dateFormat || 'medium',
+      'en-US'
+    );
+  }
 
-  const date = value instanceof Date ? value : new Date(value);
+  // Get dynamic column width.
+  actionColumnWidth(fieldName: string): string | null {
+    return this.actions().find(action =>
+      action.fieldName === fieldName &&
+      this.isClickableAction(action) &&
+      !!action.width
+    )?.width ?? null;
+  }
 
-  if (Number.isNaN(date.getTime())) return String(value);
+  // Check whether a field has presentation metadata.
+  hasPresentationAction(fieldName: string, type: string): boolean {
+    return !!this.presentationAction(fieldName, type);
+  }
 
-  return formatDate(
-    date,
-    action?.dateFormat || 'medium',
-    'en-US'
-  );
-}
-
-// Get dynamic column width.
-actionColumnWidth(fieldName: string): string | null {
-  return this.actions().find(action =>
-    action.fieldName === fieldName &&
-    this.isClickableAction(action) &&
-    !!action.width
-  )?.width ?? null;
-}
-
-// Check whether a field has presentation metadata.
-hasPresentationAction(fieldName: string, type: string): boolean {
-  return !!this.presentationAction(fieldName, type);
-}
-
-// Get CSS style supplied by API and resolve conditional expressions.
-actionCssStyle(
+  // Get CSS style supplied by API and resolve conditional expressions.
+  actionCssStyle(
     fieldName: string,
     type: string,
     row?: T
-): string {
+  ): string {
 
-    const cssClass = this.presentationAction(fieldName, type)?.cssClass;
+    const actions = this.actions().filter(
+      action =>
+        action.fieldName === fieldName &&
+        action.type?.toLowerCase() === type.toLowerCase()
+    );
 
-    if (!cssClass) return '';
+    if (!actions.length) return '';
 
-    // Resolve backend conditional expression
+    // Find the action matching the current row.
+    const matchingAction = actions.find(action => {
+
+      if (!action.hideWhen?.field || !row) {
+        return true;
+      }
+
+      const rowValue = this.getValue(row, action.hideWhen.field);
+
+      return String(rowValue) !== String(action.hideWhen.equals);
+    });
+
+    if (!matchingAction?.cssClass) return '';
+
+    const cssClass = matchingAction.cssClass;
+
+    // Support existing backend conditional CSS expressions.
     const match = cssClass.match(
-        /^value\s*==\s*(\d+)\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"$/
+      /^value\s*==\s*(\d+)\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"$/
     );
 
     if (match && row) {
-        const [, expectedValue, trueStyle, falseStyle] = match;
+      const [, expectedValue, trueStyle, falseStyle] = match;
 
-        const value = this.getValue(row, fieldName);
+      const value = this.getValue(row, fieldName);
 
-        return String(value) === expectedValue
-            ? trueStyle
-            : falseStyle;
+      return String(value) === expectedValue
+        ? trueStyle
+        : falseStyle;
     }
 
     return cssClass;
-}
+  }
 }

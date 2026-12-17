@@ -1,6 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -8,7 +7,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { TableModule } from 'primeng/table';
+import { GlobalTable, GridActionEvent } from '../../../shared/components/global-table/global-table';
 import { ToastModule } from 'primeng/toast';
 import { finalize, Observable } from 'rxjs';
 import { SoftSkillsService } from '../../../core/services/soft-skills.service';
@@ -109,8 +108,7 @@ export type SoftSkillsSaveResponse = SoftSkillsProcessSaveResponse | SoftSkillsM
 @Component({
   selector: 'app-training-setting',
   standalone: true,
-  imports: [ReactiveFormsModule, SelectModule, TableModule, InputTextModule, CheckboxModule, ToastModule, ConfirmDialogModule],
-  providers: [MessageService, ConfirmationService],
+  imports: [ReactiveFormsModule, SelectModule, GlobalTable, InputTextModule, CheckboxModule, ToastModule, ConfirmDialogModule],  providers: [MessageService, ConfirmationService],
   templateUrl: './training-setting.html'
 })
 export class TrainingSetting implements OnInit {
@@ -122,22 +120,62 @@ export class TrainingSetting implements OnInit {
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly mode = signal<TrainingSettingMode>('process');
+
+  // ==================== GLOBAL TABLE ====================
+
+@ViewChild('trainingGrid')
+trainingGrid?: GlobalTable<TrainingSettingRow>;
+
+readonly gridEndpoint = computed(() => {
+  switch (this.mode()) {
+    case 'process':
+      return this.service.getProcessGridEndpoint();
+
+    case 'module':
+      return this.service.getModuleGridEndpoint();
+
+    case 'subprocess':
+      return this.service.getSubprocessGridEndpoint();
+  }
+});
+
+readonly gridSearchPlaceholder = computed(() => {
+  switch (this.mode()) {
+    case 'process':
+      return 'Search processes...';
+
+    case 'module':
+      return 'Search modules...';
+
+    case 'subprocess':
+      return 'Search sub-processes...';
+  }
+});
+
+readonly gridExportFileName = computed(() => {
+  switch (this.mode()) {
+    case 'process':
+      return 'CONNECT_Soft_Skills_Processes.xlsx';
+
+    case 'module':
+      return 'CONNECT_Soft_Skills_Modules.xlsx';
+
+    case 'subprocess':
+      return 'CONNECT_Soft_Skills_SubProcesses.xlsx';
+  }
+});
+
   readonly processes = signal<SoftSkillsProcess[]>([]);
   readonly modules = signal<SoftSkillsModule[]>([]);
-  readonly subprocesses = signal<SoftSkillsSubprocess[]>([]);
-  readonly loading = signal(false);
   readonly loadingProcesses = signal(false);
   readonly loadingModules = signal(false);
   readonly saving = signal(false);
   readonly deleting = signal(false);
   readonly deletingId = signal<number | null>(null);
-  readonly tableLoading = computed(() => this.mode() === 'process'
-    ? this.loadingProcesses()
-    : this.mode() === 'module'
-      ? this.loadingModules() || this.loadingProcesses()
-      : this.loading() || this.loadingModules() || this.loadingProcesses());
+  readonly tableLoading = computed(() =>
+  this.loadingProcesses() || this.loadingModules()
+  );
 
-  private listRequestVersion = 0;
   private processRequestVersion = 0;
   private moduleRequestVersion = 0;
 
@@ -159,64 +197,6 @@ export class TrainingSetting implements OnInit {
       .sort((a, b) => a.training.localeCompare(b.training));
   });
 
-  readonly tableSearch = signal('');
-  readonly page = signal(1);
-  readonly pageSize = signal(10);
-  readonly pageSizeOptions = [10, 25, 50, 100];
-
-  onTableSearch(value: string): void {
-    this.tableSearch.set(value);
-    this.page.set(1);
-  }
-
-  changePageSize(value: string): void {
-    const next = Number(value);
-    if (!this.pageSizeOptions.includes(next)) return;
-    this.pageSize.set(next);
-    this.page.set(1);
-  }
-
-  goToPage(value: number): void {
-    if (value < 1 || value > this.totalPages() || this.tableLoading()) return;
-    this.page.set(value);
-  }
-
-  readonly rows = computed<TrainingSettingRow[]>(() => {
-    switch (this.mode()) {
-      case 'process': return this.processes();
-      case 'module': return this.modules();
-      case 'subprocess': return this.subprocesses();
-    }
-  });
-
-  readonly filteredRows = computed(() => {
-    const term = this.tableSearch().trim().toLocaleLowerCase();
-    const records = this.rows();
-    if (!term) return records;
-    return records.filter(item => [
-      String(item.vId),
-      item.training,
-      this.getProcessName(item.processTraining),
-      this.getModuleName(item),
-      item.vFlag === 1 ? 'yes' : 'no'
-    ].some(value => value?.toLocaleLowerCase().includes(term)));
-  });
-
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filteredRows().length / this.pageSize())));
-  readonly displayedPage = computed(() => Math.min(this.page(), this.totalPages()));
-  readonly pagedRows = computed(() => {
-    const first = (this.displayedPage() - 1) * this.pageSize();
-    return this.filteredRows().slice(first, first + this.pageSize());
-  });
-  readonly rangeFrom = computed(() => this.filteredRows().length === 0 ? 0 : (this.displayedPage() - 1) * this.pageSize() + 1);
-  readonly rangeTo = computed(() => Math.min(this.displayedPage() * this.pageSize(), this.filteredRows().length));
-  readonly pageNumbers = computed(() => {
-    const total = this.totalPages();
-    const current = this.displayedPage();
-    const start = Math.max(1, Math.min(current - 2, total - 4));
-    const end = Math.min(total, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  });
 
   get entityName(): string {
     switch (this.mode()) {
@@ -235,12 +215,10 @@ export class TrainingSetting implements OnInit {
       const nextMode = data['mode'];
       if (nextMode !== 'process' && nextMode !== 'module' && nextMode !== 'subprocess') return;
       this.mode.set(nextMode);
-      this.tableSearch.set('');
-      this.page.set(1);
       this.updateModuleValidation();
       this.resetForm();
       this.clearLists();
-      this.loadData();
+      this.loadDropdowns();
     });
   }
 
@@ -272,26 +250,30 @@ export class TrainingSetting implements OnInit {
   }
 
   private clearLists(): void {
-    ++this.listRequestVersion;
     ++this.processRequestVersion;
     ++this.moduleRequestVersion;
     this.processes.set([]);
     this.modules.set([]);
-    this.subprocesses.set([]);
-    this.loading.set(false);
     this.loadingProcesses.set(false);
     this.loadingModules.set(false);
-  }
+}
 
   loadData(): void {
-    const currentMode = this.mode();
+  this.loadDropdowns();
+  this.trainingGrid?.refresh();
+}
+
+private loadDropdowns(): void {
+  const currentMode = this.mode();
+
+  if (currentMode === 'module' || currentMode === 'subprocess') {
     this.loadProcesses();
-    if (currentMode === 'module') this.loadModules();
-    else if (currentMode === 'subprocess') {
-      this.loadModules();
-      this.loadSubprocesses();
-    }
   }
+
+  if (currentMode === 'subprocess') {
+    this.loadModules();
+  }
+}
 
   loadProcesses(): void {
     const version = ++this.processRequestVersion;
@@ -344,28 +326,25 @@ export class TrainingSetting implements OnInit {
     });
   }
 
-  loadSubprocesses(): void {
-    const version = ++this.listRequestVersion;
-    this.loading.set(true);
-    this.service.getSubprocesses().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: result => {
-        if (version !== this.listRequestVersion) return;
-        this.loading.set(false);
-        if (!result.success) {
-          this.subprocesses.set([]);
-          this.notify('error', result.message || 'Unable to load subprocesses.');
-          return;
-        }
-        this.subprocesses.set(result.data ?? []);
-      },
-      error: (error: HttpErrorResponse) => {
-        if (version !== this.listRequestVersion) return;
-        this.loading.set(false);
-        this.subprocesses.set([]);
-        this.showError(error);
+  // ==================== GLOBAL TABLE ACTIONS ====================
+
+    onAction(event: GridActionEvent<Record<string, any>>): void {
+      const row = event.row as TrainingSettingRow;
+
+      switch (event.method) {
+        case 'editRecord':
+          this.edit(row);
+          break;
+
+        case 'deleteRecord':
+          this.confirmDelete(row);
+          break;
+
+      default:
+          this.notify('warn', 'Action not configured.');
+          break;
       }
-    });
-  }
+    }
 
   edit(row: TrainingSettingRow): void {
     if (this.saving() || this.deleting()) return;
