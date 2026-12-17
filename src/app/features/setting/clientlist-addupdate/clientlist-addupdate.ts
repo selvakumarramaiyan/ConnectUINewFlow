@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, inject, signal , Input } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
@@ -6,11 +6,9 @@ import { ClientDemographics } from './client-demographics/client-demographics';
 import { ClientContacts } from './client-contacts/client-contacts';
 import { ClientProcesses } from './client-processes/client-processes';
 import { ClientActivities } from './client-activities/client-activities';
-import { ClientDocuments } from './client-documents/client-documents';
 import { ButtonModule } from 'primeng/button';
 import { ClientActivity, ClientDocument, ClientProcess, ClientSubprocess } from '../../../core/interface/client/client.models';
 import { SpliAgency } from "./spli-agency/spli-agency";
-import { ClientAssign } from "../client-assign/client-assign";
 
 @Component({
   selector: 'app-clientlist-addupdate',
@@ -20,11 +18,10 @@ import { ClientAssign } from "../client-assign/client-assign";
     ClientDemographics,
     ClientContacts,
     ClientProcesses,
-    ClientActivities,
-    ClientDocuments,
+    ClientActivities,   
     ButtonModule,
     SpliAgency,
-    ClientAssign
+   
   ],
   providers: [MessageService],
   templateUrl: './clientlist-addupdate.html'
@@ -46,6 +43,9 @@ export class ClientlistAddupdate implements OnInit {
   readonly isSubmitting = signal(false);
   readonly clientName = signal('');
 
+  @Input() clientId: number | null = null;
+@Input() readOnly = false;
+
   editingId = 0;
 
   // Wizard Steps
@@ -53,9 +53,8 @@ export class ClientlistAddupdate implements OnInit {
     { label: 'Client Demographics', icon: 'pi pi-building' },
     { label: 'Client Contact', icon: 'pi pi-address-book' },
     { label: 'Processes', icon: 'pi pi-sitemap' },
-    { label: 'Activities', icon: 'pi pi-calendar' },
-    { label: 'Documents', icon: 'pi pi-file' },
-    { label: 'Workforce', icon: 'pi pi-users' }
+    { label: 'Activities', icon: 'pi pi-calendar' }
+    
   ];
 
   // ==================== SPLI Agency Step ====================
@@ -80,6 +79,19 @@ export class ClientlistAddupdate implements OnInit {
 
   // Initialization
   ngOnInit(): void {
+       if (this.clientId !== null && this.clientId > 0) {
+
+        this.editingId = this.clientId;
+
+        this.isViewMode.set(this.readOnly);
+        this.isEditMode.set(true);
+
+        this.currentStep.set(0);
+        this.updateClientSteps();
+
+        return;
+    }
+
     const params = this.route.snapshot.queryParamMap;
     const mode = params.get('mode');
     const idParam = params.get('id');

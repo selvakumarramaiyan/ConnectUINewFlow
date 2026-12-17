@@ -107,7 +107,7 @@ const appLandingGuard: CanActivateFn = () => {
     case UserRole.SuperAdmin:
     case UserRole.Manager:
     case UserRole.User:
-      return router.createUrlTree(['/app/connect/dashboard']);
+       return router.createUrlTree(['/app/connect/home']);
 
     case UserRole.LMSAdmin:
     case UserRole.Auditor:
@@ -182,6 +182,30 @@ export const routes: Routes = [
         .then(m => m.MainLayout),
 
     children: [
+      // CONNECT - Home
+      {
+        path: 'connect/home',
+        title: 'Home | CONNECT',
+        data: {
+          pageTitle: 'Home',
+          allowedRoles: CONNECT_ROLES
+        },
+        loadComponent: () =>
+          import('./features/landing/home/home')
+            .then(m => m.Home)
+      },
+      // CONNECT - Workspace
+      {
+        path: 'connect/workspace',
+        title: 'Workspace | CONNECT',
+        data: {
+          pageTitle: 'Workspace',
+          allowedRoles: CONNECT_ROLES
+        },
+        loadComponent: () =>
+          import('./features/landing/workspace/workspace')
+            .then(m => m.Workspace)
+      },
       {
         path: '',
         pathMatch: 'full',
@@ -505,7 +529,6 @@ export const routes: Routes = [
       ...menuRoutes
     ]
   },
-
   {
     path: '**',
     redirectTo: 'login'

@@ -6,6 +6,9 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { SelectModule } from 'primeng/select';
+import { ClientSelectionService, ClientOption } from '../../core/services/client-selection.service';
 
 interface UserProfileResponse {
   first_Name: string | null;
@@ -15,11 +18,28 @@ interface UserProfileResponse {
   contentType: string | null;
   photo: string | null;
 }
+interface ClientInfoResponse {
+  id: number;
+  name: string;
+}
 
+interface UserClientAssignResponse {
+  id: number;
+  userId: number | null;
+  clientId: string | null;
+  active: boolean;
+  createdBy: string | null;
+  createdDate: string | null;
+  clients: ClientInfoResponse[];
+}
+
+interface AssignedClientsResponse {
+  data: UserClientAssignResponse[];
+}
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink,  FormsModule, SelectModule],
   templateUrl: './header.html',
   styleUrl: './header.scss'
 })
@@ -40,6 +60,23 @@ export class Header {
 
 
   private photoRequestVersion = 0;
+  private readonly clientSelection = inject(ClientSelectionService);
+
+  // Client Selection
+  readonly clientOptions = signal<ClientOption[]>([]);
+  private clientRequestVersion = 0;
+  readonly isLoadingClients = signal(false);
+
+  readonly selectedClientId = this.clientSelection.selectedClientId;
+
+  readonly canSelectClient = computed(() => {
+    const role = this.sessionState.userRole();
+
+    return role === UserRole.SuperAdmin ||
+      role === UserRole.Manager ||
+      role === UserRole.User;
+  });
+
 
   readonly profileImage = signal<string | null>(null);
   readonly profileDetails = signal<UserProfileResponse | null>(null);
@@ -89,6 +126,7 @@ export class Header {
   });
 
   constructor() {
+     // Load Profile Details
     effect(() => {
       const userId = Number(this.sessionState.userId());
 
@@ -99,7 +137,22 @@ export class Header {
         this.clearProfilePhoto();
       }
     });
+   effect(() => {
+  const userId = Number(this.sessionState.userId());
 
+  if (
+    Number.isSafeInteger(userId) &&
+    userId > 0 &&
+    this.canSelectClient()
+  ) {
+    this.loadClients(userId);
+  } else {
+    ++this.clientRequestVersion;
+    this.clientOptions.set([]);
+    this.clientSelection.clear();
+    this.isLoadingClients.set(false);
+  }
+});
     this.destroyRef.onDestroy(() => {
       this.clearProfilePhoto();
     });
@@ -133,6 +186,82 @@ export class Header {
         this.clearProfilePhoto();
       }
     });
+  }
+   
+ // Load Assigned Clients
+private loadClients(userId: number): void {
+  const version = ++this.clientRequestVersion;
+
+  this.isLoadingClients.set(true);
+  this.clientOptions.set([]);
+
+  this.http.get<AssignedClientsResponse>(
+    `${environment.apiBaseUrl}/api/user-client-assignments`,
+    {
+      params: {
+        userId: userId.toString(),
+        active: 'true'
+      }
+    }
+  ).pipe(
+    takeUntilDestroyed(this.destroyRef),
+    finalize(() => {
+      if (version === this.clientRequestVersion) {
+        this.isLoadingClients.set(false);
+      }
+    })
+  ).subscribe({
+    next: response => {
+      if (
+        version !== this.clientRequestVersion ||
+        Number(this.sessionState.userId()) !== userId ||
+        !this.canSelectClient()
+      ) {
+        return;
+      }
+
+      const clients = (response.data ?? [])
+        .flatMap(item => item.clients ?? []);
+
+      const uniqueClients = Array.from(
+        new Map(
+          clients.map(client => [
+            client.id,
+            {
+              id: client.id,
+              name: client.name
+            }
+          ])
+        ).values()
+      ).sort((a, b) => a.name.localeCompare(b.name));
+
+      this.clientOptions.set(uniqueClients);
+    },
+    error: error => {
+      if (version !== this.clientRequestVersion) return;
+
+      console.error('Client list load failed:', error);
+      this.clientOptions.set([]);
+    }
+  });
+}
+
+  // Handle Client Selection
+  onClientChange(clientId: number | null): void {
+    if (clientId === null || clientId === undefined) {
+      this.clientSelection.clear();
+      void this.router.navigateByUrl('/app/connect/home');
+      return;
+    }
+
+    const client = this.clientOptions()
+      .find(item => item.id === clientId);
+
+    if (!client) return;
+
+    this.clientSelection.selectClient(client);
+
+    void this.router.navigateByUrl('/app/connect/workspace');
   }
 
   // Clear Profile Details and Photo
@@ -192,6 +321,7 @@ export class Header {
 
   // Clear authentication details and navigate to Login
   private completeLogout(): void {
+    this.clientSelection.clear();
     this.sessionState.clearSession();
     this.profileOpen.set(false);
 

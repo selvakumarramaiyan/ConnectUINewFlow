@@ -10,6 +10,7 @@ import { getSidebarProjectsByRole } from '../data/sidebar-menu.data';
 import { SidebarProject, SidebarMenuItem } from '../../core/interface/sidebar-menu.models';
 import { SoftSkillsService } from '../../core/services/soft-skills.service';
 import { buildSoftSkillsResourceMenu } from '../data/soft-skills-sidebar.mapper';
+import { ClientSelectionService } from '../../core/services/client-selection.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -23,6 +24,7 @@ export class Sidebar {
   private readonly router = inject(Router);
   private readonly sessionState = inject(SessionStateService);
   private _collapsed = false;
+  private readonly clientSelection = inject(ClientSelectionService);
 
   // Sidebar collapse is controlled by MainLayout
   @Input()
@@ -41,7 +43,9 @@ export class Sidebar {
   readonly projects = computed<SidebarProject[]>(() => {
 
     const baseProjects = getSidebarProjectsByRole(
-      this.sessionState.userRole()
+      this.sessionState.userRole(),       
+        this.clientSelection.hasSelectedClient()
+
     );
 
     const dynamicItems = this.softSkillsItems();
@@ -127,10 +131,14 @@ export class Sidebar {
         }
 
         const currentFlyout = this.flyoutProject();
-        if (currentFlyout && !availableProjects.some(project => project.id === currentFlyout.id)) {
-          this.closeFlyout();
-        }
+          if (currentFlyout) {
+          const updatedProject = availableProjects.find(project => project.id === currentFlyout.id);
 
+          if (updatedProject) {
+            this.flyoutProject.set(updatedProject);
+          } else {
+            this.closeFlyout();
+          }
         // Open project matching current route
         this.syncMenuWithRoute(this.router.url);
 
@@ -138,8 +146,9 @@ export class Sidebar {
         if (!this.activeProject() && availableProjects.length > 0) {
           this.activeProject.set(availableProjects[0].id);
         }
-      });
+      }
     });
+  });
 
     effect(() => {
 
@@ -159,18 +168,18 @@ export class Sidebar {
       });
     });
 
-    // Refresh LearnHub sidebar after successful training changes
-    this.softSkillsService.sidebarRefresh$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        const hasLearnHubAccess = getSidebarProjectsByRole(
-          this.sessionState.userRole()
-        ).some(project => project.id === 'learn-hub');
+    // // Refresh LearnHub sidebar after successful training changes
+    // this.softSkillsService.sidebarRefresh$
+    //   .pipe(takeUntilDestroyed(this.destroyRef))
+    //   .subscribe(() => {
+    //     const hasLearnHubAccess = getSidebarProjectsByRole(
+    //       this.sessionState.userRole()
+    //     ).some(project => project.id === 'learn-hub');
 
-        if (hasLearnHubAccess) {
-          this.loadSoftSkillsSidebar();
-        }
-      });
+    //     if (hasLearnHubAccess) {
+    //       this.loadSoftSkillsSidebar();
+    //     }
+    //   });
   }
 
   // Open project normally or display floating menu
@@ -260,10 +269,7 @@ export class Sidebar {
     ancestors: string[]
   ): string[] | null {
     for (const item of items) {
-      if (item.route &&
-        (route === item.route || route.startsWith(item.route + '/'))) {
-        return ancestors;
-      }
+      if (item.route === route) return ancestors;
 
       if (item.children?.length) {
         const found = this.findMenuPath(
@@ -316,7 +322,7 @@ export class Sidebar {
 
 
   loadSoftSkillsSidebar(): void {
-    const version = ++this.sidebarRequestVersion;
+   // const version = ++this.sidebarRequestVersion;
 
     this.loadingSoftSkillsSidebar.set(true);
 
@@ -324,7 +330,7 @@ export class Sidebar {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
-          if (version !== this.sidebarRequestVersion) return;
+        //  if (version !== this.sidebarRequestVersion) return;
 
           this.loadingSoftSkillsSidebar.set(false);
 
@@ -344,7 +350,7 @@ export class Sidebar {
           this.syncMenuWithRoute(this.router.url);
         },
         error: error => {
-          if (version !== this.sidebarRequestVersion) return;
+          //if (version !== this.sidebarRequestVersion) return;
 
           this.loadingSoftSkillsSidebar.set(false);
 
