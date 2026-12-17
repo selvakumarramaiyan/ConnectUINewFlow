@@ -37,7 +37,7 @@ export class ClientList {
   // readonly endpoint = `${environment.apiBaseUrl}/api/Clients/grid`;
   private readonly clientsUrl = `${environment.apiBaseUrl}/api/Clients`;
   readonly endpoint = `${this.clientsUrl}/grid`;
-  private readonly clientFormRoute = '/app/connect/setting/client-management/form';
+  private readonly clientFormRoute = '/app/connect/workspace';
 
   // Add Client
   addClient(): void {
