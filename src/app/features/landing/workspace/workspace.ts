@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute , Router} from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ClientSelectionService } from '../../../core/services/client-selection.service';
 import { SessionStateService } from '../../../core/services/session-state.service';
 import { UserRole } from '../../../core/enums/user-role.enum';
@@ -249,6 +249,6 @@ export class Workspace {
     this.createdClientName.set(name ?? null);
   }
   cancel(): void {
-  void this.router.navigateByUrl('/app/connect/setting/client-management');
-}
+    void this.router.navigateByUrl('/app/connect/setting/client-management');
+  }
 }

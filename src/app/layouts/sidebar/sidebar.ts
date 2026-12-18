@@ -1,4 +1,3 @@
-
 import { Component, DestroyRef, EventEmitter, HostListener, Input, Output, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
@@ -43,8 +42,8 @@ export class Sidebar {
   readonly projects = computed<SidebarProject[]>(() => {
 
     const baseProjects = getSidebarProjectsByRole(
-      this.sessionState.userRole(),       
-        this.clientSelection.hasSelectedClient()
+      this.sessionState.userRole(),
+      this.clientSelection.hasSelectedClient()
 
     );
 
@@ -131,7 +130,7 @@ export class Sidebar {
         }
 
         const currentFlyout = this.flyoutProject();
-          if (currentFlyout) {
+        if (currentFlyout) {
           const updatedProject = availableProjects.find(project => project.id === currentFlyout.id);
 
           if (updatedProject) {
@@ -139,16 +138,16 @@ export class Sidebar {
           } else {
             this.closeFlyout();
           }
-        // Open project matching current route
-        this.syncMenuWithRoute(this.router.url);
+          // Open project matching current route
+          this.syncMenuWithRoute(this.router.url);
 
-        // Default to first permitted project
-        if (!this.activeProject() && availableProjects.length > 0) {
-          this.activeProject.set(availableProjects[0].id);
+          // Default to first permitted project
+          if (!this.activeProject() && availableProjects.length > 0) {
+            this.activeProject.set(availableProjects[0].id);
+          }
         }
-      }
+      });
     });
-  });
 
     effect(() => {
 
@@ -322,7 +321,7 @@ export class Sidebar {
 
 
   loadSoftSkillsSidebar(): void {
-   // const version = ++this.sidebarRequestVersion;
+    // const version = ++this.sidebarRequestVersion;
 
     this.loadingSoftSkillsSidebar.set(true);
 
@@ -330,7 +329,7 @@ export class Sidebar {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
-        //  if (version !== this.sidebarRequestVersion) return;
+          //  if (version !== this.sidebarRequestVersion) return;
 
           this.loadingSoftSkillsSidebar.set(false);
 
