@@ -1,11 +1,29 @@
-import { Component, computed, DestroyRef, ElementRef, inject, input, OnInit, signal, ViewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { DropdownOption, DropdownResolver, GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
-import { ProductionGridItem, ProductionProcessOption, } from '../../../../core/interface/production.models';
+import {
+  DropdownOption,
+  DropdownResolver,
+  GlobalTable,
+  GridActionEvent,
+} from '../../../../shared/components/global-table/global-table';
+import {
+  ProductionGridItem,
+  ProductionProcessOption,
+} from '../../../../core/interface/production.models';
 import { ProductionService } from '../../../../core/services/production.service';
 import { FormsModule } from '@angular/forms';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -34,26 +52,21 @@ import { ClientAssignService } from '../../../../core/services/client-assign.ser
     DatePickerModule,
     InputNumberModule,
     TextareaModule,
-    DatePipe
+    DatePipe,
   ],
-  providers: [
-    MessageService,
-    ConfirmationService
-  ],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './production-list.html',
   styleUrl: './production-list.scss',
 })
-
 export class ProductionList implements OnInit {
   // Dependencies
   private readonly productionService = inject(ProductionService);
   private readonly capaService = inject(CapaApiService);
   private readonly clientAssignService = inject(ClientAssignService);
-  
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly messageService = inject(MessageService);
-private readonly confirmationService = inject(ConfirmationService);
+  private readonly confirmationService = inject(ConfirmationService);
 
   // Reuse your existing capaService injection
 
@@ -74,11 +87,9 @@ private readonly confirmationService = inject(ConfirmationService);
   readonly processTime = computed(() => {
     const total = this.elapsedSeconds();
 
-    return [
-      Math.floor(total / 3600),
-      Math.floor((total % 3600) / 60),
-      total % 60
-    ].map(value => String(value).padStart(2, '0')).join(':');
+    return [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60]
+      .map((value) => String(value).padStart(2, '0'))
+      .join(':');
   });
 
   private timerId: ReturnType<typeof setInterval> | null = null;
@@ -115,7 +126,7 @@ private readonly confirmationService = inject(ConfirmationService);
       errorCount: null as number | null,
       issueDescription: '',
       auditStatus: null as string | number | null,
-      startTime: null as Date | null
+      startTime: null as Date | null,
     };
   }
 
@@ -138,18 +149,19 @@ private readonly confirmationService = inject(ConfirmationService);
 
     this.isProcessLoading.set(true);
 
-    this.capaService.getProcesses(clientId)
+    this.capaService
+      .getProcesses(clientId)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isProcessLoading.set(false))
+        finalize(() => this.isProcessLoading.set(false)),
       )
       .subscribe({
-        next: options => {
+        next: (options) => {
           this.processOptions = options;
         },
         error: () => {
           this.showDropdownError('Process');
-        }
+        },
       });
   }
 
@@ -157,7 +169,7 @@ private readonly confirmationService = inject(ConfirmationService);
     if (!processId || this.isProcessLocked()) return;
 
     const selectedProcess = this.processOptions.find(
-      item => Number(item.value) === Number(processId)
+      (item) => Number(item.value) === Number(processId),
     );
 
     if (!selectedProcess?.psid) {
@@ -197,15 +209,15 @@ private readonly confirmationService = inject(ConfirmationService);
       .getSubprocesses(this.clientId(), psid)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isSubProcessLoading.set(false))
+        finalize(() => this.isSubProcessLoading.set(false)),
       )
       .subscribe({
-        next: options => {
+        next: (options) => {
           this.subProcessOptions = options;
         },
         error: () => {
           this.showDropdownError('Subprocess');
-        }
+        },
       });
   }
 
@@ -221,10 +233,7 @@ private readonly confirmationService = inject(ConfirmationService);
     // SPLI does not have Activity dropdown
     if (this.clientId() === 6) return;
 
-    this.loadActivities(
-      Number(this.form.process),
-      subProcessId
-    );
+    this.loadActivities(Number(this.form.process), subProcessId);
   }
 
   loadActivities(processId: number, subProcessId: number): void {
@@ -236,15 +245,15 @@ private readonly confirmationService = inject(ConfirmationService);
       .getActivities(this.clientId(), processId, subProcessId)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isActivityLoading.set(false))
+        finalize(() => this.isActivityLoading.set(false)),
       )
       .subscribe({
-        next: options => {
+        next: (options) => {
           this.activityOptions = options;
         },
         error: () => {
           this.showDropdownError('Activity');
-        }
+        },
       });
   }
 
@@ -253,7 +262,7 @@ private readonly confirmationService = inject(ConfirmationService);
       severity: 'error',
       summary: 'Loading Failed',
       detail: `Unable to load ${field} options.`,
-      life: 3000
+      life: 3000,
     });
   }
 
@@ -283,16 +292,12 @@ private readonly confirmationService = inject(ConfirmationService);
   }
 
   private updateTimer(): void {
-    const runningMilliseconds = this.runningSince !== null
-      ? performance.now() - this.runningSince
-      : 0;
+    const runningMilliseconds =
+      this.runningSince !== null ? performance.now() - this.runningSince : 0;
 
-    const totalMilliseconds =
-      this.accumulatedMilliseconds + runningMilliseconds;
+    const totalMilliseconds = this.accumulatedMilliseconds + runningMilliseconds;
 
-    this.elapsedSeconds.set(
-      Math.floor(totalMilliseconds / 1000)
-    );
+    this.elapsedSeconds.set(Math.floor(totalMilliseconds / 1000));
   }
 
   togglePause(): void {
@@ -308,8 +313,7 @@ private readonly confirmationService = inject(ConfirmationService);
     } else {
       // Pause
       if (this.runningSince !== null) {
-        this.accumulatedMilliseconds +=
-          performance.now() - this.runningSince;
+        this.accumulatedMilliseconds += performance.now() - this.runningSince;
       }
 
       this.runningSince = null;
@@ -329,7 +333,7 @@ private readonly confirmationService = inject(ConfirmationService);
   }
 
   toggleAudit(): void {
-    this.isAuditExpanded.update(value => !value);
+    this.isAuditExpanded.update((value) => !value);
   }
 
   // ==================== Grid Actions ====================
@@ -363,7 +367,7 @@ private readonly confirmationService = inject(ConfirmationService);
           severity: 'warn',
           summary: 'Action Not Configured',
           detail: `No handler is configured for ${event.method}.`,
-          life: 2000
+          life: 2000,
         });
     }
   }
@@ -375,7 +379,7 @@ private readonly confirmationService = inject(ConfirmationService);
       this.messageService.add({
         severity: 'warn',
         summary: 'Invalid Production',
-        detail: 'Production Reference ID is unavailable.'
+        detail: 'Production Reference ID is unavailable.',
       });
 
       return;
@@ -388,7 +392,7 @@ private readonly confirmationService = inject(ConfirmationService);
       this.messageService.add({
         severity: 'warn',
         summary: 'Production In Progress',
-        detail: 'Complete or reset the current production before starting an audit.'
+        detail: 'Complete or reset the current production before starting an audit.',
       });
 
       return;
@@ -399,7 +403,7 @@ private readonly confirmationService = inject(ConfirmationService);
       this.messageService.add({
         severity: 'warn',
         summary: 'Audit In Progress',
-        detail: 'Complete or cancel the current audit first.'
+        detail: 'Complete or cancel the current audit first.',
       });
 
       return;
@@ -424,7 +428,7 @@ private readonly confirmationService = inject(ConfirmationService);
     requestAnimationFrame(() => {
       this.auditSection?.nativeElement.scrollIntoView({
         behavior: 'smooth',
-        block: 'start'
+        block: 'start',
       });
     });
   }
@@ -441,11 +445,9 @@ private readonly confirmationService = inject(ConfirmationService);
   readonly auditTime = computed(() => {
     const total = this.auditElapsedSeconds();
 
-    return [
-      Math.floor(total / 3600),
-      Math.floor((total % 3600) / 60),
-      total % 60
-    ].map(value => String(value).padStart(2, '0')).join(':');
+    return [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60]
+      .map((value) => String(value).padStart(2, '0'))
+      .join(':');
   });
 
   private startAuditTimer(): void {
@@ -474,36 +476,28 @@ private readonly confirmationService = inject(ConfirmationService);
   }
 
   private updateAuditTimer(): void {
-    const runningMilliseconds = this.auditRunningSince !== null
-      ? performance.now() - this.auditRunningSince
-      : 0;
+    const runningMilliseconds =
+      this.auditRunningSince !== null ? performance.now() - this.auditRunningSince : 0;
 
-    const totalMilliseconds =
-      this.auditAccumulatedMilliseconds + runningMilliseconds;
+    const totalMilliseconds = this.auditAccumulatedMilliseconds + runningMilliseconds;
 
-    this.auditElapsedSeconds.set(
-      Math.floor(totalMilliseconds / 1000)
-    );
+    this.auditElapsedSeconds.set(Math.floor(totalMilliseconds / 1000));
   }
 
   toggleAuditPause(): void {
     if (!this.isAuditTimerStarted()) return;
 
     if (this.isAuditPaused()) {
-
       // Resume Audit
       this.auditRunningSince = performance.now();
 
       this.isAuditPaused.set(false);
 
       this.runAuditTimer();
-
     } else {
-
       // Pause Audit
       if (this.auditRunningSince !== null) {
-        this.auditAccumulatedMilliseconds +=
-          performance.now() - this.auditRunningSince;
+        this.auditAccumulatedMilliseconds += performance.now() - this.auditRunningSince;
       }
 
       this.auditRunningSince = null;
@@ -552,7 +546,7 @@ private readonly confirmationService = inject(ConfirmationService);
         this.selectedProductionId.set(null);
         this.isAuditVisible.set(false);
         this.isAuditExpanded.set(true);
-      }
+      },
     });
   }
 
@@ -565,11 +559,11 @@ private readonly confirmationService = inject(ConfirmationService);
   readonly isListExpanded = signal(true);
 
   // Client Details - Temporary
-readonly editId = input.required<number>();
-readonly ClientName = input<string>('');
+  readonly editId = input.required<number>();
+  readonly ClientName = input<string>('');
 
-readonly clientId = computed(() => this.editId());
-readonly clientName = computed(() => this.ClientName());
+  readonly clientId = computed(() => this.editId());
+  readonly clientName = computed(() => this.ClientName());
 
   // Grid Configuration
   readonly endpoint = this.productionService.gridUrl;
@@ -577,7 +571,7 @@ readonly clientName = computed(() => this.ClientName());
   readonly gridParams = {
     clientId: this.clientId(),
     fromDate: '2026-09-01',
-    toDate: '2026-09-04'
+    toDate: '2026-09-04',
   };
 
   readonly filterDependencies = computed((): Record<string, string[]> => {
@@ -586,17 +580,14 @@ readonly clientName = computed(() => this.ClientName());
     }
 
     return {
-      process: ['subProcess']
+      process: ['subProcess'],
     };
   });
 
   readonly dropdownResolvers: Record<string, DropdownResolver> = {
+    getProductionProcesses: () => this.getProductionProcesses(),
 
-    getProductionProcesses: () =>
-      this.getProductionProcesses(),
-
-    getProductionSubProcesses: filters =>
-      this.getProductionSubProcesses(filters),
+    getProductionSubProcesses: (filters) => this.getProductionSubProcesses(filters),
   };
 
   getProductionProcesses(): Observable<DropdownOption[]> {
@@ -605,43 +596,37 @@ readonly clientName = computed(() => this.ClientName());
     if (clientId <= 0) return of([]);
 
     return this.clientAssignService.getAssignments('client', clientId).pipe(
-      map(assignments => {
+      map((assignments) => {
         const processes = new Map<number, DropdownOption>();
 
         for (const item of assignments) {
           if (item.processId > 0 && !processes.has(item.processId)) {
             processes.set(item.processId, {
               label: item.processName,
-              value: String(item.processId)
+              value: String(item.processId),
             });
           }
         }
 
         return Array.from(processes.values());
-      })
+      }),
     );
   }
 
   getProductionSubProcesses(
-    filters: Readonly<Record<string, unknown>>
+    filters: Readonly<Record<string, unknown>>,
   ): Observable<DropdownOption[]> {
-
     const clientId = this.clientId();
     const processId = Number(filters['process']);
 
-    if (
-      clientId <= 0 ||
-      !Number.isSafeInteger(processId) ||
-      processId <= 0
-    ) {
+    if (clientId <= 0 || !Number.isSafeInteger(processId) || processId <= 0) {
       return of([]);
     }
 
     return this.capaService.getProcesses(clientId).pipe(
-      switchMap(processes => {
-
+      switchMap((processes) => {
         const selectedProcess = processes.find(
-          (process: { value: any; }) => Number(process.value) === processId
+          (process: { value: any }) => Number(process.value) === processId,
         );
 
         const psid = Number(selectedProcess?.psid);
@@ -652,10 +637,12 @@ readonly clientName = computed(() => this.ClientName());
 
         return this.capaService.getSubprocesses(clientId, psid);
       }),
-      map((options: any[]) => options.map(option => ({
-        label: option.label,
-        value: String(option.value)
-      })))
+      map((options: any[]) =>
+        options.map((option) => ({
+          label: option.label,
+          value: String(option.value),
+        })),
+      ),
     );
   }
 
@@ -686,7 +673,7 @@ readonly clientName = computed(() => this.ClientName());
       comments: '',
 
       startTime: null as Date | null,
-      processTime: '00:00:00'
+      processTime: '00:00:00',
     };
   }
 
