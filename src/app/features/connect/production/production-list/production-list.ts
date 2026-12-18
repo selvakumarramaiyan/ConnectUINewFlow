@@ -559,23 +559,23 @@ export class ProductionList implements OnInit {
   readonly isListExpanded = signal(true);
 
   // Client Details - Temporary
-// Client Details
-readonly editId = input.required<number>();
-readonly ClientName = input<string>('');
+  // Client Details
+  readonly editId = input.required<number>();
+  readonly ClientName = input<string>('');
 
-readonly clientId = computed(() => this.editId());
-readonly clientName = computed(() => this.ClientName());
+  readonly clientId = computed(() => this.editId());
+  readonly clientName = computed(() => this.ClientName());
 
-// Grid Configuration
-readonly endpoint = this.productionService.gridUrl;
+  // Grid Configuration
+  readonly endpoint = this.productionService.gridUrl;
 
-get gridParams() {
-  return {
-    clientId: this.clientId(),
-    fromDate: '2026-09-01',
-    toDate: '2026-09-04'
-  };
-}
+  get gridParams() {
+    return {
+      clientId: this.clientId(),
+      fromDate: '2026-09-01',
+      toDate: '2026-09-04',
+    };
+  }
 
   readonly filterDependencies = computed((): Record<string, string[]> => {
     if (this.clientId() === 75) {

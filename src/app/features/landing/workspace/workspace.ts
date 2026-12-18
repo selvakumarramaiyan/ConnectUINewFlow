@@ -11,7 +11,9 @@ import { ClientAssign } from '../../setting/client-assign/client-assign';
 import { ClientDocuments } from '../../setting/clientlist-addupdate/client-documents/client-documents';
 import { ClientlistAddupdate } from '../../setting/clientlist-addupdate/clientlist-addupdate';
 import { ProductionList } from '../../connect/production/production-list/production-list';
-
+import { CapaTracker } from '../../connect/capa/capa-tracker/capa-tracker';
+import { Button } from 'primeng/button';
+import { MyDashboard } from '../../connect/myDashboard/my-dashboard/my-dashboard';
 
 type WorkspaceTab =
   | 'dashboard'
@@ -43,11 +45,14 @@ const ADD_MODE_TABS: WorkspaceTab[] = ['demographics', 'documents', 'workforce']
     ClientDocuments,
     ClientAssign,
     ClientlistAddupdate,
-    ProductionList
+    ProductionList,
+    CapaTracker,
+    Button,
+    MyDashboard
 ],
   providers: [MessageService],
   templateUrl: './workspace.html',
-  styleUrl: './workspace.scss'
+  styleUrl: './workspace.scss',
 })
 export class Workspace {
   private readonly route = inject(ActivatedRoute);
@@ -62,7 +67,7 @@ export class Workspace {
 
   // Route Query Params (?mode=add|view|edit&id=123)
   private readonly queryParams = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap
+    initialValue: this.route.snapshot.queryParamMap,
   });
 
   // Mode from the route. If absent (opened from the header), behaves like edit.
@@ -86,8 +91,8 @@ export class Workspace {
   readonly createdClientName = signal<string | null>(null);
 
   // Client id used by all child components (0 = not saved yet)
-  readonly editingId = computed(() =>
-    this.createdClientId() ?? this.routeClientId() ?? this.clientId() ?? 0
+  readonly editingId = computed(
+    () => this.createdClientId() ?? this.routeClientId() ?? this.clientId() ?? 0,
   );
 
   // Name shown in the header, banner and child components
@@ -98,32 +103,28 @@ export class Workspace {
 
     // Name passed from the list through router state (re-evaluates on param change)
     this.queryParams();
-    const stateClient = history.state?.client as
-      | { clientName?: string }
-      | undefined;
+    const stateClient = history.state?.client as { clientName?: string } | undefined;
 
     return stateClient?.clientName ?? this.clientName() ?? '';
   });
 
   // Whether the workspace has anything to show
-  readonly hasContext = computed(() =>
-    this.isAddMode() || this.routeClientId() !== null || !!this.selectedClient()
+  readonly hasContext = computed(
+    () => this.isAddMode() || this.routeClientId() !== null || !!this.selectedClient(),
   );
 
   // Used to recreate child components only when the loaded client changes
   readonly workspaceKey = computed(() =>
-    this.isAddMode() ? 'add' : (this.routeClientId() ?? this.clientId() ?? 0)
+    this.isAddMode() ? 'add' : (this.routeClientId() ?? this.clientId() ?? 0),
   );
 
   // Preserve existing Client Management permissions
-  readonly canAccessClientManagement = computed(() =>
-    this.sessionState.userRole() === UserRole.SuperAdmin
+  readonly canAccessClientManagement = computed(
+    () => this.sessionState.userRole() === UserRole.SuperAdmin,
   );
 
   // view => read-only; add/edit => editable (still requires permission)
-  readonly readOnly = computed(() =>
-    this.mode() === 'view' || !this.canAccessClientManagement()
-  );
+  readonly readOnly = computed(() => this.mode() === 'view' || !this.canAccessClientManagement());
 
   // Workspace State
   readonly activeTab = signal<WorkspaceTab>('dashboard');
@@ -135,87 +136,55 @@ export class Workspace {
       id: 'dashboard',
       label: 'My Dashboard',
       icon: 'pi pi-home',
-      description: 'Overview of client operations and performance.'
+      description: 'Overview of client operations and performance.',
     },
     {
       id: 'demographics',
       label: 'Client Info',
       icon: 'pi pi-building',
-      description: 'View client information and business details.'
+      description: 'View client information and business details.',
     },
     {
       id: 'production',
       label: 'Production',
       icon: 'pi pi-chart-bar',
-      description: 'Manage production activities and daily tasks.'
+      description: 'Manage production activities and daily tasks.',
     },
     {
       id: 'documents',
       label: 'Documents',
       icon: 'pi pi-file',
-      description: 'Access client documents and operational files.'
+      description: 'Access client documents and operational files.',
     },
     {
       id: 'workforce',
       label: 'Work Force',
       icon: 'pi pi-users',
-      description: 'View assigned employees and workforce details.'
+      description: 'View assigned employees and workforce details.',
     },
     {
       id: 'issue-reporting',
       label: 'Issue Reporting',
       icon: 'pi pi-flag',
-      description: 'Report and track client-related issues.'
+      description: 'Report and track client-related issues.',
     },
     {
       id: 'billing',
       label: 'Billing',
       icon: 'pi pi-wallet',
-      description: 'Manage client billing and invoice information.'
+      description: 'Manage client billing and invoice information.',
     },
     {
       id: 'reports',
       label: 'Reports',
       icon: 'pi pi-chart-line',
-      description: 'Access operational and performance reports.'
-    }
+      description: 'Access operational and performance reports.',
+    },
   ];
 
-  readonly activeMenu = computed(() =>
-    this.menus.find(menu => menu.id === this.activeTab())
-  );
+  readonly activeMenu = computed(() => this.menus.find((menu) => menu.id === this.activeTab()));
 
-  // Dashboard Summary
-  readonly dashboardCards = [
-    {
-      label: 'Total Production',
-      value: '—',
-      icon: 'pi pi-chart-bar',
-      color: 'text-purple-600',
-      background: 'bg-purple-50'
-    },
-    {
-      label: 'Active Work Force',
-      value: '—',
-      icon: 'pi pi-users',
-      color: 'text-blue-600',
-      background: 'bg-blue-50'
-    },
-    {
-      label: 'Open Issues',
-      value: '—',
-      icon: 'pi pi-flag',
-      color: 'text-orange-600',
-      background: 'bg-orange-50'
-    },
-    {
-      label: 'Total Documents',
-      value: '—',
-      icon: 'pi pi-file',
-      color: 'text-green-600',
-      background: 'bg-green-50'
-    }
-  ];
+  
 
   constructor() {
     // Reset workspace when the mode or the loaded client changes

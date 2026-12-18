@@ -301,6 +301,7 @@ onSopAction(
   // ----------------------- COMPONENT INPUTS AND OUTPUTS -----------------------
   readonly clientId = input<number>(0);
   readonly clientName = input<string>('');
+  readonly readOnly = input<boolean>(false);
   // Used only if the child handles navigation itself.
   readonly previous = output<void>();
   readonly finish = output<void>();
