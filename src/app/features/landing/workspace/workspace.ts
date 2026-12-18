@@ -10,6 +10,7 @@ import { ToastModule } from 'primeng/toast';
 import { ClientAssign } from '../../setting/client-assign/client-assign';
 import { ClientDocuments } from '../../setting/clientlist-addupdate/client-documents/client-documents';
 import { ClientlistAddupdate } from '../../setting/clientlist-addupdate/clientlist-addupdate';
+import { ProductionList } from '../../connect/production/production-list/production-list';
 
 
 type WorkspaceTab =
@@ -42,7 +43,8 @@ const ADD_MODE_TABS: WorkspaceTab[] = ['demographics', 'documents', 'workforce']
     ClientDocuments,
     ClientAssign,
     ClientlistAddupdate,
-  ],
+    ProductionList
+],
   providers: [MessageService],
   templateUrl: './workspace.html',
   styleUrl: './workspace.scss'

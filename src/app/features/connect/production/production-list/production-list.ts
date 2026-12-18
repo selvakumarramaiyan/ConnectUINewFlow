@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, input, OnInit, signal, ViewChild } from '@angular/core';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -565,8 +565,11 @@ private readonly confirmationService = inject(ConfirmationService);
   readonly isListExpanded = signal(true);
 
   // Client Details - Temporary
-  readonly clientName = signal('Abel HR Services');
-  readonly clientId = signal(75);
+readonly editId = input.required<number>();
+readonly ClientName = input<string>('');
+
+readonly clientId = computed(() => this.editId());
+readonly clientName = computed(() => this.ClientName());
 
   // Grid Configuration
   readonly endpoint = this.productionService.gridUrl;
