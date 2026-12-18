@@ -28,7 +28,6 @@ type DocumentCategory = 'SOW' | 'MSA' | 'OTHER';
   imports: [
     GlobalTable,
     FormsModule,
-    DatePipe,
     TableModule,
     InputTextModule,
     ButtonModule,
