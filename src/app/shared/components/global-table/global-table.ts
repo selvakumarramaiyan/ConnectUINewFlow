@@ -52,6 +52,10 @@ export interface GridPagedResult<T> {
   actions: GridAction[];
   filters: GridFilter[];
   items: T[];
+
+  // Optional report totals
+  totals?: Record<string, unknown> | null;
+
   page: number;
   pageSize: number;
   totalCount: number;
@@ -135,6 +139,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   readonly columns = signal<GridColumn[]>([]);
   readonly actions = signal<GridAction[]>([]);
   readonly rows = signal<T[]>([]);
+
+  // NEW: Optional report totals
+  readonly totals = signal<Record<string, unknown> | null>(null);
+
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -223,6 +231,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
       .subscribe(response => {
         if (!response) {
           this.rows.set([]);
+          this.totals.set(null);
           this.totalCount.set(0);
           this.totalPages.set(0);
           return;
@@ -231,6 +240,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         if (!response.success || !response.data) {
           this.error.set(response.message || 'Unable to retrieve records.');
           this.rows.set([]);
+          this.totals.set(null);
           this.totalCount.set(0);
           this.totalPages.set(0);
           return;
@@ -245,6 +255,14 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         this.initFilters(data.filters ?? []);
         //End
         this.rows.set(data.items ?? []);
+
+        // Optional report totals
+        this.totals.set(
+          data.totals && Object.keys(data.totals).length > 0
+            ? data.totals
+            : null
+        );
+
         this.page.set(data.page);
         this.pageSize = data.pageSize;
         this.totalCount.set(data.totalCount);
@@ -335,7 +353,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
   // Resolve API metadata fields against actual JSON item properties.
   // Example: userId -> user_ID and firstName -> first_Name
-  getValue(row: T, field: string): any {
+  getValue(row: Record<string, unknown>, field: string): any {
     return field.split('.').reduce((value: any, segment) => {
       if (value == null || typeof value !== 'object') return undefined;
 
@@ -358,7 +376,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     return value === null || value === undefined || value === '';
   }
 
-  displayValue(row: T, column: GridColumn): string {
+  displayValue(row: Record<string, unknown>, column: GridColumn): string {
     const value = this.getValue(row, column.field);
 
     if (this.isEmpty(value)) return '-';
@@ -387,6 +405,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         if (column.field.toLowerCase() === 'active') {
           if (value === 1 || value === '1') return 'Yes';
           if (value === 0 || value === '0') return 'No';
+          if ((value !== 1 || value !== '1')) return 'No';
         }
 
         return typeof value === 'number'
@@ -395,12 +414,24 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
       }
 
       default:
-         if (column.field.toLowerCase() === 'active') {
+        if (column.field.toLowerCase() === 'active') {
           if (value === 1 || value === '1') return 'Yes';
           if (value === 0 || value === '0') return 'No';
+          if ((value !== 1 || value !== '1')) return 'No';
         }
         return String(value);
     }
+  }
+
+  // Display optional report totals using existing column formatting.
+  displayTotalValue(row: Record<string, unknown>, column: GridColumn): string {
+    const value = this.getValue(row, column.field);
+
+    if (this.isEmpty(value)) {
+      return '';
+    }
+
+    return this.displayValue(row, column);
   }
 
   readonly mainFilters = computed(() =>
