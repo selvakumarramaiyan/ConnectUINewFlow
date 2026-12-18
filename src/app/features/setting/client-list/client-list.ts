@@ -10,6 +10,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { GlobalTable, GridActionEvent } from '../../../shared/components/global-table/global-table';
 import { ClientRecord } from '../../../core/interface/client/client.models';
+import { ClientSelectionService } from '../../../core/services/client-selection.service';
 
 @Component({
   selector: 'app-client-list',
@@ -29,6 +30,8 @@ export class ClientList {
 
   // State
   readonly isDeleting = signal(false);
+
+  private readonly clientSelection = inject(ClientSelectionService);
 
   // Global Table
   @ViewChild(GlobalTable) grid?: GlobalTable<ClientRecord>;
@@ -54,6 +57,8 @@ export class ClientList {
       this.showError('Client ID is missing.');
       return;
     }
+     this.setSelectedClient(client);
+
 
     void this.router.navigate([this.clientFormRoute], {
       queryParams: { mode: 'view', id },
@@ -69,6 +74,7 @@ export class ClientList {
       this.showError('Client ID is missing.');
       return;
     }
+      this.setSelectedClient(client);
 
     void this.router.navigate([this.clientFormRoute], {
       queryParams: { mode: 'edit', id },
@@ -214,4 +220,15 @@ export class ClientList {
       life: 1000
     });
   }
+  // Set Selected Client
+private setSelectedClient(client: ClientRecord): void {
+  const id = this.getClientId(client);
+
+  if (id === null) return;
+
+  this.clientSelection.selectClient({
+    id,
+    name: client.clientName ?? 'Unknown Client'
+  });
+}
 }

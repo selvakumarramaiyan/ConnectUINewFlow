@@ -32,4 +32,14 @@ export class ClientSelectionService {
   clear(): void {
     this.selectedClientState.set(null);
   }
+  selectClientById(clientId: number, clients: ClientOption[]): boolean {
+  const client = clients.find(item => item.id === clientId);
+
+  if (!client) {
+    return false;
+  }
+
+  this.selectClient(client);
+  return true;
+}
 }
