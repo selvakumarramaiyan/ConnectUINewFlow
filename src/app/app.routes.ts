@@ -196,16 +196,8 @@ export const routes: Routes = [
         canActivate: [appLandingGuard],
         loadComponent: () => import('./features/placeholder/placeholder').then(m => m.Placeholder)
       },
-
-      {
-        path: 'connect/dashboard',
-        data: {
-          pageTitle: 'Dashboard',
-          allowedRoles: CONNECT_ROLES
-        },
-        loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard)
-      },
-
+      
+      // CONNECT - CAPA TRACKER
       {
         path: 'connect/capa-tracker',
         data: {
