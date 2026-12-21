@@ -18,3 +18,16 @@
   font-weight: normal;
 }
 
+/* Optional Report Total Row */
+:host ::ng-deep .p-datatable-tfoot > tr.connect-grid-total > td {
+  padding: 6px 10px !important;
+  background: #faf7ff !important;
+  color: #54258b !important;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  border: 1px solid #e5e7eb !important;
+  border-top: 2px solid #c4b5dd !important;
+}
+

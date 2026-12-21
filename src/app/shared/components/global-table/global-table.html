@@ -257,6 +257,40 @@
                 </td>
             </tr>
         </ng-template>
+
+        <!-- Optional Report Total Row -->
+        <ng-template pTemplate="footer">
+
+            @if (totals(); as totalRow) {
+
+            @if (!loading() && !error()) {
+
+            <tr class="connect-grid-total">
+
+                <!-- Maintain action column alignment -->
+                @for (actionColumn of actionColumns();
+                track actionColumn.fieldName) {
+
+                <td></td>
+
+                }
+
+                <!-- Dynamic column totals -->
+                @for (column of columns(); track column.field) {
+
+                <td>
+                    {{ displayTotalValue(totalRow, column) }}
+                </td>
+
+                }
+
+            </tr>
+
+            }
+
+            }
+
+        </ng-template>
     </p-table>
 
     <!-- Pagination -->
