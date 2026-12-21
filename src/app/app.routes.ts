@@ -367,44 +367,7 @@ export const routes: Routes = [
         },
         loadComponent: () => import('./features/connect/production/production-list/production-list').then(m => m.ProductionList)
       },
-      // TODO: Review placeholder route for removal
-      {
-        path: 'connect/view-sop',
-        data: {
-          pageTitle: 'View SOP',
-          allowedRoles: CONNECT_ROLES
-        },
-        loadComponent: () => import('./features/placeholder/placeholder').then(m => m.Placeholder)
-      },
-
-      // CONNECT - ANALYTICS
-      {
-        path: 'connect/analytics/by-client',
-        data: {
-          pageTitle: 'By Client',
-          allowedRoles: CONNECT_ANALYTICS_ROLES
-        },
-        loadComponent: () => import('./features/placeholder/placeholder').then(m => m.Placeholder)
-      },
-
-      {
-        path: 'connect/analytics/by-processor',
-        data: {
-          pageTitle: 'By Processor',
-          allowedRoles: CONNECT_ANALYTICS_ROLES
-        },
-        loadComponent: () => import('./features/placeholder/placeholder').then(m => m.Placeholder)
-      },
-
-      {
-        path: 'connect/analytics/employee-monitor',
-        data: {
-          pageTitle: 'Employee Monitor',
-          allowedRoles: CONNECT_ANALYTICS_ROLES
-        },
-        loadComponent: () => import('./features/placeholder/placeholder').then(m => m.Placeholder)
-      },
-
+    
       // CONNECT - REPORTS
       {
         path: 'connect/reports',
@@ -412,33 +375,7 @@ export const routes: Routes = [
           pageTitle: 'Reports',
           allowedRoles: CONNECT_ROLES
         },
-        loadComponent: () => import('./features/placeholder/placeholder').then(m => m.Placeholder)
-      },
-
-      // ACCESS CONTROL
-      {
-        path: 'access-denied',
-        data: { pageTitle: 'Access Denied' },
-        loadComponent: () => import('./features/placeholder/placeholder').then(m => m.Placeholder)
-      },
-
-      // CONNECT - SPLI SETTINGS
-      {
-        path: 'connect/setting/spli/bdm',
-        data: {
-          pageTitle: 'BDM',
-          allowedRoles: SUPER_ADMIN_ONLY
-        },
-        loadComponent: () => import('./features/placeholder/placeholder').then(m => m.Placeholder)
-      },
-
-      {
-        path: 'connect/setting/spli/agency',
-        data: {
-          pageTitle: 'Agency',
-          allowedRoles: SUPER_ADMIN_ONLY
-        },
-        loadComponent: () => import('./features/placeholder/placeholder').then(m => m.Placeholder)
+       loadComponent: () => import('./features/connect/reports/reports/reports').then(m => m.Reports)
       },
 
       ...menuRoutes

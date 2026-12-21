@@ -1,0 +1,45 @@
+<div class="space-y-3">
+  <!-- Welcome Banner -->
+  <div
+    class="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#58128e] via-[#7c1ac5] to-[#a855f7] px-5 py-5 text-white"
+  >
+    <div class="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/10"></div>
+
+    <div class="relative">
+      <div class="mb-2 text-[11px] font-medium tracking-widest text-purple-100">
+        CLIENT WORKSPACE
+      </div>
+
+      <h2 class="text-xl font-semibold">Welcome to {{ ClientName() }} Workspace</h2>
+
+      <p class="mt-1 text-[13px] text-purple-100">
+        Manage client operations, production, workforce, documents and reports from a single
+        workspace.
+      </p>
+    </div>
+  </div>
+
+  <!-- Dashboard Summary Cards -->
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    @for (card of dashboardCards; track card.label) {
+      <div class="flex items-center gap-3 rounded-xl border border-[#e9e3f2] bg-white p-4">
+        <div
+          class="grid h-12 w-12 shrink-0 place-items-center rounded-xl"
+          [class]="card.background"
+        >
+          <i [class]="card.icon + ' !text-[20px] ' + card.color"></i>
+        </div>
+
+        <div>
+          <div class="text-[22px] font-semibold text-[#344054]">
+            {{ card.value }}
+          </div>
+
+          <div class="text-[12px] text-[#8490a3]">
+            {{ card.label }}
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
