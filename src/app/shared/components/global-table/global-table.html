@@ -1,129 +1,85 @@
 <div
-  class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white p-3 shadow-[0_8px_30px_rgba(47,20,90,0.04)]"
->
+  class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white p-3 shadow-[0_8px_30px_rgba(47,20,90,0.04)]">
   <!-- Table Toolbar -->
   <div class="flex flex-wrap items-end gap-x-3 gap-y-3 pb-3">
     <!-- Global Search -->
     @if (showGlobalSearch()) {
-      <div class="relative w-full shrink-0 sm:w-[250px]">
-        <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"> </i>
+    <div class="relative w-full shrink-0 sm:w-[250px]">
+      <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"> </i>
 
-        <input
-          type="search"
-          [ngModel]="search()"
-          (ngModelChange)="onSearchChange($event)"
-          [placeholder]="searchPlaceholder"
-          class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] pr-4 pl-11 text-[14px] text-[#0a102b] focus:border-[#a855f7]"
-        />
-      </div>
+      <input type="search" [ngModel]="search()" (ngModelChange)="onSearchChange($event)"
+        [placeholder]="searchPlaceholder"
+        class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] pr-4 pl-11 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
+    </div>
     }
 
     <!-- Dynamic Filters -->
     @for (filter of mainFilters(); track filter.field) {
-      <div
-        class="flex w-full min-w-0 flex-col gap-1"
-        [ngClass]="filter.inputType.toLowerCase() === 'date' ? 'sm:w-[210px]' : 'sm:w-[150px]'"
-      >
-        <!-- Filter Label -->
-        <label class="text-[14px] font-medium text-[#596475]">
-          {{ filter.label }}
+    <div class="flex w-full min-w-0 flex-col gap-1"
+      [ngClass]="filter.inputType.toLowerCase() === 'date' ? 'sm:w-[210px]' : 'sm:w-[150px]'">
+      <!-- Filter Label -->
+      <label class="text-[14px] font-medium text-[#596475]">
+        {{ filter.label }}
 
-          @if (filter.isRequired) {
-            <span class="text-red-500">*</span>
-          }
-        </label>
-
-        @switch (filter.inputType.toLowerCase()) {
-          <!-- Dropdown Filter -->
-          @case ('dropdown') {
-            <p-select
-              [options]="dropdownOptions()[filter.dropdownFunction ?? '']"
-              optionLabel="label"
-              optionValue="value"
-              [ngModel]="filterValues()[filter.field]"
-              (ngModelChange)="onFilterChange(filter, $event)"
-              [disabled]="isFilterDisabled(filter)"
-              [showClear]="!filter.isRequired"
-              [placeholder]="filter.isRequired ? 'Select' : 'All'"
-              appendTo="body"
-              size="small"
-              class="h-[36px] w-full !text-[14px]"
-            />
-          }
-
-          <!-- Date Filter -->
-          @case ('date') {
-            <p-datepicker
-              [ngModel]="filterValues()[filter.field]"
-              (ngModelChange)="onFilterChange(filter, $event)"
-              [view]="datePickerView(filter)"
-              [dateFormat]="datePickerFormat(filter)"
-              [showClear]="!filter.isRequired"
-              [showIcon]="true"
-              [readonlyInput]="true"
-              appendTo="body"
-              size="small"
-              styleClass="w-full"
-              inputStyleClass="!h-[36px] !text-[14px]"
-              class="w-full"
-            />
-          }
-
-          <!-- Number Filter -->
-          @case ('number') {
-            <input
-              type="number"
-              [ngModel]="filterValues()[filter.field]"
-              (ngModelChange)="onFilterChange(filter, $event)"
-              [placeholder]="filter.label"
-              class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 text-[14px] text-[#0a102b] focus:border-[#a855f7]"
-            />
-          }
-
-          <!-- Text Filter -->
-          @default {
-            <input
-              type="text"
-              [ngModel]="filterValues()[filter.field]"
-              (ngModelChange)="onFilterChange(filter, $event)"
-              [placeholder]="filter.label"
-              class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 text-[14px] text-[#0a102b] focus:border-[#a855f7]"
-            />
-          }
+        @if (filter.isRequired) {
+        <span class="text-red-500">*</span>
         }
-      </div>
+      </label>
+
+      @switch (filter.inputType.toLowerCase()) {
+      <!-- Dropdown Filter -->
+      @case ('dropdown') {
+      <p-select [options]="dropdownOptions()[filter.dropdownFunction ?? '']" optionLabel="label" optionValue="value"
+        [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+        [disabled]="isFilterDisabled(filter)" [showClear]="!filter.isRequired"
+        [placeholder]="filter.isRequired ? 'Select' : 'All'" appendTo="body" size="small"
+        class="h-[36px] w-full !text-[14px]" />
+      }
+
+      <!-- Date Filter -->
+      @case ('date') {
+      <p-datepicker [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+        [view]="datePickerView(filter)" [dateFormat]="datePickerFormat(filter)" [showClear]="!filter.isRequired"
+        [showIcon]="true" [readonlyInput]="true" appendTo="body" size="small" styleClass="w-full"
+        inputStyleClass="!h-[36px] !text-[14px]" class="w-full" />
+      }
+
+      <!-- Number Filter -->
+      @case ('number') {
+      <input type="number" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+        [placeholder]="filter.label"
+        class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
+      }
+
+      <!-- Text Filter -->
+      @default {
+      <input type="text" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+        [placeholder]="filter.label"
+        class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
+      }
+      }
+    </div>
     }
 
     <!-- Right Aligned Toolbar Actions -->
     <div class="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-3">
       <!-- Checkbox Filters - Active Only -->
       @for (filter of checkboxFilters(); track filter.field) {
-        <label
-          class="flex h-[36px] cursor-pointer items-center gap-2 whitespace-nowrap text-[14px] text-[#334155]"
-        >
-          <input
-            type="checkbox"
-            [ngModel]="filterValues()[filter.field]"
-            (ngModelChange)="onFilterChange(filter, $event)"
-            class="h-4 w-4 cursor-pointer accent-[#7c1ac5]"
-          />
+      <label class="flex h-[36px] cursor-pointer items-center gap-2 whitespace-nowrap text-[14px] text-[#334155]">
+        <input type="checkbox" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
+          class="h-4 w-4 cursor-pointer accent-[#7c1ac5]" />
 
-          {{ filter.label }}
-        </label>
+        {{ filter.label }}
+      </label>
       }
 
       <!-- Reset Filters -->
       @if (visibleFilters().length) {
-        <button
-          type="button"
-          (click)="resetFilters()"
-          title="Reset Filters"
-          aria-label="Reset Filters"
-          class="inline-flex h-[36px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#e9e3f2] bg-[#f3e8ff] px-3 text-[14px] text-[#7c1ac5] hover:bg-[#e9d5ff]"
-        >
-          <i class="pi pi-refresh"></i>
-          Reset
-        </button>
+      <button type="button" (click)="resetFilters()" title="Reset Filters" aria-label="Reset Filters"
+        class="inline-flex h-[36px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#e9e3f2] bg-[#f3e8ff] px-3 text-[14px] text-[#7c1ac5] hover:bg-[#e9d5ff]">
+        <i class="pi pi-refresh"></i>
+        Reset
+      </button>
       }
 
       <!-- Export Excel / Parent Toolbar Actions -->
@@ -132,48 +88,33 @@
   </div>
 
   <!-- API Table -->
-  <p-table
-    [value]="rows()"
-    [scrollable]="true"
-    showGridlines
-    [tableStyle]="{ 'min-width': '1200px' }"
-    size="small"
-  >
+  <p-table [value]="rows()" [scrollable]="true" showGridlines [tableStyle]="{ 'min-width': '1200px' }" size="small">
     <ng-template pTemplate="header">
       <tr class="bg-[#faf7ff]">
         @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
-          <th class="!px-2 !py-2" [style.width]="actionColumnWidth(actionColumn.fieldName)">
-            {{ actionColumn.label }}
-          </th>
+        <th class="!px-2 !py-2" [style.width]="actionColumnWidth(actionColumn.fieldName)">
+          {{ actionColumn.label }}
+        </th>
         }
         @for (column of columns(); track column.field) {
-          <th
-            class="!px-2 !py-2"
-            [style.width]="column.width"
-            [attr.aria-sort]="
+        <th class="!px-2 !py-2" [style.width]="column.width" [attr.aria-sort]="
               isSorted(column) ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : null
-            "
-            (click)="onSort(column)"
-            [class.cursor-pointer]="column.sortable"
-          >
-            <div class="flex items-center gap-2">
-              <span>{{ column.header }}</span>
+            " (click)="onSort(column)" [class.cursor-pointer]="column.sortable">
+          <div class="flex items-center gap-2">
+            <span>{{ column.header }}</span>
 
-              @if (column.sortable) {
-                <i
-                  [class]="
+            @if (column.sortable) {
+            <i [class]="
                     isSorted(column)
                       ? sortDirection() === 'asc'
                         ? 'pi pi-sort-amount-up-alt'
                         : 'pi pi-sort-amount-down'
                       : 'pi pi-sort-alt'
-                  "
-                  class="text-[14px] text-[#9b86be]"
-                >
-                </i>
-              }
-            </div>
-          </th>
+                  " class="text-[14px] text-[#9b86be]">
+            </i>
+            }
+          </div>
+        </th>
         }
       </tr>
     </ng-template>
@@ -181,67 +122,57 @@
     <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
       <tr class="transition-colors hover:!bg-[#fcfaff]" (click)="rowClick.emit(row)">
         @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
-          <td class="!px-2 !py-1" [style.width]="actionColumnWidth(actionColumn.fieldName)">
-            <div class="flex items-center gap-1">
-              @for (action of actionsForField(actionColumn.fieldName, row); track $index) {
-                @if (action.type === 'link') {
-                  <a
-                    href="#"
-                    (click)="onAction(action, row, $event)"
-                    [attr.aria-label]="action.label"
-                    [title]="action.label"
-                    [ngClass]="action.cssClass || ''"
-                    class="inline-flex cursor-pointer items-center gap-1 text-purple-700 hover:underline"
-                  >
-                    @if (action.icon) {
-                      <i [class]="action.icon" aria-hidden="true"></i>
-                    }
+        <td class="!px-2 !py-1" [style.width]="actionColumnWidth(actionColumn.fieldName)">
+          <div class="flex items-center gap-1">
+            @for (action of actionsForField(actionColumn.fieldName, row); track $index) {
+            @if (action.type === 'link') {
+            <a href="#" (click)="onAction(action, row, $event)" [attr.aria-label]="action.label" [title]="action.label"
+              [ngClass]="action.cssClass || ''"
+              class="inline-flex cursor-pointer items-center gap-1 text-purple-700 hover:underline">
+              @if (action.icon) {
+              <i [class]="action.icon" aria-hidden="true"></i>
+              }
 
-                    <!-- {{ action.label }} -->
-                  </a>
-                } @else {
-                  <button
-                    type="button"
-                    (click)="onAction(action, row, $event)"
-                    [attr.aria-label]="action.label"
-                    [title]="action.label"
-                    [ngClass]="[
+              <!-- {{ action.label }} -->
+            </a>
+            } @else {
+            <button type="button" (click)="onAction(action, row, $event)" [attr.aria-label]="action.label"
+              [title]="action.label" [ngClass]="[
                       'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 p-0 transition-colors',
                       action.cssClass || '',
                       action.variant === 'danger'
                         ? '!bg-[#fff1f2] !text-[#e11d48] hover:!bg-[#ffe4e6]'
                         : 'bg-[#f3e8ff] text-[#7c3aed] hover:bg-[#e9d5ff]',
-                    ]"
-                  >
-                    @if (action.icon) {
-                      <i [class]="action.icon" class="!text-[14px]" aria-hidden="true"></i>
-                    } @else {
-                      <span class="text-[14px]">{{ action.label }}</span>
-                    }
-                  </button>
-                }
+                    ]">
+              @if (action.icon) {
+              <i [class]="action.icon" class="!text-[14px]" aria-hidden="true"></i>
+              } @else {
+              <span class="text-[14px]">{{ action.label }}</span>
               }
-            </div>
-          </td>
+            </button>
+            }
+            }
+          </div>
+        </td>
         }
         @for (column of columns(); track column.field) {
-          <td class="!px-2 !py-1">
-            @if (hasPresentationAction(column.field, 'badge')) {
-              @if (!isEmpty(getValue(row, column.field))) {
-                <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
-                  {{ displayValue(row, column) }}
-                </span>
-              } @else {
-                <span>-</span>
-              }
-            } @else if (hasPresentationAction(column.field, 'format')) {
-              <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
-                {{ formatActionDate(row, column.field) }}
-              </span>
-            } @else {
-              <span>{{ displayValue(row, column) }}</span>
-            }
-          </td>
+        <td class="!px-2 !py-1">
+          @if (hasPresentationAction(column.field, 'badge')) {
+          @if (!isEmpty(getValue(row, column.field))) {
+          <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
+            {{ displayValue(row, column) }}
+          </span>
+          } @else {
+          <span>-</span>
+          }
+          } @else if (hasPresentationAction(column.field, 'format')) {
+          <span [attr.style]="actionCssStyle(column.field, 'badge', row)">
+            {{ formatActionDate(row, column.field) }}
+          </span>
+          } @else {
+          <span>{{ displayValue(row, column) }}</span>
+          }
+        </td>
         }
       </tr>
     </ng-template>
@@ -250,27 +181,24 @@
       <tr>
         <td [attr.colspan]="columns().length + actionColumns().length" class="!px-2 !py-1">
           @if (loading()) {
-            <div class="flex flex-col items-center justify-center gap-3 py-14 text-[#7a83a0]">
-              <i class="pi pi-spin pi-spinner !text-[25px]"></i>
-              <span class="text-[14px]">Loading records...</span>
-            </div>
+          <div class="flex flex-col items-center justify-center gap-3 py-14 text-[#7a83a0]">
+            <i class="pi pi-spin pi-spinner !text-[25px]"></i>
+            <span class="text-[14px]">Loading records...</span>
+          </div>
           } @else if (error()) {
-            <div class="flex flex-col items-center justify-center gap-3 py-14 text-red-600">
-              <i class="pi pi-exclamation-triangle !text-[24px]"></i>
-              <span class="text-[13px]">{{ error() }}</span>
-              <button
-                type="button"
-                (click)="reload()"
-                class="cursor-pointer rounded-lg bg-[#f3e8ff] px-4 py-2 text-[12px] font-semibold text-purple-700"
-              >
-                Retry
-              </button>
-            </div>
+          <div class="flex flex-col items-center justify-center gap-3 py-14 text-red-600">
+            <i class="pi pi-exclamation-triangle !text-[24px]"></i>
+            <span class="text-[13px]">{{ error() }}</span>
+            <button type="button" (click)="reload()"
+              class="cursor-pointer rounded-lg bg-[#f3e8ff] px-4 py-2 text-[12px] font-semibold text-purple-700">
+              Retry
+            </button>
+          </div>
           } @else {
-            <div class="flex flex-col items-center justify-center gap-3 py-14 text-[#7a83a0]">
-              <i class="pi pi-users !text-[30px]"></i>
-              <span class="text-[14px]">No records found.</span>
-            </div>
+          <div class="flex flex-col items-center justify-center gap-3 py-14 text-[#7a83a0]">
+            <i class="pi pi-users !text-[30px]"></i>
+            <span class="text-[14px]">No records found.</span>
+          </div>
           }
         </td>
       </tr>
@@ -279,21 +207,21 @@
     <!-- Optional Report Total Row -->
     <ng-template pTemplate="footer">
       @if (totals(); as totalRow) {
-        @if (!loading() && !error()) {
-          <tr class="connect-grid-total">
-            <!-- Maintain action column alignment -->
-            @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
-              <td></td>
-            }
-
-            <!-- Dynamic column totals -->
-            @for (column of columns(); track column.field) {
-              <td>
-                {{ displayTotalValue(totalRow, column) }}
-              </td>
-            }
-          </tr>
+      @if (!loading() && !error()) {
+      <tr class="connect-grid-total">
+        <!-- Maintain action column alignment -->
+        @for (actionColumn of actionColumns(); track actionColumn.fieldName) {
+        <td></td>
         }
+
+        <!-- Dynamic column totals -->
+        @for (column of columns(); track column.field) {
+        <td>
+          {{ displayTotalValue(totalRow, column) }}
+        </td>
+        }
+      </tr>
+      }
       }
     </ng-template>
   </p-table>
@@ -305,52 +233,31 @@
     </span>
 
     <div class="flex flex-wrap items-center gap-1">
-      <button
-        type="button"
-        (click)="goTo(1)"
-        [disabled]="page() <= 1 || loading()"
-        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-[14px] text-purple-700 disabled:cursor-not-allowed disabled:opacity-40"
-      >
+      <button type="button" (click)="goTo(1)" [disabled]="page() <= 1 || loading()"
+        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-[14px] text-purple-700 disabled:cursor-not-allowed disabled:opacity-40">
         <i class="pi pi-angle-double-left"></i>
       </button>
 
-      <button
-        type="button"
-        (click)="goTo(page() - 1)"
-        [disabled]="page() <= 1 || loading()"
-        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-[14px] text-purple-700 disabled:cursor-not-allowed disabled:opacity-40"
-      >
+      <button type="button" (click)="goTo(page() - 1)" [disabled]="page() <= 1 || loading()"
+        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-[14px] text-purple-700 disabled:cursor-not-allowed disabled:opacity-40">
         <i class="pi pi-angle-left"></i>
       </button>
 
       @for (p of pages(); track p) {
-        <button
-          type="button"
-          (click)="goTo(p)"
-          [disabled]="loading()"
-          [class.bg-[#7c1ac5]]="p === page()"
-          [class.text-white]="p === page()"
-          class="grid h-8 min-w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] px-2 text-[14px] font-semibold text-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {{ p }}
-        </button>
+      <button type="button" (click)="goTo(p)" [disabled]="loading()" [class.bg-[#7c1ac5]]="p === page()"
+        [class.text-white]="p === page()"
+        class="grid h-8 min-w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] px-2 text-[14px] font-semibold text-purple-700 disabled:cursor-not-allowed disabled:opacity-50">
+        {{ p }}
+      </button>
       }
 
-      <button
-        type="button"
-        (click)="goTo(page() + 1)"
-        [disabled]="page() >= totalPages() || loading()"
-        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-[14px] text-purple-700 disabled:cursor-not-allowed disabled:opacity-40"
-      >
+      <button type="button" (click)="goTo(page() + 1)" [disabled]="page() >= totalPages() || loading()"
+        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-[14px] text-purple-700 disabled:cursor-not-allowed disabled:opacity-40">
         <i class="pi pi-angle-right"></i>
       </button>
 
-      <button
-        type="button"
-        (click)="goTo(totalPages())"
-        [disabled]="page() >= totalPages() || loading()"
-        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-[14px] text-purple-700 disabled:cursor-not-allowed disabled:opacity-40"
-      >
+      <button type="button" (click)="goTo(totalPages())" [disabled]="page() >= totalPages() || loading()"
+        class="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[#e9e3f2] text-[14px] text-purple-700 disabled:cursor-not-allowed disabled:opacity-40">
         <i class="pi pi-angle-double-right"></i>
       </button>
     </div>
@@ -361,17 +268,9 @@
         Rows per page
       </label>
 
-      <p-select
-        inputId="grid-page-size"
-        [options]="pageSizeOptions"
-        [ngModel]="pageSize"
-        (ngModelChange)="onPageSizeChange($event)"
-        appendTo="body"
-        size="small"
-        [showClear]="false"
-        panelStyleClass="connect-page-size-panel"
-        class="w-[85px] !rounded-xl !border-[#e9e3f2] !text-[14px]"
-      >
+      <p-select inputId="grid-page-size" [options]="pageSizeOptions" [ngModel]="pageSize"
+        (ngModelChange)="onPageSizeChange($event)" appendTo="body" size="small" [showClear]="false"
+        panelStyleClass="connect-page-size-panel" class="w-[85px] !rounded-xl !border-[#e9e3f2] !text-[14px]">
       </p-select>
     </div>
   </div>
