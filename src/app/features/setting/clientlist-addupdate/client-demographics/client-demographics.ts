@@ -15,8 +15,6 @@ import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ClientTypeOption, ClientTypeMaster, ClientDetails, ClientSaveResult } from '../../../../core/interface/client/client.models';
 
-
-
 @Component({
   selector: 'app-client-demographics',
   standalone: true,
