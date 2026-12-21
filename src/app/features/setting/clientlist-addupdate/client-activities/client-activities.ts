@@ -27,7 +27,7 @@ type Option<T extends string | number> = { label: string; value: T };
 @Component({
   selector: 'app-client-activities',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, TableModule, InputTextModule, SelectModule,
+  imports: [ReactiveFormsModule, TableModule, InputTextModule, SelectModule,
     DatePickerModule, ToggleSwitchModule, ToastModule, ConfirmDialogModule, ButtonModule,
     GlobalTable],
   providers: [MessageService, ConfirmationService],

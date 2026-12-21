@@ -1,6 +1,7 @@
 import { UserRole } from '../../core/enums/user-role.enum';
 import { SidebarMenuItem, SidebarProject } from '../../core/interface/sidebar-menu.models';
 
+// --------------------------- INTERFACES ---------------------------
 interface MenuDefinition {
   label: string;
   icon?: string;
@@ -16,6 +17,7 @@ interface ProjectDefinition {
   items: MenuDefinition[];
 }
 
+// --------------------------- ROLE PERMISSIONS ---------------------------
 const SUPER_ADMIN_ONLY: readonly UserRole[] = [UserRole.SuperAdmin];
 const LMS_ADMIN_ROLES: readonly UserRole[] = [UserRole.SuperAdmin, UserRole.LMSAdmin];
 const LEARN_HUB_ROLES: readonly UserRole[] = [
@@ -23,6 +25,7 @@ const LEARN_HUB_ROLES: readonly UserRole[] = [
   UserRole.TeamLead, UserRole.Manager, UserRole.LMSAdmin, UserRole.Bot, UserRole.PracticeLead
 ];
 
+// --------------------------- MENU HELPERS ---------------------------
 function page(label: string, icon = 'pi pi-circle', allowedRoles?: readonly UserRole[], route?: string): MenuDefinition {
   return { label, icon, allowedRoles, route };
 }
@@ -39,6 +42,7 @@ function slug(value: string): string {
   return value.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+// --------------------------- MENU PROCESSING ---------------------------
 function filterMenusByRole(items: MenuDefinition[], role: UserRole): MenuDefinition[] {
   return items.flatMap(item => {
     if (item.allowedRoles?.length && !item.allowedRoles.includes(role)) return [];
@@ -46,6 +50,7 @@ function filterMenusByRole(items: MenuDefinition[], role: UserRole): MenuDefinit
 
     const children = filterMenusByRole(item.children, role);
     if (!children.length && item.label !== 'Soft Skills') return [];
+
     return [{ ...item, children }];
   });
 }
@@ -53,6 +58,7 @@ function filterMenusByRole(items: MenuDefinition[], role: UserRole): MenuDefinit
 function buildItems(items: MenuDefinition[], path: string[]): SidebarMenuItem[] {
   return items.map(item => {
     const currentPath = [...path, slug(item.label)];
+
     return {
       id: currentPath.join('-'),
       label: item.label,
@@ -73,8 +79,9 @@ function project(definition: ProjectDefinition, items: MenuDefinition[]): Sideba
   };
 }
 
-
+// --------------------------- SIDEBAR PROJECT DEFINITIONS ---------------------------
 const PROJECT_DEFINITIONS: ProjectDefinition[] = [
+  // CONNECT
   {
     id: 'connect',
     label: 'Connect',
@@ -85,32 +92,13 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
       group('Setting', [
         page('User Management'),
         page('Client Management'),
-        group('Masters', [page('Role Types')], 'pi pi-sitemap'),
-        // group('SPLI', [page('BDM'), page('Agency')], 'pi pi-sitemap')
+        group('Masters', [
+          page('Role Types')
+        ], 'pi pi-sitemap')
       ], 'pi pi-cog', SUPER_ADMIN_ONLY)
     ]
   },
-  // {
-  //   id: 'connect-portal',
-  //   label: 'Connect Portal',
-  //   icon: 'pi pi-sitemap',
-  //   items: [
-  //     page('Dashboard', 'pi pi-home'),
-  //     page('Home', 'pi pi-home'),
-  //     group('Analytics', [
-  //       page('By Client'),
-  //       page('By Processor'),
-  //       page('Employee Monitor')
-  //     ], 'pi pi-chart-bar'),
-  //     page('Processes', 'pi pi-sitemap'),
-  //     page('Transitions', 'pi pi-arrow-right-arrow-left'),
-  //     page('Tickets', 'pi pi-ticket'),
-  //     page('File Manager', 'pi pi-folder'),
-  //     page('Billing', 'pi pi-wallet'),
-  //     page('Teams', 'pi pi-users'),
-  //     page('Performer Score By Practice', 'pi pi-chart-line')
-  //   ]
-  // },
+  // LEARN HUB
   {
     id: 'learn-hub',
     label: 'Learn Hub',
@@ -123,11 +111,17 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
           trainingSettingPage('Add and Update SubProcess', 'add-and-update-subprocess')
         ], 'pi pi-cog', LMS_ADMIN_ROLES)
       ], 'pi pi-users'),
+
       group('Technical Skills', [
-        group('Home', [page('Dashboard'), page('Pre-Domain')], 'pi pi-home'),
+        group('Home', [
+          page('Dashboard'),
+          page('Pre-Domain')
+        ], 'pi pi-home'),
         group('Resource Center (Main Menu)', [
           group('Tax administration (Sub Menu)', [
-            group('Basics (Modules)', [page('Tax Pre Domain (Course)')])
+            group('Basics (Modules)', [
+              page('Tax Pre Domain (Course)')
+            ])
           ])
         ], 'pi pi-book'),
         group('Menu Setting', [
@@ -136,41 +130,73 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
           page('Add and Update Modules'),
           page('Add and Update Course Menu')
         ], 'pi pi-cog', LMS_ADMIN_ROLES),
-        group('Add & View QA', [page('Add Question and Answer'), page('View & Update QA')]),
+        group('Add & View QA', [
+          page('Add Question and Answer'),
+          page('View & Update QA')
+        ]),
         group('Assign Module / Course', [
-          page('Module Allocation'), page('Re-assign Course'), page('Assign Next Module')
+          page('Module Allocation'),
+          page('Re-assign Course'),
+          page('Assign Next Module')
         ]),
         group('Report', [
-          page('User Performance Scorecard'), page('Time Monitor'),
-          page('PreDomain Scorecard'), page('Users Reports')
+          page('User Performance Scorecard'),
+          page('Time Monitor'),
+          page('PreDomain Scorecard'),
+          page('Users Reports')
         ], 'pi pi-chart-bar'),
-        group('Notification', [page('Update Notification')], 'pi pi-bell'),
-        group('Add Updates', [page('Process Updates')])
+        group('Notification', [
+          page('Update Notification')
+        ], 'pi pi-bell'),
+        group('Add Updates', [
+          page('Process Updates')
+        ])
       ], 'pi pi-desktop'),
+
       group('Security Protocols', [
-        group('Home', [page('Dashboard'), page('Archives')], 'pi pi-home'),
+        group('Home', [
+          page('Dashboard'),
+          page('Archives')
+        ], 'pi pi-home'),
         group('Resource Center (Main Menu)', [
-          group('Information Technology (Departments)', [page('Cybersecurity (Courses)')])
+          group('Information Technology (Departments)', [
+            page('Cybersecurity (Courses)')
+          ])
         ], 'pi pi-book'),
         group('Menu Setting', [
           page('Add and Update Main Menu'),
           page('Add and Update Departments'),
           page('Add and Update Courses')
         ], 'pi pi-cog', LMS_ADMIN_ROLES),
-        group('Add & View QA', [page('Add Question and Answer')]),
-        group('Report', [page('Phishing Awareness Results'), page('POSH Awareness Results')], 'pi pi-chart-bar'),
-        group('Unlock', [page('Unlock Access')], 'pi pi-lock-open'),
-        group('Notification', [page('Update Notification')], 'pi pi-bell')
+        group('Add & View QA', [
+          page('Add Question and Answer')
+        ]),
+        group('Report', [
+          page('Phishing Awareness Results'),
+          page('POSH Awareness Results')
+        ], 'pi pi-chart-bar'),
+        group('Unlock', [
+          page('Unlock Access')
+        ], 'pi pi-lock-open'),
+        group('Notification', [
+          page('Update Notification')
+        ], 'pi pi-bell')
       ], 'pi pi-shield'),
+      
       group('Skill Check', [
-        group('Home', [page('Dashboard')], 'pi pi-home'),
-        group('Resource Center (Main Menu)', [page('Skill Check Assessment (Sub Menu)')], 'pi pi-book'),
+        group('Home', [
+          page('Dashboard')
+        ], 'pi pi-home'),
+        group('Resource Center (Main Menu)', [
+          page('Skill Check Assessment (Sub Menu)')
+        ], 'pi pi-book'),
         page('QA Upload', 'pi pi-circle', LMS_ADMIN_ROLES),
         page('Reports'),
         page('Approve 3rd Attempt')
       ], 'pi pi-check-circle')
     ]
-      },
+  },
+  // USER PROFILE
   {
     id: 'user-profile',
     label: 'User Profile',
@@ -180,43 +206,49 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
       page('Change Password', 'pi pi-lock', undefined, '/app/connect/user-profile/change-password'),
       page('Login History', 'pi pi-history', undefined, '/app/connect/user-profile/login-history')
     ]
-
   }
 ];
 
+// --------------------------- PROJECT ROLE ACCESS ---------------------------
 function getAllowedProjectIds(role: UserRole): readonly string[] {
-if (role === UserRole.SuperAdmin) {
+  if (role === UserRole.SuperAdmin) {
     return ['connect', 'connect-portal', 'learn-hub', 'user-profile'];
   }
+
   if (role === UserRole.Client) {
     return ['connect-portal', 'learn-hub', 'user-profile'];
   }
+
   if (role === UserRole.User || role === UserRole.Manager) {
     return ['connect', 'learn-hub', 'user-profile'];
   }
+
   if (LEARN_HUB_ROLES.includes(role)) {
     return ['learn-hub', 'user-profile'];
   }
+
   return [];
 }
 
-
-export function getSidebarProjectsByRole(role: UserRole | null ,
-  hasSelectedClient = false): SidebarProject[] {
+// --------------------------- SIDEBAR PROJECT FILTERING ---------------------------
+export function getSidebarProjectsByRole(role: UserRole | null, hasSelectedClient = false): SidebarProject[] {
   if (role === null) return [];
 
   const allowedProjectIds = getAllowedProjectIds(role);
+
   return PROJECT_DEFINITIONS
     .filter(definition => allowedProjectIds.includes(definition.id))
     .map(definition => {
       let items = filterMenusByRole(definition.items, role);
-            if (definition.id === 'connect' && !hasSelectedClient) {
-        items = items.filter(item => item.label !== 'Workspace');
 
+      if (definition.id === 'connect' && !hasSelectedClient) {
+        items = items.filter(item => item.label !== 'Workspace');
       }
+
       return project(definition, items);
     })
-   .filter(project => project.items.length > 0);
+    .filter(project => project.items.length > 0);
 }
 
+// --------------------------- DEFAULT SIDEBAR PROJECTS ---------------------------
 export const SIDEBAR_PROJECTS: SidebarProject[] = getSidebarProjectsByRole(UserRole.SuperAdmin, true);

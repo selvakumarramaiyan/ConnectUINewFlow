@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute , Router} from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ClientSelectionService } from '../../../core/services/client-selection.service';
 import { SessionStateService } from '../../../core/services/session-state.service';
 import { UserRole } from '../../../core/enums/user-role.enum';
@@ -10,6 +10,7 @@ import { ToastModule } from 'primeng/toast';
 import { ClientAssign } from '../../setting/client-assign/client-assign';
 import { ClientDocuments } from '../../setting/clientlist-addupdate/client-documents/client-documents';
 import { ClientlistAddupdate } from '../../setting/clientlist-addupdate/clientlist-addupdate';
+import { ProductionList } from '../../connect/production/production-list/production-list';
 
 
 type WorkspaceTab =
@@ -42,7 +43,8 @@ const ADD_MODE_TABS: WorkspaceTab[] = ['demographics', 'documents', 'workforce']
     ClientDocuments,
     ClientAssign,
     ClientlistAddupdate,
-  ],
+    ProductionList
+],
   providers: [MessageService],
   templateUrl: './workspace.html',
   styleUrl: './workspace.scss'
@@ -247,6 +249,6 @@ export class Workspace {
     this.createdClientName.set(name ?? null);
   }
   cancel(): void {
-  void this.router.navigateByUrl('/app/connect/setting/client-management');
-}
+    void this.router.navigateByUrl('/app/connect/setting/client-management');
+  }
 }
