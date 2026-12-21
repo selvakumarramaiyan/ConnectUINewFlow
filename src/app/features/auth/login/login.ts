@@ -199,7 +199,7 @@ export class Login {
     try {
       this.sessionState.setSession(response);
 
-      const navigated = await this.router.navigateByUrl('/app');
+      const navigated = await this.router.navigateByUrl('/app/connect/home');
 
       if (!navigated) {
         this.sessionState.clearSession();
