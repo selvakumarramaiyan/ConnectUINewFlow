@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, inject, signal , Input } from '@angular/core';
+import { Component, OnInit, ViewChild, inject, signal, Input } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
@@ -7,8 +7,9 @@ import { ClientContacts } from './client-contacts/client-contacts';
 import { ClientProcesses } from './client-processes/client-processes';
 import { ClientActivities } from './client-activities/client-activities';
 import { ButtonModule } from 'primeng/button';
-import { ClientActivity, ClientDocument, ClientProcess, ClientSubprocess } from '../../../core/interface/client/client.models';
+import { ClientActivity, ClientDocument, ClientProcess } from '../../../core/interface/client/client.models';
 import { SpliAgency } from "./spli-agency/spli-agency";
+import { ClientSubprocess } from './client-subprocess/client-subprocess';
 
 @Component({
   selector: 'app-clientlist-addupdate',
@@ -18,10 +19,10 @@ import { SpliAgency } from "./spli-agency/spli-agency";
     ClientDemographics,
     ClientContacts,
     ClientProcesses,
-    ClientActivities,   
+    ClientActivities,
+    ClientSubprocess,
     ButtonModule,
-    SpliAgency,
-   
+    SpliAgency
   ],
   providers: [MessageService],
   templateUrl: './clientlist-addupdate.html'
@@ -44,7 +45,7 @@ export class ClientlistAddupdate implements OnInit {
   readonly clientName = signal('');
 
   @Input() clientId: number | null = null;
-@Input() readOnly = false;
+  @Input() readOnly = false;
 
   editingId = 0;
 
@@ -53,8 +54,8 @@ export class ClientlistAddupdate implements OnInit {
     { label: 'Client Demographics', icon: 'pi pi-building' },
     { label: 'Client Contact', icon: 'pi pi-address-book' },
     { label: 'Processes', icon: 'pi pi-sitemap' },
+    { label: 'Subprocess', icon: 'pi pi-list' },
     { label: 'Activities', icon: 'pi pi-calendar' }
-    
   ];
 
   // ==================== SPLI Agency Step ====================
@@ -62,7 +63,7 @@ export class ClientlistAddupdate implements OnInit {
     const isSpli = this.editingId === 6;
 
     this.steps = this.steps.map((step, index) =>
-      index === 3
+      index === 4
         ? {
           label: isSpli ? 'Agencies' : 'Activities',
           icon: isSpli ? 'pi pi-building' : 'pi pi-calendar'
@@ -79,17 +80,17 @@ export class ClientlistAddupdate implements OnInit {
 
   // Initialization
   ngOnInit(): void {
-       if (this.clientId !== null && this.clientId > 0) {
+    if (this.clientId !== null && this.clientId > 0) {
 
-        this.editingId = this.clientId;
+      this.editingId = this.clientId;
 
-        this.isViewMode.set(this.readOnly);
-        this.isEditMode.set(true);
+      this.isViewMode.set(this.readOnly);
+      this.isEditMode.set(true);
 
-        this.currentStep.set(0);
-        this.updateClientSteps();
+      this.currentStep.set(0);
+      this.updateClientSteps();
 
-        return;
+      return;
     }
 
     const params = this.route.snapshot.queryParamMap;
