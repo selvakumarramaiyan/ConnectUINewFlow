@@ -1,15 +1,17 @@
 <div
   class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white p-3 shadow-[0_8px_30px_rgba(47,20,90,0.04)]">
   <!-- Table Toolbar -->
-  <div class="flex flex-wrap items-end gap-x-3 gap-y-3 pb-3">
+  <div class="flex flex-wrap items-start gap-x-3 gap-y-3 pb-3">
     <!-- Global Search -->
     @if (showGlobalSearch()) {
-    <div class="relative w-full shrink-0 sm:w-[250px]">
-      <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"> </i>
-
-      <input type="search" [ngModel]="search()" (ngModelChange)="onSearchChange($event)"
-        [placeholder]="searchPlaceholder"
-        class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] pr-4 pl-11 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
+    <div class="w-full shrink-0 sm:w-[250px]" [class.pt-6]="isManualSearch()">
+      <div class="relative">
+        <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
+        <input type="search" [ngModel]="search()" (ngModelChange)="onSearchChange($event)"
+          [placeholder]="searchPlaceholder" class="h-[36px] w-full rounded-lg
+            border border-[#e5e7eb] bg-[#faf9ff] pr-4 pl-11 text-[14px] text-[#0a102b]
+            focus:border-[#a855f7]" />
+      </div>
     </div>
     }
 
@@ -18,7 +20,7 @@
     <div class="flex w-full min-w-0 flex-col gap-1"
       [ngClass]="filter.inputType.toLowerCase() === 'date' ? 'sm:w-[210px]' : 'sm:w-[150px]'">
       <!-- Filter Label -->
-      <label class="text-[14px] font-medium text-[#596475]">
+      <label class="flex min-h-[20px] items-center gap-1 text-[14px] font-medium text-[#596475]">
         {{ filter.label }}
 
         @if (filter.isRequired) {
@@ -58,6 +60,12 @@
         class="h-[36px] w-full rounded-lg border border-[#e5e7eb] bg-[#faf9ff] px-3 text-[14px] text-[#0a102b] focus:border-[#a855f7]" />
       }
       }
+
+      @if (filterErrors()[filter.field]) {
+      <small class="block text-[12px] leading-4 text-red-600">
+        {{ filterErrors()[filter.field] }}
+      </small>
+      }
     </div>
     }
 
@@ -71,6 +79,17 @@
 
         {{ filter.label }}
       </label>
+      }
+
+      <!-- Search Filters -->
+      @if (isManualSearch()) {
+      <button type="button" (click)="applyFilters()" [disabled]="loading()" title="Search Records"
+        aria-label="Search Records" class="inline-flex h-[36px] cursor-pointer
+               items-center gap-2 whitespace-nowrap rounded-lg border-0
+               bg-[#7c1ac5] px-4 text-[14px] font-medium text-white hover:bg-[#6b21a8]
+               disabled:cursor-not-allowed disabled:opacity-50">
+        <i class="pi pi-search"></i> Search
+      </button>
       }
 
       <!-- Reset Filters -->
