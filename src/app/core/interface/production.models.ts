@@ -85,3 +85,38 @@ export interface ProductionGridItem {
 export interface ProductionProcessOption extends DropdownOption {
   psid?: number;
 }
+
+export interface CreateProductionRequest {
+  clientId: number;
+  receivedDate: string;
+  processedDate: string;
+  process: string;
+  subProcess: string;
+  activityId: string | null;
+  clientName: string | null;
+  reference: string | null;
+  count: number;
+  startTime: string;
+  endTime: string;
+  processTime: string;
+  status: string;
+  processComments: string | null;
+  pauseComments: string | null;
+  processedById: number | null;
+  agencyId: number | null;
+  bdm: string | null;
+  estimatedPayroll: number | null;
+}
+
+export interface CreateProductionAuditRequest {
+  auditError: string;
+  auditErrorCount: number;
+  issueDescription: string | null;
+  auditStatus: string;
+  qcStart: string;
+  qcEnd: string;
+  qcTime: string;
+  auditPauseComments: string | null;
+  auditedById: number | null;
+  qC_Createddate: string;
+}

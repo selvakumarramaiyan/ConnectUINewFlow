@@ -1,13 +1,61 @@
 <p-toast position="top-right" [baseZIndex]="10000" />
-
 <p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
+
+<!-- ==================== Common Pause Dialog ==================== -->
+<p-dialog [header]="pauseTarget() === 'production'
+        ? 'Pause Production'
+        : 'Pause Audit'" [visible]="pauseDialogVisible()" (visibleChange)="
+        $event
+            ? pauseDialogVisible.set(true)
+            : closePauseDialog()
+    " [modal]="true" [draggable]="false" [resizable]="false" [closable]="true" [dismissableMask]="false"
+    [style]="{ width: '450px' }" [breakpoints]="{ '575px': '95vw' }" [baseZIndex]="10000" appendTo="body">
+
+    <div class="space-y-4 pt-2">
+        <p class="text-[14px] text-[#64748b]">
+            Please select a reason for pausing the
+            {{ pauseTarget() === 'production'
+            ? 'production'
+            : 'audit' }} timer.
+        </p>
+
+        <div class="flex flex-col gap-1.5">
+            <label for="pauseComment" class="text-[14px] font-medium text-[#596475]">
+                Pause Comments
+                <span class="text-red-500">*</span>
+            </label>
+
+            <p-select inputId="pauseComment" [options]="pauseCommentOptions()" [ngModel]="selectedPauseComment()"
+                (ngModelChange)="selectedPauseComment.set($event)" [ngModelOptions]="{ standalone: true }"
+                optionLabel="label" optionValue="value" placeholder="Select Pause Reason"
+                [loading]="isPauseCommentsLoading()" [filter]="true" filterBy="label" [invalid]="pauseSubmitted() &&
+                    !selectedPauseComment()" appendTo="body" styleClass="w-full" />
+
+            @if (pauseSubmitted() && !selectedPauseComment()) {
+            <small class="text-[12px] text-red-600">
+                Pause Comments is required.
+            </small>
+            }
+        </div>
+    </div>
+
+    <ng-template #footer>
+        <div class="flex w-full justify-end gap-3">
+            <p-button type="button" label="Cancel" icon="pi pi-times" [outlined]="true" severity="secondary"
+                (onClick)="closePauseDialog()" />
+
+            <p-button type="button" label="Pause" icon="pi pi-pause" [disabled]="isPauseCommentsLoading()"
+                (onClick)="confirmPause()" />
+        </div>
+    </ng-template>
+</p-dialog>
 
 <div class="space-y-3">
 
     <!-- Page Heading -->
-    <h1 class="text-[22px] font-medium text-[#7c1ac5]">
+    <!-- <h1 class="text-[22px] font-medium text-[#7c1ac5]">
         Production
-    </h1>
+    </h1> -->
 
     <!-- ====================================== -->
     <!-- PRODUCTION ADD SECTION                 -->
@@ -165,16 +213,15 @@
                     </div>
 
                     <!-- Status -->
-                    <div class="production-field sm:col-span-3 lg:col-span-2">
-
-                        <label for="status">
+                    <div class="flex flex-col gap-1.5 sm:col-span-3 lg:col-span-2">
+                        <label for="productionStatus" class="text-[14px] font-medium text-[#596475]">
                             Status <span class="text-red-500">*</span>
                         </label>
 
-                        <p-select inputId="status" name="status" [options]="statusOptions" [(ngModel)]="form.status"
-                            optionLabel="label" optionValue="value" placeholder="Select Status" appendTo="body"
-                            class="w-full" />
-
+                        <p-select inputId="productionStatus" name="productionStatus"
+                            [options]="productionStatusOptions()" [(ngModel)]="form.status" optionLabel="label"
+                            optionValue="value" placeholder="Select Status" [loading]="isStatusLoading()"
+                            [filter]="true" filterBy="label" appendTo="body" styleClass="w-full" />
                     </div>
 
                     <!-- Comments -->
@@ -215,7 +262,7 @@
                     <div class="flex items-end gap-3 sm:col-span-3">
 
                         <button type="button" class="production-timer-button" [disabled]="!isTimerStarted()"
-                            (click)="togglePause()" [pTooltip]="isPaused() ? 'Resume' : 'Pause'"
+                            (click)="toggleProductionTimer()" [pTooltip]="isPaused() ? 'Resume' : 'Pause'"
                             [attr.aria-label]="isPaused() ? 'Resume' : 'Pause'" tooltipPosition="top">
 
                             <i [class]="isPaused() ? 'pi pi-play' : 'pi pi-pause'"></i>
@@ -241,12 +288,7 @@
 
                 <div class="mt-4 flex flex-wrap items-center justify-end
                     gap-2 border-t border-[#eee8f5] pt-3">
-
-                    <p-button type="button" label="Reset" icon="pi pi-refresh" severity="secondary" [outlined]="true"
-                        (onClick)="resetForm()" />
-
                     <p-button type="submit" label="Save" icon="pi pi-save" [loading]="isSaving()" />
-
                 </div>
 
                 }
@@ -376,7 +418,7 @@
                     <div class="flex items-end gap-3 sm:col-span-4 lg:col-span-3">
 
                         <button type="button" class="production-timer-button" [disabled]="!isAuditTimerStarted()"
-                            [class.timer-resume-button]="isAuditPaused()" (click)="toggleAuditPause()"
+                            [class.timer-resume-button]="isAuditPaused()" (click)="toggleAuditTimer()"
                             [pTooltip]="isAuditPaused() ? 'Resume Audit' : 'Pause Audit'"
                             [attr.aria-label]="isAuditPaused() ? 'Resume Audit' : 'Pause Audit'" tooltipPosition="top">
 
@@ -403,22 +445,16 @@
                 </div>
 
                 <!-- Audit Actions -->
-                <div class="mt-4 flex flex-wrap items-center justify-end
-                gap-2 border-t border-[#eee8f5] pt-3">
-
+                <div class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-[#eee8f5] pt-3">
                     <p-button type="button" label="Cancel" icon="pi pi-times" severity="secondary" [outlined]="true"
                         (onClick)="cancelAudit()" />
 
-                    <p-button type="submit" label="Save Audit" icon="pi pi-save" [loading]="isAuditSaving()" />
-
+                    <p-button type="submit" label="Save Audit" icon="pi pi-save" 
+                        [loading]="isAuditSaving()" [disabled]="isAuditSaving()" />
                 </div>
-
             </form>
-
         </div>
-
     </section>
-
     }
 
     <!-- ====================================== -->
@@ -426,44 +462,33 @@
     <!-- ====================================== -->
 
     <section class="production-section">
-
         <!-- Section Header -->
         <button type="button" class="production-section-header" (click)="toggleList()"
             [attr.aria-expanded]="isListExpanded()" aria-controls="production-list-panel">
-
             <div class="flex items-center gap-2">
-
                 <i class="pi pi-list"></i>
-
                 <span>
                     Production List - {{ clientName() }}
                 </span>
-
             </div>
 
             <i [class]="isListExpanded()
                 ? 'pi pi-chevron-up'
                 : 'pi pi-chevron-down'">
             </i>
-
         </button>
 
         <!-- Production Grid -->
         <div id="production-list-panel" class="production-list-body" [hidden]="!isListExpanded()">
-
             <app-global-table [endpoint]="endpoint" [additionalParams]="gridParams"
-                [dropdownResolvers]="dropdownResolvers" [filterDependencies]="filterDependencies()" [pageSize]="10"
-                [pageSizeOptions]="[10, 25, 50, 100]" searchPlaceholder="Search production records..."
-                exportFileName="CONNECT_ProductionList.xlsx" (actionClick)="onAction($event)">
+                [dropdownResolvers]="dropdownResolvers" [filterDependencies]="filterDependencies()"
+                searchPlaceholder="Search production records..." exportFileName="CONNECT_ProductionList.xlsx"
+                (actionClick)="onAction($event)">
 
                 <p-button gridToolbar icon="pi pi-file-excel" severity="success" ariaLabel="Export Excel"
-                    class="connect-excel-button" pTooltip="Export Excel" tooltipPosition="top"
+                    styleClass="connect-action-export" pTooltip="Export Excel" tooltipPosition="top"
                     (onClick)="exportExcel()" />
-
             </app-global-table>
-
         </div>
-
     </section>
-
 </div>

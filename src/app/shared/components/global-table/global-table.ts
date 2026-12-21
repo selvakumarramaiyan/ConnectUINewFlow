@@ -116,8 +116,7 @@ export type DropdownResolver = (
   styleUrl: './global-table.scss',
 })
 export class GlobalTable<T extends Record<string, any> = Record<string, any>>
-  implements OnInit, OnChanges
-{
+  implements OnInit, OnChanges {
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -143,7 +142,6 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     this.filters().filter((f) => f.inputType?.toLowerCase() !== 'hidden'),
   );
 
-  private readonly filterChange$ = new Subject<void>();
   private readonly filterDefaults: Record<string, unknown> = {};
   private readonly loadedDropdowns = new Set<string>();
   private readonly dropdownRequestVersions = new Map<string, number>();
@@ -188,21 +186,22 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   private readonly search$ = new Subject<string>();
   private initialized = false;
 
+  readonly appliedFilterValues = signal<Record<string, unknown>>({});
+  readonly appliedSearch = signal('');
+  readonly filterErrors = signal<Record<string, string>>({});
+  readonly isManualSearch = computed(() =>
+    this.mainFilters().length > 0
+  );
+
   ngOnInit(): void {
     this.sortBy.set(this.defaultSortBy);
     this.sortDirection.set(this.defaultSortDirection);
-    //karthi
-    this.filterChange$
-      .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.page.set(1);
-        this.reload();
-      });
-    //End
 
     this.search$
       .pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
+        if (this.isManualSearch()) return;
+        this.appliedSearch.set(this.search().trim());
         this.page.set(1);
         this.reload();
       });
@@ -290,7 +289,9 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
   onSearchChange(value: string): void {
     this.search.set(value);
-    this.search$.next(value.trim());
+    if (!this.isManualSearch()) {
+      this.search$.next(value.trim());
+    }
   }
 
   onSort(column: GridColumn): void {
@@ -487,7 +488,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     }
 
     // Dynamic Filters
-    const values = this.filterValues();
+    const values = this.appliedFilterValues();
 
     for (const f of this.filters()) {
       if (f.inputType?.toLowerCase() === 'hidden') {
@@ -671,6 +672,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     this.filters.set([]);
     this.filterValues.set({});
     this.dropdownOptions.set({});
+    this.appliedFilterValues.set({});
+    this.filterErrors.set({});
+    this.search.set('');
+    this.appliedSearch.set('');
     this.loadedDropdowns.clear();
     Object.keys(this.filterDefaults).forEach((k) => delete this.filterDefaults[k]);
   }
@@ -678,6 +683,59 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   readonly showGlobalSearch = computed(
     () => !this.visibleFilters().some((f) => f.field.toLowerCase() === 'search'),
   );
+
+  private validateFilters(): boolean {
+    const values = {
+      ...this.additionalParams(),
+      ...this.extraParams,
+      ...this.filterValues()
+    };
+
+    const errors: Record<string, string> = {};
+
+    for (const filter of this.filters()) {
+      const value = values[filter.field];
+
+      const isEmpty =
+        value === null ||
+        value === undefined ||
+        (typeof value === 'string' && !value.trim());
+
+      // Required field validation
+      if (filter.isRequired && isEmpty) {
+        errors[filter.field] =
+          `${filter.label} is required.`;
+
+        continue;
+      }
+
+      // Optional empty fields are valid
+      if (isEmpty) continue;
+
+      // Number validation
+      if (
+        filter.inputType.toLowerCase() === 'number' &&
+        !Number.isFinite(Number(value))
+      ) {
+        errors[filter.field] =
+          `${filter.label} must be a valid number.`;
+      }
+
+      // Date validation
+      if (
+        filter.inputType.toLowerCase() === 'date' &&
+        (
+          !(value instanceof Date) ||
+          Number.isNaN(value.getTime())
+        )
+      ) {
+        errors[filter.field] =
+          `${filter.label} must be a valid date.`;
+      }
+    }
+    this.filterErrors.set(errors);
+    return Object.keys(errors).length === 0;
+  }
 
   isFilterDisabled(filter: GridFilter): boolean {
     const parentFields = Object.entries(this.filterDependencies)
@@ -694,6 +752,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   // Seeds each filter once from DefaultValue. If a seeded value would change
   // the request that was already sent, reload once so the data matches the UI.
   private initFilters(filters: GridFilter[]): void {
+    const appliedValues = {
+      ...this.appliedFilterValues()
+    };
+
     const values = { ...this.filterValues() };
 
     const initialParams = {
@@ -714,6 +776,8 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
         values[f.field] = parsed;
         this.filterDefaults[f.field] = parsed;
+        appliedValues[f.field] = parsed;
+
 
         seeded = true;
 
@@ -736,6 +800,8 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     if (seeded) {
       this.filterValues.set(values);
+      this.appliedFilterValues.set(appliedValues);
+
     }
 
     for (const f of filters) {
@@ -843,33 +909,54 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         this.loadDropdown(dependentFilter, true);
       }
     }
+  }
 
-    this.filterChange$.next();
+  applyFilters(): void {
+    if (this.loading()) return;
+
+    if (!this.validateFilters()) {
+      return;
+    }
+
+    this.appliedFilterValues.set({
+      ...this.filterValues()
+    });
+
+    this.appliedSearch.set(this.search().trim());
+    this.page.set(1);
+    this.reload();
   }
 
   resetFilters(): void {
-    this.filterValues.set({ ...this.filterDefaults });
+    if (this.loading()) return;
 
+    const defaults = {
+      ...this.filterDefaults
+    };
+
+    this.filterValues.set(defaults);
     this.search.set('');
-    this.page.set(1);
+    this.filterErrors.set({});
 
-    // Refresh dependent dropdown options
-    const dependentFields = new Set(Object.values(this.filterDependencies).flat());
+    const dependentFields = new Set(
+      Object.values(this.filterDependencies).flat()
+    );
 
     for (const field of dependentFields) {
-      const filter = this.filters().find((f) => f.field === field);
+      const filter = this.filters()
+        .find(f => f.field === field);
 
       if (filter?.dropdownFunction) {
-        this.dropdownOptions.update((options) => ({
+        this.dropdownOptions.update(options => ({
           ...options,
-          [filter.dropdownFunction!]: [],
+          [filter.dropdownFunction!]: []
         }));
 
         this.loadDropdown(filter, true);
       }
     }
 
-    this.reload();
+    this.applyFilters();
   }
 
   datePickerView(f: GridFilter): 'date' | 'month' | 'year' {

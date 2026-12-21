@@ -3,18 +3,27 @@ import { inject, Injectable } from "@angular/core";
 import { environment } from "../../../environments/environment";
 import { Observable } from "rxjs";
 import { ApiResponse } from "../interface/soft-skills-archives.models";
-import { ProductionGridResponse } from "../interface/production.models";
+import { CreateProductionAuditRequest, CreateProductionRequest, ProductionGridResponse } 
+  from "../interface/production.models";
 
 @Injectable({
-    providedIn: 'root'
+  providedIn: 'root'
 })
 
 export class ProductionService {
-    private readonly http = inject(HttpClient);
-    readonly baseUrl = `${environment.apiBaseUrl}/api/Production`;
-    readonly gridUrl = `${this.baseUrl}/grid`;
+  private readonly http = inject(HttpClient);
+  readonly baseUrl = `${environment.apiBaseUrl}/api/Production`;
+  readonly gridUrl = `${this.baseUrl}/grid`;
 
-    getGrid(params: HttpParams): Observable<ApiResponse<ProductionGridResponse>> {
+  getGrid(params: HttpParams): Observable<ApiResponse<ProductionGridResponse>> {
     return this.http.get<ApiResponse<ProductionGridResponse>>(this.gridUrl, { params });
+  }
+
+  createProduction(request: CreateProductionRequest): Observable<ApiResponse<unknown>> {
+    return this.http.post<ApiResponse<unknown>>(this.baseUrl,request);
+  }
+
+  createAudit(productionId: number, request: CreateProductionAuditRequest): Observable<ApiResponse<unknown>> {
+    return this.http.post<ApiResponse<unknown>>(`${this.baseUrl}/${productionId}/audit`, request);
   }
 }
