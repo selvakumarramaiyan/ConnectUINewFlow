@@ -8,12 +8,12 @@ import { ClientDocument } from '../../../core/interface/client/client.models';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { ClientAssign } from '../../setting/client-assign/client-assign';
-import { ClientDocuments } from '../../setting/clientlist-addupdate/client-documents/client-documents';
 import { ClientlistAddupdate } from '../../setting/clientlist-addupdate/clientlist-addupdate';
 import { ProductionList } from '../../connect/production/production-list/production-list';
 import { CapaTracker } from '../../connect/capa/capa-tracker/capa-tracker';
 import { Button } from 'primeng/button';
 import { MyDashboard } from '../../connect/myDashboard/my-dashboard/my-dashboard';
+import { DocumentLanding } from "../../connect/documents/document-landing/document-landing";
 
 type WorkspaceTab =
   | 'dashboard'
@@ -42,13 +42,13 @@ const ADD_MODE_TABS: WorkspaceTab[] = ['demographics', 'documents', 'workforce']
   standalone: true,
   imports: [
     ToastModule,
-    ClientDocuments,
     ClientAssign,
     ClientlistAddupdate,
     ProductionList,
     CapaTracker,
     Button,
     MyDashboard,
+    DocumentLanding,
   ],
   providers: [MessageService],
   templateUrl: './workspace.html',

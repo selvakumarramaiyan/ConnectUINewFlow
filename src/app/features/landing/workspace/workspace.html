@@ -2,203 +2,163 @@
 
 <div class="space-y-3">
   @if (hasContext()) {
-    <!-- Page Header -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-[22px] font-medium text-[#7c1ac5]">Workspace</h1>
+  <!-- Page Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-[22px] font-medium text-[#7c1ac5]">Workspace</h1>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <div
-          class="flex items-center gap-2 rounded-lg border border-purple-100 bg-purple-50 px-3 py-2 text-[13px] font-medium text-[#7c1ac5]"
-        >
-          <i class="pi pi-building"></i>
-          {{ clientLabel() }}
-        </div>
-
-        @if (isRouted()) {
-          <p-button
-            type="button"
-            label="Back to Client List"
-            icon="pi pi-arrow-left"
-            (onClick)="cancel()"
-            [outlined]="true"
-            severity="secondary"
-          />
-        }
-      </div>
-    </div>
-    <!-- Workspace Container -->
-    <div
-      class="overflow-hidden rounded-[14px] border border-[#e9e3f2] bg-white shadow-[0_4px_20px_rgba(47,20,90,0.04)]"
-    >
-      <!-- Workspace Navigation Stepper -->
+    <div class="flex flex-wrap items-center gap-2">
       <div
-        class="border-b border-[#f0ebf7] bg-[linear-gradient(90deg,#fff,#fcf9ff)] px-3 py-4 sm:px-5"
-      >
-        <div class="overflow-x-auto">
-          <div class="min-w-[780px]">
-            <!-- Stepper Menus -->
-            <div class="grid grid-cols-8 gap-2">
-              @for (menu of menus; track menu.id) {
-                <button
-                  type="button"
-                  (click)="selectTab(menu.id)"
-                  [disabled]="!isTabEnabled(menu.id)"
-                  [attr.aria-pressed]="activeTab() === menu.id"
-                  [title]="menu.description"
-                  class="group flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-lg border-0 bg-transparent text-center disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <!-- Step Icon -->
-                  <span
-                    class="grid h-9 w-9 shrink-0 place-items-center rounded-full transition-all duration-200 sm:h-10 sm:w-10 xl:h-11 xl:w-11"
-                    [class]="
+        class="flex items-center gap-2 rounded-lg border border-purple-100 bg-purple-50 px-3 py-2 text-[13px] font-medium text-[#7c1ac5]">
+        <i class="pi pi-building"></i>
+        {{ clientLabel() }}
+      </div>
+
+      @if (isRouted()) {
+      <p-button type="button" label="Back to Client List" icon="pi pi-arrow-left" (onClick)="cancel()" [outlined]="true"
+        severity="secondary" />
+      }
+    </div>
+  </div>
+  <!-- Workspace Container -->
+  <div class="overflow-hidden rounded-[14px] border border-[#e9e3f2] bg-white shadow-[0_4px_20px_rgba(47,20,90,0.04)]">
+    <!-- Workspace Navigation Stepper -->
+    <div class="border-b border-[#f0ebf7] bg-[linear-gradient(90deg,#fff,#fcf9ff)] px-3 py-4 sm:px-5">
+      <div class="overflow-x-auto">
+        <div class="min-w-[780px]">
+          <!-- Stepper Menus -->
+          <div class="grid grid-cols-8 gap-2">
+            @for (menu of menus; track menu.id) {
+            <button type="button" (click)="selectTab(menu.id)" [disabled]="!isTabEnabled(menu.id)"
+              [attr.aria-pressed]="activeTab() === menu.id" [title]="menu.description"
+              class="group flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-lg border-0 bg-transparent text-center disabled:cursor-not-allowed disabled:opacity-40">
+              <!-- Step Icon -->
+              <span
+                class="grid h-9 w-9 shrink-0 place-items-center rounded-full transition-all duration-200 sm:h-10 sm:w-10 xl:h-11 xl:w-11"
+                [class]="
                       activeTab() === menu.id
                         ? 'bg-[#7c1ac5] text-white shadow-[0_3px_10px_rgba(124,26,197,0.18)]'
                         : 'bg-[#f2f2f5] text-[#9ca3af] group-hover:bg-[#f3e8ff] group-hover:text-[#7c1ac5]'
-                    "
-                  >
-                    <i [class]="menu.icon + ' !text-[17px]'"></i>
-                  </span>
+                    ">
+                <i [class]="menu.icon + ' !text-[17px]'"></i>
+              </span>
 
-                  <!-- Step Label -->
-                  <span
-                    class="min-w-0 text-center text-[11px] font-semibold leading-tight transition-colors xl:text-[13px]"
-                    [class]="
+              <!-- Step Label -->
+              <span class="min-w-0 text-center text-[11px] font-semibold leading-tight transition-colors xl:text-[13px]"
+                [class]="
                       activeTab() === menu.id
                         ? 'text-[#7c1ac5]'
                         : 'text-[#8490a3] group-hover:text-[#7c1ac5]'
-                    "
-                  >
-                    {{ menu.label }}
-                  </span>
-                </button>
-              }
-            </div>
+                    ">
+                {{ menu.label }}
+              </span>
+            </button>
+            }
+          </div>
 
-            <!-- Stepper Indicator -->
-            <div class="mt-4 grid grid-cols-8 gap-2">
-              @for (menu of menus; track menu.id) {
-                <div
-                  class="h-1 rounded-full transition-colors duration-200"
-                  [class]="activeTab() === menu.id ? 'bg-[#7c1ac5]' : 'bg-[#f0e7fa]'"
-                ></div>
-              }
-            </div>
+          <!-- Stepper Indicator -->
+          <div class="mt-4 grid grid-cols-8 gap-2">
+            @for (menu of menus; track menu.id) {
+            <div class="h-1 rounded-full transition-colors duration-200"
+              [class]="activeTab() === menu.id ? 'bg-[#7c1ac5]' : 'bg-[#f0e7fa]'"></div>
+            }
           </div>
         </div>
       </div>
-
-      <!-- Workspace Content -->
-      <div class="p-3 sm:p-4">
-        <!-- Recreate client-specific components when the loaded client changes -->
-        @for (key of [workspaceKey()]; track key) {
-          @switch (activeTab()) {
-            <!-- My Dashboard -->
-            @case ('dashboard') {
-              <app-my-dashboard [ClientName]="clientName()" />
-            }
-
-            <!-- Client Info -->
-            @case ('demographics') {
-              <app-clientlist-addupdate [clientId]="editingId()" [readOnly]="readOnly()" />
-            }
-
-            <!-- Production -->
-            @case ('production') {
-              <app-production-list [editId]="editingId()" [ClientName]="clientName()" />
-            }
-
-            <!-- Documents -->
-            @case ('documents') {
-              <app-client-documents
-                [clientId]="editingId()"
-                [clientName]="clientLabel()"
-                [(documents)]="documents"
-                [readOnly]="readOnly()"
-              />
-            }
-
-            <!-- Work Force -->
-            @case ('workforce') {
-              <app-client-assign
-                flow="client"
-                [clientId]="editingId()"
-                [clientName]="clientLabel()"
-                [readOnly]="readOnly()"
-              />
-            }
-
-            <!-- Issue Reporting -->
-            @case ('issue-reporting') {
-              <app-capa-tracker [clientId]="editingId()" [readOnly]="readOnly()" />
-            }
-
-            <!-- Billing -->
-            @case ('billing') {
-              <div
-                class="flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-dashed border-[#e9e3f2] p-6"
-              >
-                <div
-                  class="grid h-16 w-16 place-items-center rounded-2xl bg-purple-50 text-[#7c1ac5]"
-                >
-                  <i class="pi pi-wallet !text-[28px]"></i>
-                </div>
-
-                <h3 class="mt-4 text-[17px] font-semibold text-[#344054]">Billing Management</h3>
-
-                <p class="mt-2 text-center text-[13px] text-[#8490a3]">
-                  Manage invoices and billing information for {{ clientLabel() }}.
-                </p>
-
-                <span
-                  class="mt-3 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-700"
-                >
-                  Coming Soon
-                </span>
-              </div>
-            }
-
-            <!-- Reports -->
-            @case ('reports') {
-              <div
-                class="flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-dashed border-[#e9e3f2] p-6"
-              >
-                <div
-                  class="grid h-16 w-16 place-items-center rounded-2xl bg-purple-50 text-[#7c1ac5]"
-                >
-                  <i class="pi pi-chart-line !text-[28px]"></i>
-                </div>
-
-                <h3 class="mt-4 text-[17px] font-semibold text-[#344054]">Reports & Analytics</h3>
-
-                <p class="mt-2 text-center text-[13px] text-[#8490a3]">
-                  Access client-specific operational and performance reports.
-                </p>
-
-                <span
-                  class="mt-3 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-700"
-                >
-                  Coming Soon
-                </span>
-              </div>
-            }
-          }
-        }
-      </div>
     </div>
+
+    <!-- Workspace Content -->
+    <div class="p-3 sm:p-4">
+      <!-- Recreate client-specific components when the loaded client changes -->
+      @for (key of [workspaceKey()]; track key) {
+      @switch (activeTab()) {
+      <!-- My Dashboard -->
+      @case ('dashboard') {
+      <app-my-dashboard [ClientName]="clientName()" />
+      }
+
+      <!-- Client Info -->
+      @case ('demographics') {
+      <app-clientlist-addupdate [clientId]="editingId()" [readOnly]="readOnly()" />
+      }
+
+      <!-- Production -->
+      @case ('production') {
+      <app-production-list [editId]="editingId()" [ClientName]="clientName()" />
+      }
+
+      <!-- Documents -->
+      @case ('documents') {
+      <!-- <app-client-documents [clientId]="editingId()" [clientName]="clientLabel()" [(documents)]="documents"
+        [readOnly]="readOnly()" /> -->
+      <app-document-landing [clientId]="editingId()" [clientName]="clientLabel()" [readOnly]="readOnly()" />
+      }
+
+      <!-- Work Force -->
+      @case ('workforce') {
+      <app-client-assign flow="client" [clientId]="editingId()" [clientName]="clientLabel()" [readOnly]="readOnly()" />
+      }
+
+      <!-- Issue Reporting -->
+      @case ('issue-reporting') {
+      <app-capa-tracker [clientId]="editingId()" [readOnly]="readOnly()" />
+      }
+
+      <!-- Billing -->
+      @case ('billing') {
+      <div
+        class="flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-dashed border-[#e9e3f2] p-6">
+        <div class="grid h-16 w-16 place-items-center rounded-2xl bg-purple-50 text-[#7c1ac5]">
+          <i class="pi pi-wallet !text-[28px]"></i>
+        </div>
+
+        <h3 class="mt-4 text-[17px] font-semibold text-[#344054]">Billing Management</h3>
+
+        <p class="mt-2 text-center text-[13px] text-[#8490a3]">
+          Manage invoices and billing information for {{ clientLabel() }}.
+        </p>
+
+        <span class="mt-3 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-700">
+          Coming Soon
+        </span>
+      </div>
+      }
+
+      <!-- Reports -->
+      @case ('reports') {
+      <div
+        class="flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-dashed border-[#e9e3f2] p-6">
+        <div class="grid h-16 w-16 place-items-center rounded-2xl bg-purple-50 text-[#7c1ac5]">
+          <i class="pi pi-chart-line !text-[28px]"></i>
+        </div>
+
+        <h3 class="mt-4 text-[17px] font-semibold text-[#344054]">Reports & Analytics</h3>
+
+        <p class="mt-2 text-center text-[13px] text-[#8490a3]">
+          Access client-specific operational and performance reports.
+        </p>
+
+        <span class="mt-3 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-700">
+          Coming Soon
+        </span>
+      </div>
+      }
+      }
+      }
+    </div>
+  </div>
   } @else {
-    <!-- No Client Selected -->
-    <div
-      class="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-[#e9e3f2] bg-white p-8 text-center"
-    >
-      <div class="grid h-20 w-20 place-items-center rounded-2xl bg-purple-50 text-[#7c1ac5]">
-        <i class="pi pi-building !text-[36px]"></i>
-      </div>
-
-      <h2 class="mt-4 text-lg font-semibold text-[#344054]">No Client Selected</h2>
-
-      <p class="mt-2 text-[13px] text-[#8490a3]">
-        Please select a client from the header to continue.
-      </p>
+  <!-- No Client Selected -->
+  <div
+    class="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-[#e9e3f2] bg-white p-8 text-center">
+    <div class="grid h-20 w-20 place-items-center rounded-2xl bg-purple-50 text-[#7c1ac5]">
+      <i class="pi pi-building !text-[36px]"></i>
     </div>
+
+    <h2 class="mt-4 text-lg font-semibold text-[#344054]">No Client Selected</h2>
+
+    <p class="mt-2 text-[13px] text-[#8490a3]">
+      Please select a client from the header to continue.
+    </p>
+  </div>
   }
 </div>
