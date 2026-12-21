@@ -559,6 +559,7 @@ export class ProductionList implements OnInit {
   readonly isListExpanded = signal(true);
 
   // Client Details - Temporary
+  // Client Details
   readonly editId = input.required<number>();
   readonly ClientName = input<string>('');
 
@@ -568,11 +569,13 @@ export class ProductionList implements OnInit {
   // Grid Configuration
   readonly endpoint = this.productionService.gridUrl;
 
-  readonly gridParams = {
-    clientId: this.clientId(),
-    fromDate: '2026-09-01',
-    toDate: '2026-09-04',
-  };
+  get gridParams() {
+    return {
+      clientId: this.clientId(),
+      fromDate: '2026-09-01',
+      toDate: '2026-09-04',
+    };
+  }
 
   readonly filterDependencies = computed((): Record<string, string[]> => {
     if (this.clientId() === 75) {

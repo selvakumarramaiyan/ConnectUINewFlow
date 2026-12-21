@@ -1,4 +1,17 @@
-import { Component, DestroyRef, effect, computed, inject, input, model, output, signal, untracked, ViewChild} from '@angular/core';import { FormsModule } from '@angular/forms';
+import {
+  Component,
+  DestroyRef,
+  effect,
+  computed,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  untracked,
+  ViewChild,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,13 +26,26 @@ import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import {
-  ConfirmationService,
-  MessageService
-} from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
-import { DocumentApiRecord, DocumentRow, SopActivity, SopDocument, SopOption, SopProcess, SopServerRecord, SopSubprocess, SowProcess, SowRecord, SowRow, SowSaveResult } from '../../../../core/interface/client/client-document.models';
-import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
+import {
+  DocumentApiRecord,
+  DocumentRow,
+  SopActivity,
+  SopDocument,
+  SopOption,
+  SopProcess,
+  SopServerRecord,
+  SopSubprocess,
+  SowProcess,
+  SowRecord,
+  SowRow,
+  SowSaveResult,
+} from '../../../../core/interface/client/client-document.models';
+import {
+  GlobalTable,
+  GridActionEvent,
+} from '../../../../shared/components/global-table/global-table';
 type DocumentCategory = 'SOW' | 'MSA' | 'OTHER';
 
 @Component({
@@ -35,255 +61,212 @@ type DocumentCategory = 'SOW' | 'MSA' | 'OTHER';
     SelectModule,
     CheckboxModule,
     ToastModule,
-    ConfirmDialogModule
+    ConfirmDialogModule,
   ],
-  providers: [
-    MessageService,
-    ConfirmationService
-  ],
-  templateUrl: './client-documents.html'
+  providers: [MessageService, ConfirmationService],
+  templateUrl: './client-documents.html',
 })
-
 export class ClientDocuments {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly sopHttp = inject(HttpClient);
   private readonly sopDestroyRef = inject(DestroyRef);
   private readonly sopExcelExport = inject(ExcelExportService);
-  private get sowEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sows`; }
+  private get sowEndpoint(): string {
+    return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sows`;
+  }
   // ==================== SOW GLOBAL GRID ====================
 
-@ViewChild('sowGrid')
-sowGrid?: GlobalTable<SowRecord>;
+  @ViewChild('sowGrid')
+  sowGrid?: GlobalTable<SowRecord>;
 
-readonly sowGridEndpoint = computed(() =>
-  `${this.sowEndpoint}/grid`
-);
+  readonly sowGridEndpoint = computed(() => `${this.sowEndpoint}/grid`);
 
-readonly sowGridParams = {
-  includeInactive: false
-};
+  readonly sowGridParams = {
+    includeInactive: false,
+  };
 
-onSowAction(
-  event: GridActionEvent<Record<string, any>>
-): void {
+  onSowAction(event: GridActionEvent<Record<string, any>>): void {
+    const record = event.row as SowRecord;
 
-  const record = event.row as SowRecord;
+    if (
+      !Number.isSafeInteger(record.sowId) ||
+      record.sowId <= 0 ||
+      record.clientId !== this.clientId()
+    ) {
+      this.showMessage('error', 'Invalid SOW', 'Unable to identify the SOW document.');
+      return;
+    }
 
-  if (
-    !Number.isSafeInteger(record.sowId) ||
-    record.sowId <= 0 ||
-    record.clientId !== this.clientId()
-  ) {
-    this.showMessage(
-      'error',
-      'Invalid SOW',
-      'Unable to identify the SOW document.'
-    );
-    return;
+    const row = this.mapSowRow(record);
+
+    switch (event.method) {
+      case 'viewSOW':
+        this.viewSOW(row);
+        break;
+
+      case 'deleteSOW':
+        this.deleteSOW(row);
+        break;
+
+      default:
+        this.showMessage(
+          'warn',
+          'Action Not Configured',
+          `No handler configured for ${event.method}.`,
+        );
+        break;
+    }
   }
-
-  const row = this.mapSowRow(record);
-
-  switch (event.method) {
-
-    case 'viewSOW':
-      this.viewSOW(row);
-      break;
-
-    case 'deleteSOW':
-      this.deleteSOW(row);
-      break;
-
-    default:
-      this.showMessage(
-        'warn',
-        'Action Not Configured',
-        `No handler configured for ${event.method}.`
-      );
-      break;
+  private get msaEndpoint(): string {
+    return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/msas`;
   }
-}
-  private get msaEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/msas`; }
   // ==================== MSA GLOBAL GRID ====================
 
-@ViewChild('msaGrid')
-msaGrid?: GlobalTable<DocumentApiRecord>;
+  @ViewChild('msaGrid')
+  msaGrid?: GlobalTable<DocumentApiRecord>;
 
-readonly msaGridEndpoint = computed(() =>
-  `${environment.apiBaseUrl}/api/clients/${this.clientId()}/msas/grid`
-);
+  readonly msaGridEndpoint = computed(
+    () => `${environment.apiBaseUrl}/api/clients/${this.clientId()}/msas/grid`,
+  );
 
-readonly msaGridParams = {
-  includeInactive: false
-};
+  readonly msaGridParams = {
+    includeInactive: false,
+  };
 
-onMsaAction(
-  event: GridActionEvent<Record<string, any>>
-): void {
+  onMsaAction(event: GridActionEvent<Record<string, any>>): void {
+    const record = event.row as DocumentApiRecord;
 
-  const record = event.row as DocumentApiRecord;
+    if (!record.msaId || record.msaId <= 0) {
+      this.showMessage('error', 'Invalid MSA', 'Unable to identify the MSA document.');
+      return;
+    }
 
-  if (!record.msaId || record.msaId <= 0) {
-    this.showMessage(
-      'error',
-      'Invalid MSA',
-      'Unable to identify the MSA document.'
-    );
-    return;
+    const row = this.mapDocumentRow(record, 'MSA');
+
+    switch (event.method) {
+      case 'viewMSA':
+        this.viewMSA(row);
+        break;
+
+      case 'deleteMSA':
+        this.deleteMSA(row);
+        break;
+
+      default:
+        this.showMessage(
+          'warn',
+          'Action Not Configured',
+          `No handler configured for ${event.method}.`,
+        );
+        break;
+    }
   }
-
-  const row = this.mapDocumentRow(record, 'MSA');
-
-  switch (event.method) {
-
-    case 'viewMSA':
-      this.viewMSA(row);
-      break;
-
-    case 'deleteMSA':
-      this.deleteMSA(row);
-      break;
-
-    default:
-      this.showMessage(
-        'warn',
-        'Action Not Configured',
-        `No handler configured for ${event.method}.`
-      );
-      break;
+  private get otherEndpoint(): string {
+    return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/otherdocs`;
   }
-}
-  private get otherEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/otherdocs`; }
 
   // ==================== OTHER DOCUMENTS GLOBAL GRID ====================
 
-@ViewChild('otherGrid')
-otherGrid?: GlobalTable<DocumentApiRecord>;
+  @ViewChild('otherGrid')
+  otherGrid?: GlobalTable<DocumentApiRecord>;
 
-readonly otherGridEndpoint = computed(() =>
-  `${this.otherEndpoint}/grid`
-);
+  readonly otherGridEndpoint = computed(() => `${this.otherEndpoint}/grid`);
 
-readonly otherGridParams = {
-  includeInactive: false
-};
-
-onOtherDocumentAction(
-  event: GridActionEvent<Record<string, any>>
-): void {
-
-  const record = event.row as DocumentApiRecord;
-
-  const documentId = record.odsId ?? record.otherDocId ?? 0;
-
-  if (
-    !Number.isSafeInteger(documentId) ||
-    documentId <= 0 ||
-    record.clientId !== this.clientId()
-  ) {
-    this.showMessage(
-      'error',
-      'Invalid Document',
-      'Unable to identify the selected document.'
-    );
-    return;
-  }
-
-  const row = this.mapDocumentRow(record, 'OTHER');
-
-  switch (event.method) {
-
-    case 'viewOtherDocument':
-      this.viewOtherDocument(row);
-      break;
-
-    case 'deleteOtherDocument':
-      this.deleteOtherDocument(row);
-      break;
-
-    default:
-      this.showMessage(
-        'warn',
-        'Action Not Configured',
-        `No handler configured for ${event.method}.`
-      );
-      break;
-  }
-}
-
-  private get sopEndpoint(): string { return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sops`; }
-  
-  // ==================== SOP GLOBAL GRID ====================
-
-@ViewChild('sopGrid')
-sopGrid?: GlobalTable<SopServerRecord>;
-
-readonly sopGridEndpoint = computed(() =>
-  `${this.sopEndpoint}/grid`
-);
-
-readonly sopGridParams = {
-  includeInactive: false
-};
-
-onSopAction(
-  event: GridActionEvent<Record<string, any>>
-): void {
-
-  const record = event.row as SopServerRecord;
-
-  const sopId = record.sopId ?? record.id ?? 0;
-
-  if (
-    !Number.isSafeInteger(sopId) ||
-    sopId <= 0 ||
-    record.clientId !== this.clientId()
-  ) {
-    this.showMessage(
-      'error',
-      'Invalid SOP',
-      'Unable to identify the SOP document.'
-    );
-    return;
-  }
-
-  const doc: SopDocument = {
-    id: sopId,
-    clientName: record.clientName ?? this.clientName(),
-    processName: record.processName ?? '-',
-    subprocessName: record.subProcessName ?? '-',
-    activityName: record.activityName ?? '-',
-    fileName: record.sopName ?? record.fileName ?? '-',
-    uploadedBy: record.uploadedBy
-      ?? record.createdByName
-      ?? record.userName
-      ?? null,
-    uploadedDate: record.uploadedDate
-      ?? record.createdDate
-      ?? ''
+  readonly otherGridParams = {
+    includeInactive: false,
   };
 
-  switch (event.method) {
+  onOtherDocumentAction(event: GridActionEvent<Record<string, any>>): void {
+    const record = event.row as DocumentApiRecord;
 
-    case 'viewSOP':
-      this.viewSOP(doc);
-      break;
+    const documentId = record.odsId ?? record.otherDocId ?? 0;
 
-    case 'deleteSOP':
-      this.deleteSOP(doc);
-      break;
+    if (
+      !Number.isSafeInteger(documentId) ||
+      documentId <= 0 ||
+      record.clientId !== this.clientId()
+    ) {
+      this.showMessage('error', 'Invalid Document', 'Unable to identify the selected document.');
+      return;
+    }
 
-    default:
-      this.showMessage(
-        'warn',
-        'Action Not Configured',
-        `No handler configured for ${event.method}.`
-      );
-      break;
+    const row = this.mapDocumentRow(record, 'OTHER');
+
+    switch (event.method) {
+      case 'viewOtherDocument':
+        this.viewOtherDocument(row);
+        break;
+
+      case 'deleteOtherDocument':
+        this.deleteOtherDocument(row);
+        break;
+
+      default:
+        this.showMessage(
+          'warn',
+          'Action Not Configured',
+          `No handler configured for ${event.method}.`,
+        );
+        break;
+    }
   }
-}
-  
+
+  private get sopEndpoint(): string {
+    return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sops`;
+  }
+
+  // ==================== SOP GLOBAL GRID ====================
+
+  @ViewChild('sopGrid')
+  sopGrid?: GlobalTable<SopServerRecord>;
+
+  readonly sopGridEndpoint = computed(() => `${this.sopEndpoint}/grid`);
+
+  readonly sopGridParams = {
+    includeInactive: false,
+  };
+
+  onSopAction(event: GridActionEvent<Record<string, any>>): void {
+    const record = event.row as SopServerRecord;
+
+    const sopId = record.sopId ?? record.id ?? 0;
+
+    if (!Number.isSafeInteger(sopId) || sopId <= 0 || record.clientId !== this.clientId()) {
+      this.showMessage('error', 'Invalid SOP', 'Unable to identify the SOP document.');
+      return;
+    }
+
+    const doc: SopDocument = {
+      id: sopId,
+      clientName: record.clientName ?? this.clientName(),
+      processName: record.processName ?? '-',
+      subprocessName: record.subProcessName ?? '-',
+      activityName: record.activityName ?? '-',
+      fileName: record.sopName ?? record.fileName ?? '-',
+      uploadedBy: record.uploadedBy ?? record.createdByName ?? record.userName ?? null,
+      uploadedDate: record.uploadedDate ?? record.createdDate ?? '',
+    };
+
+    switch (event.method) {
+      case 'viewSOP':
+        this.viewSOP(doc);
+        break;
+
+      case 'deleteSOP':
+        this.deleteSOP(doc);
+        break;
+
+      default:
+        this.showMessage(
+          'warn',
+          'Action Not Configured',
+          `No handler configured for ${event.method}.`,
+        );
+        break;
+    }
+  }
+
   private documentListVersion = 0;
   readonly isLoadingMSAs = signal(false);
   readonly isSavingMSA = signal(false);
@@ -301,6 +284,7 @@ onSopAction(
   // ----------------------- COMPONENT INPUTS AND OUTPUTS -----------------------
   readonly clientId = input<number>(0);
   readonly clientName = input<string>('');
+  readonly readOnly = input<boolean>(false);
   // Used only if the child handles navigation itself.
   readonly previous = output<void>();
   readonly finish = output<void>();
@@ -321,7 +305,7 @@ onSopAction(
   readonly sopSubprocessOptions = signal<SopOption[]>([]);
   readonly sopActivityOptions = signal<SopOption[]>([]);
   readonly sopClientOptions = computed<SopOption[]>(() =>
-    this.clientId() > 0 ? [{ label: this.clientName(), value: this.clientId() }] : []
+    this.clientId() > 0 ? [{ label: this.clientName(), value: this.clientId() }] : [],
   );
 
   constructor() {
@@ -356,13 +340,17 @@ onSopAction(
   // ----------------------- SEARCH AND FILTER STATE -----------------------
   readonly msaSearch = signal('');
 
-
   // ----------------------- SHARED DOCUMENT HELPERS -----------------------
   private filterServerDocuments(records: DocumentRow[], search: string): DocumentRow[] {
     const term = search.trim().toLowerCase();
     if (!term) return records;
-    return records.filter(row => [row.clientName, row.fileName, row.createdBy, row.createdDate]
-      .some(value => String(value ?? '').toLowerCase().includes(term)));
+    return records.filter((row) =>
+      [row.clientName, row.fileName, row.createdBy, row.createdDate].some((value) =>
+        String(value ?? '')
+          .toLowerCase()
+          .includes(term),
+      ),
+    );
   }
 
   // Select and validate PDFs for MSA, SOW, and Other Documents.
@@ -372,23 +360,39 @@ onSopAction(
     inputElement.value = '';
     if (!files.length) return;
 
-    if (files.some(file => !file.name.toLowerCase().endsWith('.pdf') || (file.type && file.type !== 'application/pdf'))) {
+    if (
+      files.some(
+        (file) =>
+          !file.name.toLowerCase().endsWith('.pdf') ||
+          (file.type && file.type !== 'application/pdf'),
+      )
+    ) {
       this.showMessage('warn', 'Invalid File', 'Only PDF documents are allowed.');
       return;
     }
     const maximumFileSize = 20 * 1024 * 1024;
-    if (files.some(file => file.size > maximumFileSize)) {
+    if (files.some((file) => file.size > maximumFileSize)) {
       this.showMessage('warn', 'File Too Large', 'Maximum file size is 20 MB per PDF.');
       return;
     }
     if (category === 'SOW' && this.editingSowId() !== null && files.length > 1) {
-      this.showMessage('warn', 'Single PDF Required', 'SOW edit supports one replacement PDF only.');
+      this.showMessage(
+        'warn',
+        'Single PDF Required',
+        'SOW edit supports one replacement PDF only.',
+      );
       return;
     }
     switch (category) {
-      case 'SOW': this.sowFiles.set(files); break;
-      case 'MSA': this.msaFiles.set(files); break;
-      case 'OTHER': this.otherFiles.set(files); break;
+      case 'SOW':
+        this.sowFiles.set(files);
+        break;
+      case 'MSA':
+        this.msaFiles.set(files);
+        break;
+      case 'OTHER':
+        this.otherFiles.set(files);
+        break;
     }
   }
 
@@ -402,34 +406,52 @@ onSopAction(
   }
 
   private loadSowProcesses(clientId: number, version: number): void {
-    this.sopHttp.get<ApiResponse<SowProcess[]>>(
-      `${environment.apiBaseUrl}/api/Clients/${clientId}/processes`,
-      { params: { includeInactive: 'false' } }
-    ).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
-      next: response => {
-        if (version !== this.sowListVersion) return;
-        if (!response.success || !Array.isArray(response.data)) {
-          this.showMessage('error', 'Process Load Failed', response.message || 'Unable to load client processes.');
-          return;
-        }
-        this.processOptions.set(response.data.filter(item => item.active === 1).map(item => ({
-          label: item.process,
-          value: item.compiledId
-        })));
-      },
-      error: (error: HttpErrorResponse) => {
-        if (version === this.sowListVersion) this.showMessage('error', 'Process Load Failed', this.httpError(error, 'Unable to load processes.'));
-      }
-    });
+    this.sopHttp
+      .get<ApiResponse<SowProcess[]>>(
+        `${environment.apiBaseUrl}/api/Clients/${clientId}/processes`,
+        { params: { includeInactive: 'false' } },
+      )
+      .pipe(takeUntilDestroyed(this.sopDestroyRef))
+      .subscribe({
+        next: (response) => {
+          if (version !== this.sowListVersion) return;
+          if (!response.success || !Array.isArray(response.data)) {
+            this.showMessage(
+              'error',
+              'Process Load Failed',
+              response.message || 'Unable to load client processes.',
+            );
+            return;
+          }
+          this.processOptions.set(
+            response.data
+              .filter((item) => item.active === 1)
+              .map((item) => ({
+                label: item.process,
+                value: item.compiledId,
+              })),
+          );
+        },
+        error: (error: HttpErrorResponse) => {
+          if (version === this.sowListVersion)
+            this.showMessage(
+              'error',
+              'Process Load Failed',
+              this.httpError(error, 'Unable to load processes.'),
+            );
+        },
+      });
   }
 
   // SOW: Retrieve list from server
 
-
   private mapSowRow(record: SowRecord): SowRow {
     const processId = record.processId ?? record.processIdCompiled ?? 0;
-    const processName = record.processName ?? record.process ??
-      this.processOptions().find(item => item.value === processId)?.label ?? '-';
+    const processName =
+      record.processName ??
+      record.process ??
+      this.processOptions().find((item) => item.value === processId)?.label ??
+      '-';
     return {
       id: record.sowId,
       clientId: record.clientId,
@@ -441,7 +463,7 @@ onSopAction(
       hourlyRate: record.hrly == null ? null : String(record.hrly),
       flatFee: record.flatFee == null ? null : String(record.flatFee),
       createdByName: record.createdByName ?? null,
-      createdDate: record.createdDate ?? ''
+      createdDate: record.createdDate ?? '',
     };
   }
 
@@ -450,7 +472,7 @@ onSopAction(
     if (this.isSavingSow() || this.isDeletingSow() || this.clientId() <= 0) return;
     const processId = this.selectedProcess();
     const isUpdate = this.editingSowId() !== null;
-    if (!processId || !this.processOptions().some(item => item.value === processId)) {
+    if (!processId || !this.processOptions().some((item) => item.value === processId)) {
       this.showMessage('warn', 'Process Required', 'Please select a client process.');
       return;
     }
@@ -484,7 +506,7 @@ onSopAction(
     if (isUpdate) {
       if (files[0]) formData.append('file', files[0], files[0].name);
     } else {
-      files.forEach(file => formData.append('files', file, file.name));
+      files.forEach((file) => formData.append('files', file, file.name));
     }
     const sowId = this.editingSowId();
     const endpoint = isUpdate ? `${this.sowEndpoint}/${sowId}` : this.sowEndpoint;
@@ -494,35 +516,48 @@ onSopAction(
     const clientId = this.clientId();
     const version = this.sowListVersion;
     this.isSavingSow.set(true);
-    request.pipe(
-      takeUntilDestroyed(this.sopDestroyRef),
-      finalize(() => this.isSavingSow.set(false))
-    ).subscribe({
-      next: response => {
-        if (version !== this.sowListVersion || clientId !== this.clientId()) return;
-        if (!response?.success) {
-          this.showMessage('error', 'Save Failed', response?.message || 'Unable to save SOW.');
-          return;
-        }
-        this.showMessage('success', isUpdate ? 'SOW Updated' : 'SOW Added', response.message || 'SOW saved successfully.');
-        this.cancelSowEdit();
-        this.sowGrid?.page.set(1);
-        this.sowGrid?.reload();
-      },
-      error: (error: HttpErrorResponse) => this.showMessage('error', 'Save Failed', this.httpError(error, 'Unable to save SOW.'))
-    });
+    request
+      .pipe(
+        takeUntilDestroyed(this.sopDestroyRef),
+        finalize(() => this.isSavingSow.set(false)),
+      )
+      .subscribe({
+        next: (response) => {
+          if (version !== this.sowListVersion || clientId !== this.clientId()) return;
+          if (!response?.success) {
+            this.showMessage('error', 'Save Failed', response?.message || 'Unable to save SOW.');
+            return;
+          }
+          this.showMessage(
+            'success',
+            isUpdate ? 'SOW Updated' : 'SOW Added',
+            response.message || 'SOW saved successfully.',
+          );
+          this.cancelSowEdit();
+          this.sowGrid?.page.set(1);
+          this.sowGrid?.reload();
+        },
+        error: (error: HttpErrorResponse) =>
+          this.showMessage('error', 'Save Failed', this.httpError(error, 'Unable to save SOW.')),
+      });
   }
 
   // SOW: Get by ID before edit
   editSOW(row: SowRow): void {
-if (this.isSavingSow() || this.isDeletingSow()) return;
+    if (this.isSavingSow() || this.isDeletingSow()) return;
     const version = this.sowListVersion;
-    this.sopHttp.get<ApiResponse<SowRecord>>(`${this.sowEndpoint}/${row.id}`)
-      .pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
-        next: response => {
+    this.sopHttp
+      .get<ApiResponse<SowRecord>>(`${this.sowEndpoint}/${row.id}`)
+      .pipe(takeUntilDestroyed(this.sopDestroyRef))
+      .subscribe({
+        next: (response) => {
           if (version !== this.sowListVersion) return;
           if (!response.success || !response.data || response.data.clientId !== this.clientId()) {
-            this.showMessage('error', 'Load Failed', response.message || 'Unable to load SOW details.');
+            this.showMessage(
+              'error',
+              'Load Failed',
+              response.message || 'Unable to load SOW details.',
+            );
             return;
           }
           const item = response.data;
@@ -540,7 +575,12 @@ if (this.isSavingSow() || this.isDeletingSow()) return;
           this.flatFee.set(flatFee);
           this.sowFiles.set([]);
         },
-        error: (error: HttpErrorResponse) => this.showMessage('error', 'Load Failed', this.httpError(error, 'Unable to load SOW details.'))
+        error: (error: HttpErrorResponse) =>
+          this.showMessage(
+            'error',
+            'Load Failed',
+            this.httpError(error, 'Unable to load SOW details.'),
+          ),
       });
   }
 
@@ -553,38 +593,37 @@ if (this.isSavingSow() || this.isDeletingSow()) return;
   viewSOW(row: SowRow): void {
     if (!Number.isSafeInteger(row.id) || row.id <= 0) return;
     const pdfWindow = window.open('', '_blank');
-    this.sopHttp.get(`${this.sowEndpoint}/${row.id}/file`, {
-      responseType: 'blob'
-    }).pipe(
-      takeUntilDestroyed(this.sopDestroyRef)
-    ).subscribe({
-      next: (blob: Blob) => {
-        if (!blob.size) {
+    this.sopHttp
+      .get(`${this.sowEndpoint}/${row.id}/file`, {
+        responseType: 'blob',
+      })
+      .pipe(takeUntilDestroyed(this.sopDestroyRef))
+      .subscribe({
+        next: (blob: Blob) => {
+          if (!blob.size) {
+            pdfWindow?.close();
+            this.showMessage('warn', 'PDF Unavailable', 'SOW PDF is empty.');
+            return;
+          }
+          const pdfUrl = URL.createObjectURL(blob);
+          if (pdfWindow && !pdfWindow.closed) {
+            pdfWindow.location.href = pdfUrl;
+          } else {
+            this.showMessage('warn', 'Popup Blocked', 'Please allow pop-ups to view the PDF.');
+            URL.revokeObjectURL(pdfUrl);
+            return;
+          }
+          setTimeout(() => URL.revokeObjectURL(pdfUrl), 60000);
+        },
+        error: (error: HttpErrorResponse) => {
           pdfWindow?.close();
-          this.showMessage('warn', 'PDF Unavailable', 'SOW PDF is empty.');
-          return;
-        }
-        const pdfUrl = URL.createObjectURL(blob);
-        if (pdfWindow && !pdfWindow.closed) {
-          pdfWindow.location.href = pdfUrl;
-        } else {
-          this.showMessage('warn', 'Popup Blocked', 'Please allow pop-ups to view the PDF.');
-          URL.revokeObjectURL(pdfUrl);
-          return;
-        }
-        setTimeout(() => URL.revokeObjectURL(pdfUrl), 60000);
-      },
-      error: (error: HttpErrorResponse) => {
-        pdfWindow?.close();
-        this.showMessage(
-          'error',
-          'View Failed',
-          error.status === 404
-            ? 'SOW PDF was not found.'
-            : 'Unable to load SOW PDF.'
-        );
-      }
-    });
+          this.showMessage(
+            'error',
+            'View Failed',
+            error.status === 404 ? 'SOW PDF was not found.' : 'Unable to load SOW PDF.',
+          );
+        },
+      });
   }
 
   deleteSOW(row: SowRow): void {
@@ -601,31 +640,47 @@ if (this.isSavingSow() || this.isDeletingSow()) return;
         const clientId = this.clientId();
         const version = this.sowListVersion;
         this.isDeletingSow.set(true);
-        this.sopHttp.delete<ApiResponse<unknown>>(`${this.sowEndpoint}/${row.id}`).pipe(
-          takeUntilDestroyed(this.sopDestroyRef),
-          finalize(() => this.isDeletingSow.set(false))
-        ).subscribe({
-          next: response => {
-            if (version !== this.sowListVersion) return;
-            if (!response?.success) {
-              this.showMessage('error', 'Delete Failed', response?.message || 'Unable to delete SOW.');
-              return;
-            }
-            if (this.editingSowId() === row.id) this.cancelSowEdit();
-            this.showMessage('success', 'SOW Deleted', response.message || 'SOW deleted successfully.');
-const grid = this.sowGrid;
+        this.sopHttp
+          .delete<ApiResponse<unknown>>(`${this.sowEndpoint}/${row.id}`)
+          .pipe(
+            takeUntilDestroyed(this.sopDestroyRef),
+            finalize(() => this.isDeletingSow.set(false)),
+          )
+          .subscribe({
+            next: (response) => {
+              if (version !== this.sowListVersion) return;
+              if (!response?.success) {
+                this.showMessage(
+                  'error',
+                  'Delete Failed',
+                  response?.message || 'Unable to delete SOW.',
+                );
+                return;
+              }
+              if (this.editingSowId() === row.id) this.cancelSowEdit();
+              this.showMessage(
+                'success',
+                'SOW Deleted',
+                response.message || 'SOW deleted successfully.',
+              );
+              const grid = this.sowGrid;
 
-if (grid) {
-  if (grid.rows().length === 1 && grid.page() > 1) {
-    grid.page.set(grid.page() - 1);
-  }
+              if (grid) {
+                if (grid.rows().length === 1 && grid.page() > 1) {
+                  grid.page.set(grid.page() - 1);
+                }
 
-  grid.reload();
-}
-          },
-          error: (error: HttpErrorResponse) => this.showMessage('error', 'Delete Failed', this.httpError(error, 'Unable to delete SOW.'))
-        });
-      }
+                grid.reload();
+              }
+            },
+            error: (error: HttpErrorResponse) =>
+              this.showMessage(
+                'error',
+                'Delete Failed',
+                this.httpError(error, 'Unable to delete SOW.'),
+              ),
+          });
+      },
     });
   }
 
@@ -635,29 +690,32 @@ if (grid) {
 
   // ----------------------- MSA AND OTHER DOCUMENT APIs -----------------------
   private reloadDocumentsForClient(clientId: number): void {
-  const version = ++this.documentListVersion;
+    const version = ++this.documentListVersion;
 
-  
+    this.msaFiles.set([]);
+    this.otherFiles.set([]);
+    this.sopFiles.set([]);
 
-  this.msaFiles.set([]);
-  this.otherFiles.set([]);
-  this.sopFiles.set([]);
-
-  if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
-}
+    if (!Number.isSafeInteger(clientId) || clientId <= 0) return;
+  }
 
   private mapDocumentRow(record: DocumentApiRecord, category: 'MSA' | 'OTHER'): DocumentRow {
     return {
       id: category === 'MSA' ? (record.msaId ?? 0) : (record.odsId ?? record.otherDocId ?? 0),
       clientName: record.clientName ?? this.clientName(),
-      fileName: category === 'MSA'
-        ? (record.msaName ?? record.fileName ?? record.originalFileName ?? '-')
-        : (record.otherDocsName ?? record.odsName ?? record.otherDocName ?? record.fileName ?? record.originalFileName ?? '-'),
+      fileName:
+        category === 'MSA'
+          ? (record.msaName ?? record.fileName ?? record.originalFileName ?? '-')
+          : (record.otherDocsName ??
+            record.odsName ??
+            record.otherDocName ??
+            record.fileName ??
+            record.originalFileName ??
+            '-'),
       createdBy: record.createdByName ?? record.userName ?? record.createdBy ?? '-',
-      createdDate: record.createdDate ?? ''
+      createdDate: record.createdDate ?? '',
     };
   }
-
 
   addMSA(): void {
     const files = this.msaFiles();
@@ -669,27 +727,43 @@ if (grid) {
     }
     const payload = new FormData();
     payload.append('clientId', String(clientId));
-    files.forEach(file => payload.append('files', file, file.name));
+    files.forEach((file) => payload.append('files', file, file.name));
     const version = this.documentListVersion;
     this.isSavingMSA.set(true);
-    this.sopHttp.post<ApiResponse<unknown>>(this.msaEndpoint, payload).pipe(
-      takeUntilDestroyed(this.sopDestroyRef),
-      finalize(() => this.isSavingMSA.set(false))
-    ).subscribe({
-      next: response => {
-        if (clientId !== this.clientId() || version !== this.documentListVersion) return;
-        if (!response?.success) {
-          this.showMessage('error', 'MSA Upload Failed', response?.message || 'Unable to upload MSA.');
-          return;
-        }
-        this.msaFiles.set([]);
-        this.clearFileInput('msaFile');
-        this.showMessage('success', 'MSA Added', response.message || 'MSA uploaded successfully.');
-        this.msaGrid?.page.set(1);
-        this.msaGrid?.reload();
-      },
-      error: (error: HttpErrorResponse) => this.showMessage('error', 'MSA Upload Failed', this.httpError(error, 'Unable to upload MSA.'))
-    });
+    this.sopHttp
+      .post<ApiResponse<unknown>>(this.msaEndpoint, payload)
+      .pipe(
+        takeUntilDestroyed(this.sopDestroyRef),
+        finalize(() => this.isSavingMSA.set(false)),
+      )
+      .subscribe({
+        next: (response) => {
+          if (clientId !== this.clientId() || version !== this.documentListVersion) return;
+          if (!response?.success) {
+            this.showMessage(
+              'error',
+              'MSA Upload Failed',
+              response?.message || 'Unable to upload MSA.',
+            );
+            return;
+          }
+          this.msaFiles.set([]);
+          this.clearFileInput('msaFile');
+          this.showMessage(
+            'success',
+            'MSA Added',
+            response.message || 'MSA uploaded successfully.',
+          );
+          this.msaGrid?.page.set(1);
+          this.msaGrid?.reload();
+        },
+        error: (error: HttpErrorResponse) =>
+          this.showMessage(
+            'error',
+            'MSA Upload Failed',
+            this.httpError(error, 'Unable to upload MSA.'),
+          ),
+      });
   }
 
   viewMSA(row: DocumentRow): void {
@@ -710,34 +784,49 @@ if (grid) {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingMSA.set(true);
-        this.sopHttp.delete<ApiResponse<unknown>>(`${this.msaEndpoint}/${row.id}`).pipe(
-          takeUntilDestroyed(this.sopDestroyRef),
-          finalize(() => this.isDeletingMSA.set(false))
-        ).subscribe({
-          next: response => {
-            if (version !== this.documentListVersion || clientId !== this.clientId()) return;
-            if (!response?.success) {
-              this.showMessage('error', 'Delete Failed', response?.message || 'Unable to delete MSA.');
-              return;
-            }
-            this.showMessage('success', 'MSA Deleted', response.message || 'MSA deleted successfully.');
-            const grid = this.msaGrid;
-
-            if (grid) {
-              if (grid.rows().length === 1 && grid.page() > 1) {
-                grid.page.set(grid.page() - 1);
+        this.sopHttp
+          .delete<ApiResponse<unknown>>(`${this.msaEndpoint}/${row.id}`)
+          .pipe(
+            takeUntilDestroyed(this.sopDestroyRef),
+            finalize(() => this.isDeletingMSA.set(false)),
+          )
+          .subscribe({
+            next: (response) => {
+              if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+              if (!response?.success) {
+                this.showMessage(
+                  'error',
+                  'Delete Failed',
+                  response?.message || 'Unable to delete MSA.',
+                );
+                return;
               }
-              grid.reload();
-            }
-          },
-          error: (error: HttpErrorResponse) => this.showMessage('error', 'Delete Failed', this.httpError(error, 'Unable to delete MSA.'))
-        });
-      }
+              this.showMessage(
+                'success',
+                'MSA Deleted',
+                response.message || 'MSA deleted successfully.',
+              );
+              const grid = this.msaGrid;
+
+              if (grid) {
+                if (grid.rows().length === 1 && grid.page() > 1) {
+                  grid.page.set(grid.page() - 1);
+                }
+                grid.reload();
+              }
+            },
+            error: (error: HttpErrorResponse) =>
+              this.showMessage(
+                'error',
+                'Delete Failed',
+                this.httpError(error, 'Unable to delete MSA.'),
+              ),
+          });
+      },
     });
   }
 
   // ----------------------- OTHER DOCUMENT OPERATIONS -----------------------
-  
 
   addOtherDocument(): void {
     const files = this.otherFiles();
@@ -749,27 +838,43 @@ if (grid) {
     }
     const payload = new FormData();
     payload.append('clientId', String(clientId));
-    files.forEach(file => payload.append('files', file, file.name));
+    files.forEach((file) => payload.append('files', file, file.name));
     const version = this.documentListVersion;
     this.isSavingOther.set(true);
-    this.sopHttp.post<ApiResponse<unknown>>(this.otherEndpoint, payload).pipe(
-      takeUntilDestroyed(this.sopDestroyRef),
-      finalize(() => this.isSavingOther.set(false))
-    ).subscribe({
-      next: response => {
-        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
-        if (!response?.success) {
-          this.showMessage('error', 'Upload Failed', response?.message || 'Unable to upload document.');
-          return;
-        }
-        this.otherFiles.set([]);
-        this.clearFileInput('otherFile');
-        this.showMessage('success', 'Document Added', response.message || 'Document uploaded successfully.');
-        this.otherGrid?.page.set(1);
-        this.otherGrid?.reload();      
-      },
-      error: (error: HttpErrorResponse) => this.showMessage('error', 'Upload Failed', this.httpError(error, 'Unable to upload document.'))
-    });
+    this.sopHttp
+      .post<ApiResponse<unknown>>(this.otherEndpoint, payload)
+      .pipe(
+        takeUntilDestroyed(this.sopDestroyRef),
+        finalize(() => this.isSavingOther.set(false)),
+      )
+      .subscribe({
+        next: (response) => {
+          if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+          if (!response?.success) {
+            this.showMessage(
+              'error',
+              'Upload Failed',
+              response?.message || 'Unable to upload document.',
+            );
+            return;
+          }
+          this.otherFiles.set([]);
+          this.clearFileInput('otherFile');
+          this.showMessage(
+            'success',
+            'Document Added',
+            response.message || 'Document uploaded successfully.',
+          );
+          this.otherGrid?.page.set(1);
+          this.otherGrid?.reload();
+        },
+        error: (error: HttpErrorResponse) =>
+          this.showMessage(
+            'error',
+            'Upload Failed',
+            this.httpError(error, 'Unable to upload document.'),
+          ),
+      });
   }
 
   viewOtherDocument(row: DocumentRow): void {
@@ -790,30 +895,46 @@ if (grid) {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingOther.set(true);
-        this.sopHttp.delete<ApiResponse<unknown>>(`${this.otherEndpoint}/${row.id}`).pipe(
-          takeUntilDestroyed(this.sopDestroyRef),
-          finalize(() => this.isDeletingOther.set(false))
-        ).subscribe({
-          next: response => {
-            if (version !== this.documentListVersion || clientId !== this.clientId()) return;
-            if (!response?.success) {
-              this.showMessage('error', 'Delete Failed', response?.message || 'Unable to delete document.');
-              return;
-            }
-            this.showMessage('success', 'Document Deleted', response.message || 'Document deleted successfully.');
-            const grid = this.otherGrid;
+        this.sopHttp
+          .delete<ApiResponse<unknown>>(`${this.otherEndpoint}/${row.id}`)
+          .pipe(
+            takeUntilDestroyed(this.sopDestroyRef),
+            finalize(() => this.isDeletingOther.set(false)),
+          )
+          .subscribe({
+            next: (response) => {
+              if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+              if (!response?.success) {
+                this.showMessage(
+                  'error',
+                  'Delete Failed',
+                  response?.message || 'Unable to delete document.',
+                );
+                return;
+              }
+              this.showMessage(
+                'success',
+                'Document Deleted',
+                response.message || 'Document deleted successfully.',
+              );
+              const grid = this.otherGrid;
 
               if (grid) {
                 if (grid.rows().length === 1 && grid.page() > 1) {
                   grid.page.set(grid.page() - 1);
                 }
 
-  grid.reload();
-}
-          },
-          error: (error: HttpErrorResponse) => this.showMessage('error', 'Delete Failed', this.httpError(error, 'Unable to delete document.'))
-        });
-      }
+                grid.reload();
+              }
+            },
+            error: (error: HttpErrorResponse) =>
+              this.showMessage(
+                'error',
+                'Delete Failed',
+                this.httpError(error, 'Unable to delete document.'),
+              ),
+          });
+      },
     });
   }
 
@@ -821,24 +942,33 @@ if (grid) {
   private viewServerPdf(url: string, id: number, category: string): void {
     if (!Number.isSafeInteger(id) || id <= 0) return;
     const tab = window.open('', '_blank');
-    this.sopHttp.get(url, { responseType: 'blob' }).pipe(
-      takeUntilDestroyed(this.sopDestroyRef)
-    ).subscribe({
-      next: (blob: Blob) => {
-        if (!blob.size || !tab || tab.closed) {
+    this.sopHttp
+      .get(url, { responseType: 'blob' })
+      .pipe(takeUntilDestroyed(this.sopDestroyRef))
+      .subscribe({
+        next: (blob: Blob) => {
+          if (!blob.size || !tab || tab.closed) {
+            tab?.close();
+            this.showMessage(
+              'warn',
+              'View Unavailable',
+              !blob.size ? 'PDF is empty.' : 'Please allow pop-ups to view the PDF.',
+            );
+            return;
+          }
+          const fileUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+          tab.location.href = fileUrl;
+          setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
+        },
+        error: (error: HttpErrorResponse) => {
           tab?.close();
-          this.showMessage('warn', 'View Unavailable', !blob.size ? 'PDF is empty.' : 'Please allow pop-ups to view the PDF.');
-          return;
-        }
-        const fileUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-        tab.location.href = fileUrl;
-        setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
-      },
-      error: (error: HttpErrorResponse) => {
-        tab?.close();
-        this.showMessage('error', `${category} View Failed`, this.httpError(error, 'Unable to load PDF.'));
-      }
-    });
+          this.showMessage(
+            'error',
+            `${category} View Failed`,
+            this.httpError(error, 'Unable to load PDF.'),
+          );
+        },
+      });
   }
 
   private clearFileInput(id: string): void {
@@ -847,10 +977,7 @@ if (grid) {
   }
 
   // Validate billing amounts.
-  private isValidAmount(
-    value: number | null,
-    greaterThanZero = false
-  ): boolean {
+  private isValidAmount(value: number | null, greaterThanZero = false): boolean {
     if (value === null || value === undefined) {
       return false;
     }
@@ -858,9 +985,7 @@ if (grid) {
     if (!Number.isFinite(amount)) {
       return false;
     }
-    return greaterThanZero
-      ? amount > 0
-      : amount >= 0;
+    return greaterThanZero ? amount > 0 : amount >= 0;
   }
 
   // Reset SOW form.
@@ -874,7 +999,6 @@ if (grid) {
     this.flatFee.set(null);
     this.sowFiles.set([]);
   }
-
 
   // ----------------------- SOP CASCADING DROPDOWNS -----------------------
   onSopClientChange(clientId: number | null): void {
@@ -890,25 +1014,33 @@ if (grid) {
     this.sopSubprocessOptions.set([]);
     this.sopActivityOptions.set([]);
     if (!clientId || clientId !== this.clientId()) return;
-    this.sopHttp.get<ApiResponse<SopProcess[]>>(`${this.sopApiUrl}/${clientId}/processes`, {
-      params: { includeInactive: 'false' }
-    }).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
-      next: response => {
-        if (version !== this.sopRequestVersion) return;
-        if (!response.success || !Array.isArray(response.data)) {
-          this.sopError(response.message || 'Unable to load processes.');
-          return;
-        }
-        this.sopProcesses.set(response.data);
-        this.sopProcessOptions.set(response.data.filter(item => item.active === 1).map(item => ({
-          label: item.process,
-          value: item.compiledId
-        })));
-      },
-      error: (error: HttpErrorResponse) => {
-        if (version === this.sopRequestVersion) this.sopError(error.error?.message || 'Unable to load processes.');
-      }
-    });
+    this.sopHttp
+      .get<ApiResponse<SopProcess[]>>(`${this.sopApiUrl}/${clientId}/processes`, {
+        params: { includeInactive: 'false' },
+      })
+      .pipe(takeUntilDestroyed(this.sopDestroyRef))
+      .subscribe({
+        next: (response) => {
+          if (version !== this.sopRequestVersion) return;
+          if (!response.success || !Array.isArray(response.data)) {
+            this.sopError(response.message || 'Unable to load processes.');
+            return;
+          }
+          this.sopProcesses.set(response.data);
+          this.sopProcessOptions.set(
+            response.data
+              .filter((item) => item.active === 1)
+              .map((item) => ({
+                label: item.process,
+                value: item.compiledId,
+              })),
+          );
+        },
+        error: (error: HttpErrorResponse) => {
+          if (version === this.sopRequestVersion)
+            this.sopError(error.error?.message || 'Unable to load processes.');
+        },
+      });
   }
 
   onSopProcessChange(processId: number | null): void {
@@ -922,9 +1054,7 @@ if (grid) {
     const clientId = this.sopClientId();
     if (!clientId || !processId) return;
 
-    const selectedProcess = this.sopProcesses().find(
-      item => item.compiledId === processId
-    );
+    const selectedProcess = this.sopProcesses().find((item) => item.compiledId === processId);
 
     const parentId = selectedProcess?.psid;
 
@@ -933,20 +1063,17 @@ if (grid) {
       return;
     }
 
-    this.sopHttp.get<ApiResponse<SopSubprocess[]>>(
-      `${this.sopApiUrl}/${clientId}/subprocesses`,
-      {
+    this.sopHttp
+      .get<ApiResponse<SopSubprocess[]>>(`${this.sopApiUrl}/${clientId}/subprocesses`, {
         params: {
           parentId: String(parentId),
-          includeInactive: 'false'
-        }
-      }
-    )
+          includeInactive: 'false',
+        },
+      })
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
-        next: response => {
-          if (version !== this.sopProcessVersion ||
-            this.sopClientId() !== clientId) return;
+        next: (response) => {
+          if (version !== this.sopProcessVersion || this.sopClientId() !== clientId) return;
 
           if (!response.success || !Array.isArray(response.data)) {
             this.sopError(response.message || 'Unable to load subprocesses.');
@@ -955,18 +1082,18 @@ if (grid) {
 
           this.sopSubprocessOptions.set(
             response.data
-              .filter(item => item.active === 1)
-              .map(item => ({
+              .filter((item) => item.active === 1)
+              .map((item) => ({
                 label: item.subProcess,
-                value: item.compiledId
-              }))
+                value: item.compiledId,
+              })),
           );
         },
         error: (error: HttpErrorResponse) => {
           if (version === this.sopProcessVersion) {
             this.sopError(error.error?.message || 'Unable to load subprocesses.');
           }
-        }
+        },
       });
   }
 
@@ -978,28 +1105,41 @@ if (grid) {
     const clientId = this.sopClientId();
     const processId = this.sopProcessId();
     if (!clientId || !processId || !subprocessId) return;
-    this.sopHttp.get<ApiResponse<SopActivity[]>>(`${this.sopApiUrl}/${clientId}/activities`, {
-      params: {
-        processId: String(processId),
-        subProcessId: String(subprocessId),
-        includeInactive: 'false'
-      }
-    }).pipe(takeUntilDestroyed(this.sopDestroyRef)).subscribe({
-      next: response => {
-        if (version !== this.sopSubprocessVersion || this.sopProcessId() !== processId || this.sopClientId() !== clientId) return;
-        if (!response.success || !Array.isArray(response.data)) {
-          this.sopError(response.message || 'Unable to load activities.');
-          return;
-        }
-        this.sopActivityOptions.set(response.data.filter(item => item.active === 1).map(item => ({
-          label: item.activityName,
-          value: item.aid
-        })));
-      },
-      error: (error: HttpErrorResponse) => {
-        if (version === this.sopSubprocessVersion) this.sopError(error.error?.message || 'Unable to load activities.');
-      }
-    });
+    this.sopHttp
+      .get<ApiResponse<SopActivity[]>>(`${this.sopApiUrl}/${clientId}/activities`, {
+        params: {
+          processId: String(processId),
+          subProcessId: String(subprocessId),
+          includeInactive: 'false',
+        },
+      })
+      .pipe(takeUntilDestroyed(this.sopDestroyRef))
+      .subscribe({
+        next: (response) => {
+          if (
+            version !== this.sopSubprocessVersion ||
+            this.sopProcessId() !== processId ||
+            this.sopClientId() !== clientId
+          )
+            return;
+          if (!response.success || !Array.isArray(response.data)) {
+            this.sopError(response.message || 'Unable to load activities.');
+            return;
+          }
+          this.sopActivityOptions.set(
+            response.data
+              .filter((item) => item.active === 1)
+              .map((item) => ({
+                label: item.activityName,
+                value: item.aid,
+              })),
+          );
+        },
+        error: (error: HttpErrorResponse) => {
+          if (version === this.sopSubprocessVersion)
+            this.sopError(error.error?.message || 'Unable to load activities.');
+        },
+      });
   }
 
   // ----------------------- SOP API OPERATIONS -----------------------
@@ -1010,7 +1150,13 @@ if (grid) {
     inputElement.value = '';
     if (!files.length) return;
 
-    if (files.some(file => !file.name.toLowerCase().endsWith('.pdf') || (file.type && file.type !== 'application/pdf'))) {
+    if (
+      files.some(
+        (file) =>
+          !file.name.toLowerCase().endsWith('.pdf') ||
+          (file.type && file.type !== 'application/pdf'),
+      )
+    ) {
       this.sopError('Only PDF files are allowed.');
       return;
     }
@@ -1042,9 +1188,7 @@ if (grid) {
       this.showMessage('warn', 'Process Required', 'Please select a process.');
       return;
     }
-    const selectedProcess = this.sopProcesses().find(
-      item => item.compiledId === processId
-    );
+    const selectedProcess = this.sopProcesses().find((item) => item.compiledId === processId);
 
     const processPsid = selectedProcess?.psid;
 
@@ -1068,18 +1212,18 @@ if (grid) {
     }
 
     // Resolve selected dropdown names
-    const processName = this.sopProcessOptions()
-      .find(item => item.value === processId)?.label ?? '';
+    const processName =
+      this.sopProcessOptions().find((item) => item.value === processId)?.label ?? '';
 
-    const subProcessName = this.sopSubprocessOptions()
-      .find(item => item.value === subProcessId)?.label ?? '';
+    const subProcessName =
+      this.sopSubprocessOptions().find((item) => item.value === subProcessId)?.label ?? '';
 
-    const activityName = this.sopActivityOptions()
-      .find(item => item.value === activityId)?.label ?? '';
+    const activityName =
+      this.sopActivityOptions().find((item) => item.value === activityId)?.label ?? '';
 
     // Prepare multipart/form-data payload
     const payload = new FormData();
-    files.forEach(file => payload.append('Files', file, file.name));
+    files.forEach((file) => payload.append('Files', file, file.name));
     payload.append('ClientId', String(clientId));
     payload.append('ProcessId', String(processPsid));
     payload.append('SubProcessId', String(subProcessId));
@@ -1093,35 +1237,38 @@ if (grid) {
     this.isUploadingSOP.set(true);
 
     // Call Add SOP API
-    this.sopHttp.post<ApiResponse<unknown>>(this.sopEndpoint, payload).pipe(
-      takeUntilDestroyed(this.sopDestroyRef),
-      finalize(() => this.isUploadingSOP.set(false))
-    ).subscribe({
-      next: response => {
-        if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+    this.sopHttp
+      .post<ApiResponse<unknown>>(this.sopEndpoint, payload)
+      .pipe(
+        takeUntilDestroyed(this.sopDestroyRef),
+        finalize(() => this.isUploadingSOP.set(false)),
+      )
+      .subscribe({
+        next: (response) => {
+          if (version !== this.documentListVersion || clientId !== this.clientId()) return;
 
-        if (!response?.success) {
-          this.sopError(response?.message || 'Unable to upload SOP.');
-          return;
-        }
+          if (!response?.success) {
+            this.sopError(response?.message || 'Unable to upload SOP.');
+            return;
+          }
 
-        this.onSopProcessChange(null);
-        this.sopFiles.set([]);
-        this.clearFileInput('sopFile');
+          this.onSopProcessChange(null);
+          this.sopFiles.set([]);
+          this.clearFileInput('sopFile');
 
-        this.showMessage(
-          'success',
-          'SOP Added',
-          response.message || 'SOP uploaded successfully.'
-        );
+          this.showMessage(
+            'success',
+            'SOP Added',
+            response.message || 'SOP uploaded successfully.',
+          );
 
-        this.sopGrid?.page.set(1);
-        this.sopGrid?.reload();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.sopError(this.httpError(error, 'Unable to upload SOP.'));
-      }
-    });
+          this.sopGrid?.page.set(1);
+          this.sopGrid?.reload();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.sopError(this.httpError(error, 'Unable to upload SOP.'));
+        },
+      });
   }
 
   viewSOP(doc: SopDocument): void {
@@ -1142,30 +1289,38 @@ if (grid) {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingSOP.set(true);
-        this.sopHttp.delete<ApiResponse<unknown>>(`${this.sopEndpoint}/${doc.id}`).pipe(
-          takeUntilDestroyed(this.sopDestroyRef),
-          finalize(() => this.isDeletingSOP.set(false))
-        ).subscribe({
-          next: response => {
-            if (version !== this.documentListVersion || clientId !== this.clientId()) return;
-            if (!response?.success) {
-              this.sopError(response?.message || 'Unable to delete SOP.');
-              return;
-            }
-            this.showMessage('success', 'SOP Deleted', response.message || 'SOP deleted successfully.');
-            const grid = this.sopGrid;
-
-          if (grid) {
-            if (grid.rows().length === 1 && grid.page() > 1) {
-              grid.page.set(grid.page() - 1);
+        this.sopHttp
+          .delete<ApiResponse<unknown>>(`${this.sopEndpoint}/${doc.id}`)
+          .pipe(
+            takeUntilDestroyed(this.sopDestroyRef),
+            finalize(() => this.isDeletingSOP.set(false)),
+          )
+          .subscribe({
+            next: (response) => {
+              if (version !== this.documentListVersion || clientId !== this.clientId()) return;
+              if (!response?.success) {
+                this.sopError(response?.message || 'Unable to delete SOP.');
+                return;
               }
+              this.showMessage(
+                'success',
+                'SOP Deleted',
+                response.message || 'SOP deleted successfully.',
+              );
+              const grid = this.sopGrid;
 
-             grid.reload();
-            }
-          },
-          error: (error: HttpErrorResponse) => this.sopError(this.httpError(error, 'Unable to delete SOP.'))
-        });
-      }
+              if (grid) {
+                if (grid.rows().length === 1 && grid.page() > 1) {
+                  grid.page.set(grid.page() - 1);
+                }
+
+                grid.reload();
+              }
+            },
+            error: (error: HttpErrorResponse) =>
+              this.sopError(this.httpError(error, 'Unable to delete SOP.')),
+          });
+      },
     });
   }
 
@@ -1186,13 +1341,13 @@ if (grid) {
   private showMessage(
     severity: 'success' | 'warn' | 'error',
     summary: string,
-    detail: string
+    detail: string,
   ): void {
     this.messageService.add({
       severity,
       summary,
       detail,
-      life: 1000
+      life: 1000,
     });
   }
 }
