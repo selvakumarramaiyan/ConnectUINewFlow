@@ -88,8 +88,9 @@
 
       <!-- Documents -->
       @case ('documents') {
-      <app-client-documents [clientId]="editingId()" [clientName]="clientLabel()" [(documents)]="documents"
-        [readOnly]="readOnly()" />
+      <!-- <app-client-documents [clientId]="editingId()" [clientName]="clientLabel()" [(documents)]="documents"
+        [readOnly]="readOnly()" /> -->
+      <app-document-landing [clientId]="editingId()" [clientName]="clientLabel()" [readOnly]="readOnly()" />
       }
 
       <!-- Work Force -->

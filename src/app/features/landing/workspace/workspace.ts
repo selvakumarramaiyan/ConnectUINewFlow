@@ -14,6 +14,7 @@ import { ProductionList } from '../../connect/production/production-list/product
 import { CapaTracker } from '../../connect/capa/capa-tracker/capa-tracker';
 import { Button } from 'primeng/button';
 import { MyDashboard } from '../../connect/myDashboard/my-dashboard/my-dashboard';
+import { DocumentLanding } from "../../connect/documents/document-landing/document-landing";
 
 type WorkspaceTab =
   | 'dashboard'
@@ -42,13 +43,13 @@ const ADD_MODE_TABS: WorkspaceTab[] = ['demographics', 'documents', 'workforce']
   standalone: true,
   imports: [
     ToastModule,
-    ClientDocuments,
     ClientAssign,
     ClientlistAddupdate,
     ProductionList,
     CapaTracker,
     Button,
     MyDashboard,
+    DocumentLanding,
   ],
   providers: [MessageService],
   templateUrl: './workspace.html',
