@@ -48,8 +48,8 @@ const ADD_MODE_TABS: WorkspaceTab[] = ['demographics', 'documents', 'workforce']
     ProductionList,
     CapaTracker,
     Button,
-    MyDashboard
-],
+    MyDashboard,
+  ],
   providers: [MessageService],
   templateUrl: './workspace.html',
   styleUrl: './workspace.scss',
@@ -183,8 +183,6 @@ export class Workspace {
   ];
 
   readonly activeMenu = computed(() => this.menus.find((menu) => menu.id === this.activeTab()));
-
-  
 
   constructor() {
     // Reset workspace when the mode or the loaded client changes

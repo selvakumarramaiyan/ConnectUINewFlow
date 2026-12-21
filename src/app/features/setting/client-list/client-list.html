@@ -2,21 +2,26 @@
 <p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
 
 <div class="space-y-2">
-    <!-- Page Header -->
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-[22px] font-medium text-[#7c1ac5]">
-            Client List
-        </h1>
-        <p-button label="Add Client" icon="pi pi-plus" (onClick)="addClient()" />
-    </div>
+  <!-- Page Header -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-[22px] font-medium text-[#7c1ac5]">Client List</h1>
+    <p-button label="Add Client" icon="pi pi-plus" (onClick)="addClient()" />
+  </div>
 
-    <!-- Global API Table -->
-    <app-global-table [endpoint]="endpoint" 
-        searchPlaceholder="Search clients..." exportFileName="CONNECT_Clients.xlsx" (actionClick)="onAction($event)">
-
-        <p-button gridToolbar icon="pi pi-file-excel" severity="success" ariaLabel="Export Excel"
-            styleClass="connect-action-export" (onClick)="exportExcel()" />
-
-    </app-global-table>
-
+  <!-- Global API Table -->
+  <app-global-table
+    [endpoint]="endpoint"
+    searchPlaceholder="Search clients..."
+    exportFileName="CONNECT_Clients.xlsx"
+    (actionClick)="onAction($event)"
+  >
+    <p-button
+      gridToolbar
+      icon="pi pi-file-excel"
+      severity="success"
+      ariaLabel="Export Excel"
+      styleClass="connect-action-export"
+      (onClick)="exportExcel()"
+    />
+  </app-global-table>
 </div>
