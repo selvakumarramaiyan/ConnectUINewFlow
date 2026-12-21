@@ -8,7 +8,6 @@ import { ClientDocument } from '../../../core/interface/client/client.models';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { ClientAssign } from '../../setting/client-assign/client-assign';
-import { ClientDocuments } from '../../setting/clientlist-addupdate/client-documents/client-documents';
 import { ClientlistAddupdate } from '../../setting/clientlist-addupdate/clientlist-addupdate';
 import { ProductionList } from '../../connect/production/production-list/production-list';
 import { CapaTracker } from '../../connect/capa/capa-tracker/capa-tracker';
