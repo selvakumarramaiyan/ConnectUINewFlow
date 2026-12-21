@@ -1,4 +1,3 @@
-
 import { Component, DestroyRef, EventEmitter, HostListener, Input, Output, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
@@ -21,12 +20,16 @@ import { ClientSelectionService } from '../../core/services/client-selection.ser
 })
 
 export class Sidebar {
+  // Dependencies
   private readonly router = inject(Router);
   private readonly sessionState = inject(SessionStateService);
-  private _collapsed = false;
   private readonly clientSelection = inject(ClientSelectionService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly softSkillsService = inject(SoftSkillsService);
 
-  // Sidebar collapse is controlled by MainLayout
+  // Inputs and Outputs
+  private _collapsed = false;
+
   @Input()
   set collapsed(value: boolean) {
     this._collapsed = value;
@@ -39,51 +42,33 @@ export class Sidebar {
 
   @Output() menuSelected = new EventEmitter<void>();
 
-  // Role-based sidebar projects
+  // Role-Based Sidebar Projects
   readonly projects = computed<SidebarProject[]>(() => {
-
     const baseProjects = getSidebarProjectsByRole(
-      this.sessionState.userRole(),       
-        this.clientSelection.hasSelectedClient()
-
+      this.sessionState.userRole(),
+      this.clientSelection.hasSelectedClient()
     );
-
     const dynamicItems = this.softSkillsItems();
 
     return baseProjects.map(project => {
-
-      if (project.id !== 'learn-hub') {
-        return project;
-      }
+      if (project.id !== 'learn-hub') return project;
 
       return {
         ...project,
-        items: this.mergeSoftSkillsItems(
-          project.items,
-          dynamicItems
-        )
+        items: this.mergeSoftSkillsItems(project.items, dynamicItems)
       };
     });
   });
 
-  // Sidebar menu state
+  // Sidebar State
   readonly activeProject = signal<string | null>(null);
   readonly openPath = signal<string[]>([]);
-
-  // Floating menu state for collapsed sidebar
   readonly flyoutProject = signal<SidebarProject | null>(null);
   readonly flyoutOrigin = signal<CdkOverlayOrigin | null>(null);
-
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly softSkillsService = inject(SoftSkillsService);
-
-  private readonly resourceMenuId =
-    'learn-hub-soft-skills-resource-center';
-
   readonly softSkillsItems = signal<SidebarMenuItem[]>([]);
   readonly loadingSoftSkillsSidebar = signal(false);
 
-  // CDK overlay positions
+  // CDK Overlay Positions
   readonly flyoutPositions: ConnectedPosition[] = [
     {
       originX: 'end',
@@ -102,10 +87,9 @@ export class Sidebar {
       offsetY: 0
     }
   ];
-  private sidebarRequestVersion = 0;
 
+  // Initialization and Reactive Effects
   constructor() {
-    // Update menu when route changes
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -116,73 +100,49 @@ export class Sidebar {
         this.syncMenuWithRoute(event.urlAfterRedirects);
       });
 
-    // Update menu when logged-in role changes
     effect(() => {
       const availableProjects = this.projects();
 
-      // Avoid tracking menu state Signals
       untracked(() => {
         const activeId = this.activeProject();
-
-        // Remove selection if no longer permitted
         if (activeId && !availableProjects.some(project => project.id === activeId)) {
           this.activeProject.set(null);
           this.openPath.set([]);
         }
 
         const currentFlyout = this.flyoutProject();
-          if (currentFlyout) {
+        if (currentFlyout) {
           const updatedProject = availableProjects.find(project => project.id === currentFlyout.id);
-
           if (updatedProject) {
             this.flyoutProject.set(updatedProject);
           } else {
             this.closeFlyout();
           }
-        // Open project matching current route
-        this.syncMenuWithRoute(this.router.url);
 
-        // Default to first permitted project
-        if (!this.activeProject() && availableProjects.length > 0) {
-          this.activeProject.set(availableProjects[0].id);
+          this.syncMenuWithRoute(this.router.url);
+          if (!this.activeProject() && availableProjects.length > 0) {
+            this.activeProject.set(availableProjects[0].id);
+          }
         }
-      }
+      });
     });
-  });
 
     effect(() => {
-
-      const hasLearnHubAccess =
-        getSidebarProjectsByRole(
-          this.sessionState.userRole()
-        ).some(project => project.id === 'learn-hub');
+      const hasLearnHubAccess = getSidebarProjectsByRole(
+        this.sessionState.userRole()
+      ).some(project => project.id === 'learn-hub');
 
       untracked(() => {
-
         if (hasLearnHubAccess) {
           this.loadSoftSkillsSidebar();
         } else {
           this.softSkillsItems.set([]);
         }
-
       });
     });
-
-    // // Refresh LearnHub sidebar after successful training changes
-    // this.softSkillsService.sidebarRefresh$
-    //   .pipe(takeUntilDestroyed(this.destroyRef))
-    //   .subscribe(() => {
-    //     const hasLearnHubAccess = getSidebarProjectsByRole(
-    //       this.sessionState.userRole()
-    //     ).some(project => project.id === 'learn-hub');
-
-    //     if (hasLearnHubAccess) {
-    //       this.loadSoftSkillsSidebar();
-    //     }
-    //   });
   }
 
-  // Open project normally or display floating menu
+  // Project Navigation
   toggleProject(project: SidebarProject, origin: CdkOverlayOrigin): void {
     if (this.collapsed) {
       if (this.flyoutProject()?.id === project.id) {
@@ -207,7 +167,7 @@ export class Sidebar {
     return this.activeProject() === id;
   }
 
-  // Only one nested menu path remains open
+  // Nested Menu Navigation
   toggleMenu(item: SidebarMenuItem, ancestors: string[]): void {
     if (!item.children?.length) return;
 
@@ -231,7 +191,7 @@ export class Sidebar {
     return `submenu-${id}`;
   }
 
-  // Close floating menu after navigation
+  // Flyout Actions
   onMenuSelected(): void {
     this.closeFlyout();
     this.menuSelected.emit();
@@ -247,7 +207,7 @@ export class Sidebar {
     this.closeFlyout();
   }
 
-  // Expand parent menus for active route
+  // Active Route Synchronization
   private syncMenuWithRoute(url: string): void {
     const cleanUrl = url.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
 
@@ -261,8 +221,6 @@ export class Sidebar {
     }
   }
 
-  // Find nested menu path
-
   private findMenuPath(
     items: SidebarMenuItem[],
     route: string,
@@ -272,12 +230,7 @@ export class Sidebar {
       if (item.route === route) return ancestors;
 
       if (item.children?.length) {
-        const found = this.findMenuPath(
-          item.children,
-          route,
-          [...ancestors, item.id]
-        );
-
+        const found = this.findMenuPath(item.children, route, [...ancestors, item.id]);
         if (found !== null) return found;
       }
     }
@@ -285,34 +238,23 @@ export class Sidebar {
     return null;
   }
 
-
-
+  // LearnHub Dynamic Menu
   private mergeSoftSkillsItems(
     items: SidebarMenuItem[],
     dynamicItems: SidebarMenuItem[]
   ): SidebarMenuItem[] {
-
     return items.map(item => {
-
       if (item.id === 'learn-hub-soft-skills') {
-
         return {
           ...item,
-          children: [
-            ...dynamicItems,
-            ...(item.children ?? [])
-          ]
+          children: [...dynamicItems, ...(item.children ?? [])]
         };
       }
 
       if (item.children?.length) {
-
         return {
           ...item,
-          children: this.mergeSoftSkillsItems(
-            item.children,
-            dynamicItems
-          )
+          children: this.mergeSoftSkillsItems(item.children, dynamicItems)
         };
       }
 
@@ -320,46 +262,28 @@ export class Sidebar {
     });
   }
 
-
   loadSoftSkillsSidebar(): void {
-   // const version = ++this.sidebarRequestVersion;
-
     this.loadingSoftSkillsSidebar.set(true);
 
     this.softSkillsService.getSidebar()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
-        //  if (version !== this.sidebarRequestVersion) return;
-
           this.loadingSoftSkillsSidebar.set(false);
 
           if (!response.success) {
-            console.error(
-              'Unable to load Soft Skills sidebar:',
-              response.message
-            );
+            console.error('Unable to load Soft Skills sidebar:', response.message);
             return;
           }
 
-          const items = buildSoftSkillsResourceMenu(
-            response.data ?? []
-          );
-
+          const items = buildSoftSkillsResourceMenu(response.data ?? []);
           this.softSkillsItems.set(items);
           this.syncMenuWithRoute(this.router.url);
         },
         error: error => {
-          //if (version !== this.sidebarRequestVersion) return;
-
           this.loadingSoftSkillsSidebar.set(false);
-
-          console.error(
-            'Soft Skills sidebar API failed:',
-            error
-          );
+          console.error('Soft Skills sidebar API failed:', error);
         }
       });
   }
-
 }

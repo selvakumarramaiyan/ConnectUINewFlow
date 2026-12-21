@@ -39,7 +39,7 @@ interface AssignedClientsResponse {
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink,  FormsModule, SelectModule],
+  imports: [RouterLink, FormsModule, SelectModule],
   templateUrl: './header.html',
   styleUrl: './header.scss'
 })
@@ -126,7 +126,7 @@ export class Header {
   });
 
   constructor() {
-     // Load Profile Details
+    // Load Profile Details
     effect(() => {
       const userId = Number(this.sessionState.userId());
 
@@ -137,22 +137,22 @@ export class Header {
         this.clearProfilePhoto();
       }
     });
-   effect(() => {
-  const userId = Number(this.sessionState.userId());
+    effect(() => {
+      const userId = Number(this.sessionState.userId());
 
-  if (
-    Number.isSafeInteger(userId) &&
-    userId > 0 &&
-    this.canSelectClient()
-  ) {
-    this.loadClients(userId);
-  } else {
-    ++this.clientRequestVersion;
-    this.clientOptions.set([]);
-    this.clientSelection.clear();
-    this.isLoadingClients.set(false);
-  }
-});
+      if (
+        Number.isSafeInteger(userId) &&
+        userId > 0 &&
+        this.canSelectClient()
+      ) {
+        this.loadClients(userId);
+      } else {
+        ++this.clientRequestVersion;
+        this.clientOptions.set([]);
+        this.clientSelection.clear();
+        this.isLoadingClients.set(false);
+      }
+    });
     this.destroyRef.onDestroy(() => {
       this.clearProfilePhoto();
     });
@@ -187,64 +187,64 @@ export class Header {
       }
     });
   }
-   
- // Load Assigned Clients
-private loadClients(userId: number): void {
-  const version = ++this.clientRequestVersion;
 
-  this.isLoadingClients.set(true);
-  this.clientOptions.set([]);
+  // Load Assigned Clients
+  private loadClients(userId: number): void {
+    const version = ++this.clientRequestVersion;
 
-  this.http.get<AssignedClientsResponse>(
-    `${environment.apiBaseUrl}/api/user-client-assignments`,
-    {
-      params: {
-        userId: userId.toString(),
-        active: 'true'
+    this.isLoadingClients.set(true);
+    this.clientOptions.set([]);
+
+    this.http.get<AssignedClientsResponse>(
+      `${environment.apiBaseUrl}/api/user-client-assignments`,
+      {
+        params: {
+          userId: userId.toString(),
+          active: 'true'
+        }
       }
-    }
-  ).pipe(
-    takeUntilDestroyed(this.destroyRef),
-    finalize(() => {
-      if (version === this.clientRequestVersion) {
-        this.isLoadingClients.set(false);
+    ).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        if (version === this.clientRequestVersion) {
+          this.isLoadingClients.set(false);
+        }
+      })
+    ).subscribe({
+      next: response => {
+        if (
+          version !== this.clientRequestVersion ||
+          Number(this.sessionState.userId()) !== userId ||
+          !this.canSelectClient()
+        ) {
+          return;
+        }
+
+        const clients = (response.data ?? [])
+          .flatMap(item => item.clients ?? []);
+
+        const uniqueClients = Array.from(
+          new Map(
+            clients.map(client => [
+              client.id,
+              {
+                id: client.id,
+                name: client.name
+              }
+            ])
+          ).values()
+        ).sort((a, b) => a.name.localeCompare(b.name));
+
+        this.clientOptions.set(uniqueClients);
+      },
+      error: error => {
+        if (version !== this.clientRequestVersion) return;
+
+        console.error('Client list load failed:', error);
+        this.clientOptions.set([]);
       }
-    })
-  ).subscribe({
-    next: response => {
-      if (
-        version !== this.clientRequestVersion ||
-        Number(this.sessionState.userId()) !== userId ||
-        !this.canSelectClient()
-      ) {
-        return;
-      }
-
-      const clients = (response.data ?? [])
-        .flatMap(item => item.clients ?? []);
-
-      const uniqueClients = Array.from(
-        new Map(
-          clients.map(client => [
-            client.id,
-            {
-              id: client.id,
-              name: client.name
-            }
-          ])
-        ).values()
-      ).sort((a, b) => a.name.localeCompare(b.name));
-
-      this.clientOptions.set(uniqueClients);
-    },
-    error: error => {
-      if (version !== this.clientRequestVersion) return;
-
-      console.error('Client list load failed:', error);
-      this.clientOptions.set([]);
-    }
-  });
-}
+    });
+  }
 
   // Handle Client Selection
   onClientChange(clientId: number | null): void {
