@@ -1,14 +1,33 @@
-
 import {
-  Component, DestroyRef, Input, OnChanges, OnInit,
-  Output, EventEmitter, SimpleChanges, inject, signal, computed,
-  input
+  Component,
+  DestroyRef,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  EventEmitter,
+  SimpleChanges,
+  inject,
+  signal,
+  computed,
+  input,
 } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, finalize, of, startWith, switchMap, from as rxFrom } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  of,
+  startWith,
+  switchMap,
+  from as rxFrom,
+} from 'rxjs';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
@@ -52,6 +71,10 @@ export interface GridPagedResult<T> {
   actions: GridAction[];
   filters: GridFilter[];
   items: T[];
+
+  // Optional report totals
+  totals?: Record<string, unknown> | null;
+
   page: number;
   pageSize: number;
   totalCount: number;
@@ -70,8 +93,8 @@ export interface GridFilter {
   field: string;
   label: string;
   inputType: 'text' | 'number' | 'date' | 'dropdown' | 'checkbox' | 'hidden' | string;
-  format?: string | null;            // 'MM' | 'YYYY'
-  dropdownFunction?: string | null;  // key into dropdownResolvers
+  format?: string | null; // 'MM' | 'YYYY'
+  dropdownFunction?: string | null; // key into dropdownResolvers
   isRequired: boolean;
   defaultValue?: string | null;
 }
@@ -82,22 +105,19 @@ export interface DropdownOption {
 }
 
 export type DropdownResolver = (
-  filters: Readonly<Record<string, unknown>>
-) => Observable<DropdownOption[]> |
-  Promise<DropdownOption[]> |
-  DropdownOption[];
+  filters: Readonly<Record<string, unknown>>,
+) => Observable<DropdownOption[]> | Promise<DropdownOption[]> | DropdownOption[];
 
 @Component({
   selector: 'app-global-table',
   standalone: true,
   imports: [CommonModule, FormsModule, TableModule, TagModule, SelectModule, DatePickerModule],
   templateUrl: './global-table.html',
-  styleUrl: './global-table.scss'
+  styleUrl: './global-table.scss',
 })
-
 export class GlobalTable<T extends Record<string, any> = Record<string, any>>
-  implements OnInit, OnChanges {
-
+  implements OnInit, OnChanges
+{
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -120,7 +140,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   readonly additionalParams = input<Record<string, string | number | boolean>>({});
 
   readonly visibleFilters = computed(() =>
-    this.filters().filter(f => f.inputType?.toLowerCase() !== 'hidden')
+    this.filters().filter((f) => f.inputType?.toLowerCase() !== 'hidden'),
   );
 
   private readonly filterChange$ = new Subject<void>();
@@ -135,6 +155,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   readonly columns = signal<GridColumn[]>([]);
   readonly actions = signal<GridAction[]>([]);
   readonly rows = signal<T[]>([]);
+
+  // NEW: Optional report totals
+  readonly totals = signal<Record<string, unknown> | null>(null);
+
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -146,12 +170,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   readonly sortDirection = signal<SortDirection>('asc');
 
   readonly from = computed(() =>
-    this.totalCount() === 0 ? 0 : (this.page() - 1) * this.pageSize + 1
+    this.totalCount() === 0 ? 0 : (this.page() - 1) * this.pageSize + 1,
   );
 
-  readonly to = computed(() =>
-    Math.min(this.page() * this.pageSize, this.totalCount())
-  );
+  readonly to = computed(() => Math.min(this.page() * this.pageSize, this.totalCount()));
 
   readonly pages = computed(() => {
     const total = this.totalPages();
@@ -159,10 +181,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     const start = Math.max(1, Math.min(current - 2, total - 4));
     const end = Math.min(total, start + 4);
 
-    return Array.from(
-      { length: Math.max(0, end - start + 1) },
-      (_, i) => start + i
-    );
+    return Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => start + i);
   });
 
   private readonly reload$ = new Subject<void>();
@@ -182,11 +201,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     //End
 
     this.search$
-      .pipe(
-        debounceTime(400),
-        distinctUntilChanged(),
-        takeUntilDestroyed(this.destroyRef)
-      )
+      .pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.page.set(1);
         this.reload();
@@ -205,24 +220,22 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
           this.loading.set(true);
           this.error.set(null);
 
-          return this.http.get<GridApiResponse<T>>(
-            this.endpoint,
-            { params: this.buildParams() }
-          ).pipe(
-            catchError((error: HttpErrorResponse) => {
-              this.error.set(
-                error.error?.message || 'Unable to load records. Please try again.'
-              );
-              return of(null);
-            }),
-            finalize(() => this.loading.set(false))
-          );
+          return this.http
+            .get<GridApiResponse<T>>(this.endpoint, { params: this.buildParams() })
+            .pipe(
+              catchError((error: HttpErrorResponse) => {
+                this.error.set(error.error?.message || 'Unable to load records. Please try again.');
+                return of(null);
+              }),
+              finalize(() => this.loading.set(false)),
+            );
         }),
-        takeUntilDestroyed(this.destroyRef)
+        takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(response => {
+      .subscribe((response) => {
         if (!response) {
           this.rows.set([]);
+          this.totals.set(null);
           this.totalCount.set(0);
           this.totalPages.set(0);
           return;
@@ -231,6 +244,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         if (!response.success || !response.data) {
           this.error.set(response.message || 'Unable to retrieve records.');
           this.rows.set([]);
+          this.totals.set(null);
           this.totalCount.set(0);
           this.totalPages.set(0);
           return;
@@ -245,6 +259,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         this.initFilters(data.filters ?? []);
         //End
         this.rows.set(data.items ?? []);
+
+        // Optional report totals
+        this.totals.set(data.totals && Object.keys(data.totals).length > 0 ? data.totals : null);
+
         this.page.set(data.page);
         this.pageSize = data.pageSize;
         this.totalCount.set(data.totalCount);
@@ -318,24 +336,21 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     this.actionClick.emit({
       method: action.method,
-      row
+      row,
     });
   }
 
   visibleActions(row: T): GridAction[] {
-    return this.actions().filter(action =>
-      this.isClickableAction(action) &&
-      (
-        !action.hideWhen ||
-        this.getValue(row, action.hideWhen.field) !== action.hideWhen.equals
-      )
+    return this.actions().filter(
+      (action) =>
+        this.isClickableAction(action) &&
+        (!action.hideWhen || this.getValue(row, action.hideWhen.field) !== action.hideWhen.equals),
     );
   }
 
-
   // Resolve API metadata fields against actual JSON item properties.
   // Example: userId -> user_ID and firstName -> first_Name
-  getValue(row: T, field: string): any {
+  getValue(row: Record<string, unknown>, field: string): any {
     return field.split('.').reduce((value: any, segment) => {
       if (value == null || typeof value !== 'object') return undefined;
 
@@ -343,12 +358,9 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         return value[segment];
       }
 
-      const normalize = (text: string) =>
-        text.replace(/_/g, '').toLowerCase();
+      const normalize = (text: string) => text.replace(/_/g, '').toLowerCase();
 
-      const matchedKey = Object.keys(value).find(
-        key => normalize(key) === normalize(segment)
-      );
+      const matchedKey = Object.keys(value).find((key) => normalize(key) === normalize(segment));
 
       return matchedKey ? value[matchedKey] : undefined;
     }, row);
@@ -358,7 +370,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     return value === null || value === undefined || value === '';
   }
 
-  displayValue(row: T, column: GridColumn): string {
+  displayValue(row: Record<string, unknown>, column: GridColumn): string {
     const value = this.getValue(row, column.field);
 
     if (this.isEmpty(value)) return '-';
@@ -387,35 +399,45 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         if (column.field.toLowerCase() === 'active') {
           if (value === 1 || value === '1') return 'Yes';
           if (value === 0 || value === '0') return 'No';
+          if (value !== 1 || value !== '1') return 'No';
         }
 
-        return typeof value === 'number'
-          ? value.toLocaleString('en-IN')
-          : String(value);
+        return typeof value === 'number' ? value.toLocaleString('en-IN') : String(value);
       }
 
       default:
-         if (column.field.toLowerCase() === 'active') {
+        if (column.field.toLowerCase() === 'active') {
           if (value === 1 || value === '1') return 'Yes';
           if (value === 0 || value === '0') return 'No';
+          if (value !== 1 || value !== '1') return 'No';
         }
         return String(value);
     }
   }
 
+  // Display optional report totals using existing column formatting.
+  displayTotalValue(row: Record<string, unknown>, column: GridColumn): string {
+    const value = this.getValue(row, column.field);
+
+    if (this.isEmpty(value)) {
+      return '';
+    }
+
+    return this.displayValue(row, column);
+  }
+
   readonly mainFilters = computed(() =>
-    this.visibleFilters().filter(
-      f => f.inputType.toLowerCase() !== 'checkbox'
-    )
+    this.visibleFilters().filter((f) => f.inputType.toLowerCase() !== 'checkbox'),
   );
 
   readonly checkboxFilters = computed(() =>
-    this.visibleFilters().filter(
-      f => f.inputType.toLowerCase() === 'checkbox'
-    )
+    this.visibleFilters().filter((f) => f.inputType.toLowerCase() === 'checkbox'),
   );
 
-  getBadgeSeverity(row: T, column: GridColumn): 'success' | 'danger' | 'info' | 'warn' | 'secondary' {
+  getBadgeSeverity(
+    row: T,
+    column: GridColumn,
+  ): 'success' | 'danger' | 'info' | 'warn' | 'secondary' {
     const value = this.getValue(row, column.field);
 
     if (typeof value === 'boolean') {
@@ -442,7 +464,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     // Additional and existing extra parameters
     const baseParams = {
       ...this.additionalParams(),
-      ...this.extraParams
+      ...this.extraParams,
     };
 
     for (const [key, value] of Object.entries(baseParams)) {
@@ -452,9 +474,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     }
 
     // Pagination
-    params = params
-      .set('page', this.page())
-      .set('pageSize', this.pageSize);
+    params = params.set('page', this.page()).set('pageSize', this.pageSize);
 
     // Global Search
     if (this.search().trim()) {
@@ -463,9 +483,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     // Sorting
     if (this.sortBy()) {
-      params = params
-        .set('sortBy', this.sortBy())
-        .set('sortDirection', this.sortDirection());
+      params = params.set('sortBy', this.sortBy()).set('sortDirection', this.sortDirection());
     }
 
     // Dynamic Filters
@@ -482,9 +500,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
       const serialized = this.serializeFilter(f, values[f.field]);
 
-      params = serialized !== null
-        ? params.set(f.field, serialized)
-        : params.delete(f.field);
+      params = serialized !== null ? params.set(f.field, serialized) : params.delete(f.field);
     }
 
     return params;
@@ -499,33 +515,33 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     const columns = this.columns();
 
     // Excel columns
-    worksheet.columns = columns.map(column => ({
+    worksheet.columns = columns.map((column) => ({
       header: column.header,
       key: column.field,
-      width: 22
+      width: 22,
     }));
 
     // CONNECT dark purple header
     const headerRow = worksheet.getRow(1);
     headerRow.height = 20;
 
-    headerRow.eachCell(cell => {
+    headerRow.eachCell((cell) => {
       cell.fill = {
         type: 'pattern',
         pattern: 'solid',
-        fgColor: { argb: 'FF54258B' }
+        fgColor: { argb: 'FF54258B' },
       };
 
       cell.font = {
         name: 'Calibri',
         size: 10,
         bold: true,
-        color: { argb: 'FFFFFFFF' }
+        color: { argb: 'FFFFFFFF' },
       };
 
       cell.alignment = {
         vertical: 'middle',
-        horizontal: 'center'
+        horizontal: 'center',
       };
     });
 
@@ -540,9 +556,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
         // Phone - remove formatting and preserve leading zeros
         if (fieldName === 'phone' || fieldName === 'phonenumber') {
-          cell.value = value == null || value === ''
-            ? null
-            : String(value).replace(/\D/g, '');
+          cell.value = value == null || value === '' ? null : String(value).replace(/\D/g, '');
 
           cell.numFmt = '@';
         }
@@ -554,17 +568,14 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
         // Number columns
         else if (column.type === 'number') {
-          const numberValue = typeof value === 'number'
-            ? value
-            : Number(String(value).replace(/,/g, '').trim());
+          const numberValue =
+            typeof value === 'number' ? value : Number(String(value).replace(/,/g, '').trim());
 
           if (Number.isFinite(numberValue)) {
             cell.value = numberValue;
 
             // Integer: 201, Decimal: 1250.50
-            cell.numFmt = Number.isInteger(numberValue)
-              ? '0'
-              : '#,##0.00';
+            cell.numFmt = Number.isInteger(numberValue) ? '0' : '#,##0.00';
           } else {
             cell.value = String(value);
           }
@@ -584,34 +595,30 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
         // Other columns
         else {
-          cell.value = value instanceof Date
-            ? value.toISOString()
-            : typeof value === 'object'
-              ? JSON.stringify(value)
-              : value as string | number | boolean;
+          cell.value =
+            value instanceof Date
+              ? value.toISOString()
+              : typeof value === 'object'
+                ? JSON.stringify(value)
+                : (value as string | number | boolean);
         }
 
         cell.alignment = {
           vertical: 'middle',
-          horizontal: column.type === 'number' ? 'right' : 'left'
+          horizontal: column.type === 'number' ? 'right' : 'left',
         };
       });
     }
 
     // Freeze the header row (no filters)
-    worksheet.views = [
-      { state: 'frozen', ySplit: 1 }
-    ];
+    worksheet.views = [{ state: 'frozen', ySplit: 1 }];
 
     // Generate Excel file
     const buffer = await workbook.xlsx.writeBuffer();
 
-    const blob = new Blob(
-      [new Uint8Array(buffer)],
-      {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      }
-    );
+    const blob = new Blob([new Uint8Array(buffer)], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
 
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -643,11 +650,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
       const date = new Date(year, month - 1, day);
 
-      if (
-        date.getFullYear() === year &&
-        date.getMonth() === month - 1 &&
-        date.getDate() === day
-      ) {
+      if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) {
         return date;
       }
 
@@ -656,11 +659,8 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     const timestamp = Date.parse(text);
 
-    return Number.isNaN(timestamp)
-      ? null
-      : new Date(timestamp);
+    return Number.isNaN(timestamp) ? null : new Date(timestamp);
   }
-
 
   // ---------- Filters ----------
 
@@ -672,13 +672,11 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     this.filterValues.set({});
     this.dropdownOptions.set({});
     this.loadedDropdowns.clear();
-    Object.keys(this.filterDefaults).forEach(k => delete this.filterDefaults[k]);
+    Object.keys(this.filterDefaults).forEach((k) => delete this.filterDefaults[k]);
   }
 
-  readonly showGlobalSearch = computed(() =>
-    !this.visibleFilters().some(
-      f => f.field.toLowerCase() === 'search'
-    )
+  readonly showGlobalSearch = computed(
+    () => !this.visibleFilters().some((f) => f.field.toLowerCase() === 'search'),
   );
 
   isFilterDisabled(filter: GridFilter): boolean {
@@ -688,9 +686,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     const values = this.filterValues();
 
-    return parentFields.some(parent =>
-      this.isEmpty(values[parent])
-    );
+    return parentFields.some((parent) => this.isEmpty(values[parent]));
   }
 
   // Runs on every response, but only seeds values the first time a field is seen.
@@ -702,7 +698,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     const initialParams = {
       ...this.additionalParams(),
-      ...this.extraParams
+      ...this.extraParams,
     };
 
     let seeded = false;
@@ -726,11 +722,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
           const alreadySent = initialParams[f.field];
 
-          const sent = alreadySent === null ||
-            alreadySent === undefined ||
-            alreadySent === ''
-            ? null
-            : String(alreadySent);
+          const sent =
+            alreadySent === null || alreadySent === undefined || alreadySent === ''
+              ? null
+              : String(alreadySent);
 
           if (wouldSend !== sent) {
             needsReload = true;
@@ -779,7 +774,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     const context = {
       ...this.additionalParams(),
       ...this.extraParams,
-      ...this.filterValues()
+      ...this.filterValues(),
     };
 
     const result = resolver(context);
@@ -797,16 +792,16 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
           return of([] as DropdownOption[]);
         }),
-        takeUntilDestroyed(this.destroyRef)
+        takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(options => {
+      .subscribe((options) => {
         if (this.dropdownRequestVersions.get(name) !== version) {
           return;
         }
 
-        this.dropdownOptions.update(current => ({
+        this.dropdownOptions.update((current) => ({
           ...current,
-          [name]: options ?? []
+          [name]: options ?? [],
         }));
       });
   }
@@ -820,10 +815,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     const dependentFields = this.filterDependencies[filter.field] ?? [];
 
-    this.filterValues.update(values => {
+    this.filterValues.update((values) => {
       const updated = {
         ...values,
-        [filter.field]: value
+        [filter.field]: value,
       };
 
       for (const field of dependentFields) {
@@ -835,14 +830,14 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     // Reload dependent dropdowns
     for (const field of dependentFields) {
-      const dependentFilter = this.filters().find(f => f.field === field);
+      const dependentFilter = this.filters().find((f) => f.field === field);
 
       if (dependentFilter?.dropdownFunction) {
         const name = dependentFilter.dropdownFunction;
 
-        this.dropdownOptions.update(options => ({
+        this.dropdownOptions.update((options) => ({
           ...options,
-          [name]: []
+          [name]: [],
         }));
 
         this.loadDropdown(dependentFilter, true);
@@ -859,17 +854,15 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     this.page.set(1);
 
     // Refresh dependent dropdown options
-    const dependentFields = new Set(
-      Object.values(this.filterDependencies).flat()
-    );
+    const dependentFields = new Set(Object.values(this.filterDependencies).flat());
 
     for (const field of dependentFields) {
-      const filter = this.filters().find(f => f.field === field);
+      const filter = this.filters().find((f) => f.field === field);
 
       if (filter?.dropdownFunction) {
-        this.dropdownOptions.update(options => ({
+        this.dropdownOptions.update((options) => ({
           ...options,
-          [filter.dropdownFunction!]: []
+          [filter.dropdownFunction!]: [],
         }));
 
         this.loadDropdown(filter, true);
@@ -914,10 +907,12 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     switch (f.inputType?.toLowerCase()) {
       case 'checkbox':
-        return value === true ||
+        return (
+          value === true ||
           value === 1 ||
           String(value).toLowerCase() === 'true' ||
-          String(value) === '1';
+          String(value) === '1'
+        );
 
       case 'number': {
         const numberValue = Number(value);
@@ -987,11 +982,12 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   isActive(value: unknown): boolean {
-    return value === true ||
+    return (
+      value === true ||
       value === 1 ||
       value === '1' ||
-      (typeof value === 'string' &&
-        value.toLowerCase() === 'true');
+      (typeof value === 'string' && value.toLowerCase() === 'true')
+    );
   }
 
   //END
@@ -999,12 +995,12 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     this.reload();
   }
 
-  //new alters 
+  //new alters
   // Group clickable actions by fieldName, preserving API order.
   actionColumns(): GridAction[] {
     const seen = new Set<string>();
 
-    return this.actions().filter(action => {
+    return this.actions().filter((action) => {
       if (!this.isClickableAction(action)) return false;
 
       const fieldName = action.fieldName?.trim();
@@ -1016,17 +1012,48 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     });
   }
 
-  // Return all actions belonging to a particular action column.
-  actionsForField(fieldName: string): GridAction[] {
-    return this.visibleActionsForField(fieldName);
-  }
+  actionsForField(fieldName: string, row: T): GridAction[] {
+    const userRole = localStorage.getItem('connect_user_role');
 
-  private visibleActionsForField(fieldName: string): GridAction[] {
-    return this.actions()
-      .filter(action =>
-        action.fieldName === fieldName &&
-        this.isClickableAction(action)
-      );
+    const fieldActions = this.actions().filter(
+      (action) => action.fieldName === fieldName && this.isClickableAction(action),
+    );
+
+    // Group actions by FieldName + Label
+    const groupedActions = new Map<string, GridAction[]>();
+
+    for (const action of fieldActions) {
+      const key = `${action.fieldName}_${action.label}`;
+
+      if (!groupedActions.has(key)) {
+        groupedActions.set(key, []);
+      }
+
+      groupedActions.get(key)!.push(action);
+    }
+
+    // Validate all conditions and return one action per group
+    return Array.from(groupedActions.values())
+      .filter((group) => {
+        return group.every((action) => {
+          if (!action.hideWhen) {
+            return true;
+          }
+
+          const { field, equals } = action.hideWhen;
+
+          // Role validation
+          if (field === 'AllowedRole') {
+            return String(userRole) === String(equals);
+          }
+
+          // Row-based validation
+          const fieldValue = this.getValue(row, field);
+
+          return String(fieldValue) !== String(equals);
+        });
+      })
+      .map((group) => group[0]);
   }
 
   // Distinguish clickable actions from presentation metadata.
@@ -1040,9 +1067,10 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
   // Get presentation metadata for a particular field.
   presentationAction(fieldName: string, type?: string): GridAction | undefined {
-    return this.actions().find(action =>
-      action.fieldName?.toLowerCase() === fieldName.toLowerCase() &&
-      (!type || action.type?.toLowerCase() === type.toLowerCase())
+    return this.actions().find(
+      (action) =>
+        action.fieldName?.toLowerCase() === fieldName.toLowerCase() &&
+        (!type || action.type?.toLowerCase() === type.toLowerCase()),
     );
   }
 
@@ -1057,20 +1085,17 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
     if (Number.isNaN(date.getTime())) return String(value);
 
-    return formatDate(
-      date,
-      action?.dateFormat || 'medium',
-      'en-US'
-    );
+    return formatDate(date, action?.dateFormat || 'medium', 'en-US');
   }
 
   // Get dynamic column width.
   actionColumnWidth(fieldName: string): string | null {
-    return this.actions().find(action =>
-      action.fieldName === fieldName &&
-      this.isClickableAction(action) &&
-      !!action.width
-    )?.width ?? null;
+    return (
+      this.actions().find(
+        (action) =>
+          action.fieldName === fieldName && this.isClickableAction(action) && !!action.width,
+      )?.width ?? null
+    );
   }
 
   // Check whether a field has presentation metadata.
@@ -1079,23 +1104,16 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   }
 
   // Get CSS style supplied by API and resolve conditional expressions.
-  actionCssStyle(
-    fieldName: string,
-    type: string,
-    row?: T
-  ): string {
-
+  actionCssStyle(fieldName: string, type: string, row?: T): string {
     const actions = this.actions().filter(
-      action =>
-        action.fieldName === fieldName &&
-        action.type?.toLowerCase() === type.toLowerCase()
+      (action) =>
+        action.fieldName === fieldName && action.type?.toLowerCase() === type.toLowerCase(),
     );
 
     if (!actions.length) return '';
 
     // Find the action matching the current row.
-    const matchingAction = actions.find(action => {
-
+    const matchingAction = actions.find((action) => {
       if (!action.hideWhen?.field || !row) {
         return true;
       }
@@ -1110,18 +1128,14 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     const cssClass = matchingAction.cssClass;
 
     // Support existing backend conditional CSS expressions.
-    const match = cssClass.match(
-      /^value\s*==\s*(\d+)\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"$/
-    );
+    const match = cssClass.match(/^value\s*==\s*(\d+)\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"$/);
 
     if (match && row) {
       const [, expectedValue, trueStyle, falseStyle] = match;
 
       const value = this.getValue(row, fieldName);
 
-      return String(value) === expectedValue
-        ? trueStyle
-        : falseStyle;
+      return String(value) === expectedValue ? trueStyle : falseStyle;
     }
 
     return cssClass;
