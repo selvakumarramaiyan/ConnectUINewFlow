@@ -116,7 +116,8 @@ export type DropdownResolver = (
   styleUrl: './global-table.scss',
 })
 export class GlobalTable<T extends Record<string, any> = Record<string, any>>
-  implements OnInit, OnChanges {
+  implements OnInit, OnChanges
+{
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -189,9 +190,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   readonly appliedFilterValues = signal<Record<string, unknown>>({});
   readonly appliedSearch = signal('');
   readonly filterErrors = signal<Record<string, string>>({});
-  readonly isManualSearch = computed(() =>
-    this.mainFilters().length > 0
-  );
+  readonly isManualSearch = computed(() => this.mainFilters().length > 0);
 
   ngOnInit(): void {
     this.sortBy.set(this.defaultSortBy);
@@ -688,7 +687,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     const values = {
       ...this.additionalParams(),
       ...this.extraParams,
-      ...this.filterValues()
+      ...this.filterValues(),
     };
 
     const errors: Record<string, string> = {};
@@ -697,14 +696,11 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
       const value = values[filter.field];
 
       const isEmpty =
-        value === null ||
-        value === undefined ||
-        (typeof value === 'string' && !value.trim());
+        value === null || value === undefined || (typeof value === 'string' && !value.trim());
 
       // Required field validation
       if (filter.isRequired && isEmpty) {
-        errors[filter.field] =
-          `${filter.label} is required.`;
+        errors[filter.field] = `${filter.label} is required.`;
 
         continue;
       }
@@ -713,24 +709,16 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
       if (isEmpty) continue;
 
       // Number validation
-      if (
-        filter.inputType.toLowerCase() === 'number' &&
-        !Number.isFinite(Number(value))
-      ) {
-        errors[filter.field] =
-          `${filter.label} must be a valid number.`;
+      if (filter.inputType.toLowerCase() === 'number' && !Number.isFinite(Number(value))) {
+        errors[filter.field] = `${filter.label} must be a valid number.`;
       }
 
       // Date validation
       if (
         filter.inputType.toLowerCase() === 'date' &&
-        (
-          !(value instanceof Date) ||
-          Number.isNaN(value.getTime())
-        )
+        (!(value instanceof Date) || Number.isNaN(value.getTime()))
       ) {
-        errors[filter.field] =
-          `${filter.label} must be a valid date.`;
+        errors[filter.field] = `${filter.label} must be a valid date.`;
       }
     }
     this.filterErrors.set(errors);
@@ -753,7 +741,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
   // the request that was already sent, reload once so the data matches the UI.
   private initFilters(filters: GridFilter[]): void {
     const appliedValues = {
-      ...this.appliedFilterValues()
+      ...this.appliedFilterValues(),
     };
 
     const values = { ...this.filterValues() };
@@ -778,7 +766,6 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
         this.filterDefaults[f.field] = parsed;
         appliedValues[f.field] = parsed;
 
-
         seeded = true;
 
         if (f.inputType?.toLowerCase() !== 'hidden') {
@@ -801,7 +788,6 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     if (seeded) {
       this.filterValues.set(values);
       this.appliedFilterValues.set(appliedValues);
-
     }
 
     for (const f of filters) {
@@ -919,7 +905,7 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     }
 
     this.appliedFilterValues.set({
-      ...this.filterValues()
+      ...this.filterValues(),
     });
 
     this.appliedSearch.set(this.search().trim());
@@ -931,25 +917,22 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
     if (this.loading()) return;
 
     const defaults = {
-      ...this.filterDefaults
+      ...this.filterDefaults,
     };
 
     this.filterValues.set(defaults);
     this.search.set('');
     this.filterErrors.set({});
 
-    const dependentFields = new Set(
-      Object.values(this.filterDependencies).flat()
-    );
+    const dependentFields = new Set(Object.values(this.filterDependencies).flat());
 
     for (const field of dependentFields) {
-      const filter = this.filters()
-        .find(f => f.field === field);
+      const filter = this.filters().find((f) => f.field === field);
 
       if (filter?.dropdownFunction) {
-        this.dropdownOptions.update(options => ({
+        this.dropdownOptions.update((options) => ({
           ...options,
-          [filter.dropdownFunction!]: []
+          [filter.dropdownFunction!]: [],
         }));
 
         this.loadDropdown(filter, true);
@@ -1131,7 +1114,11 @@ export class GlobalTable<T extends Record<string, any> = Record<string, any>>
 
           // Role validation
           if (field === 'AllowedRole') {
-            return String(userRole) === String(equals);
+            const allowedRoles = String(equals)
+              .split(',')
+              .map((role) => role.trim());
+
+            return allowedRoles.includes(String(userRole));
           }
 
           // Row-based validation
