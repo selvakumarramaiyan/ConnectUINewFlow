@@ -25,41 +25,37 @@
     <div class="border-b border-[#f0ebf7] bg-[linear-gradient(90deg,#fff,#fcf9ff)] px-3 py-4 sm:px-5">
       <div class="overflow-x-auto">
         <div class="min-w-[780px]">
-          <!-- Stepper Menus -->
-          <div class="grid grid-cols-8 gap-2">
-            @for (menu of menus; track menu.id) {
+          <!-- -------------------- STEPPER MENUS -------------------- -->
+          <div class="grid grid-flow-col auto-cols-fr gap-2">
+            @for (menu of menus(); track menu.id) {
             <button type="button" (click)="selectTab(menu.id)" [disabled]="!isTabEnabled(menu.id)"
               [attr.aria-pressed]="activeTab() === menu.id" [title]="menu.description"
               class="group flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-lg border-0 bg-transparent text-center disabled:cursor-not-allowed disabled:opacity-40">
-              <!-- Step Icon -->
+
               <span
                 class="grid h-9 w-9 shrink-0 place-items-center rounded-full transition-all duration-200 sm:h-10 sm:w-10 xl:h-11 xl:w-11"
-                [class]="
-                      activeTab() === menu.id
-                        ? 'bg-[#7c1ac5] text-white shadow-[0_3px_10px_rgba(124,26,197,0.18)]'
-                        : 'bg-[#f2f2f5] text-[#9ca3af] group-hover:bg-[#f3e8ff] group-hover:text-[#7c1ac5]'
-                    ">
+                [class]="activeTab() === menu.id
+          ? 'bg-[#7c1ac5] text-white shadow-[0_3px_10px_rgba(124,26,197,0.18)]'
+          : 'bg-[#f2f2f5] text-[#9ca3af] group-hover:bg-[#f3e8ff] group-hover:text-[#7c1ac5]'">
                 <i [class]="menu.icon + ' !text-[17px]'"></i>
               </span>
 
-              <!-- Step Label -->
               <span class="min-w-0 text-center text-[11px] font-semibold leading-tight transition-colors xl:text-[13px]"
-                [class]="
-                      activeTab() === menu.id
-                        ? 'text-[#7c1ac5]'
-                        : 'text-[#8490a3] group-hover:text-[#7c1ac5]'
-                    ">
+                [class]="activeTab() === menu.id
+          ? 'text-[#7c1ac5]'
+          : 'text-[#8490a3] group-hover:text-[#7c1ac5]'">
                 {{ menu.label }}
               </span>
             </button>
             }
           </div>
 
-          <!-- Stepper Indicator -->
-          <div class="mt-4 grid grid-cols-8 gap-2">
-            @for (menu of menus; track menu.id) {
+          <!-- -------------------- STEPPER INDICATOR -------------------- -->
+          <div class="mt-4 grid grid-flow-col auto-cols-fr gap-2">
+            @for (menu of menus(); track menu.id) {
             <div class="h-1 rounded-full transition-colors duration-200"
-              [class]="activeTab() === menu.id ? 'bg-[#7c1ac5]' : 'bg-[#f0e7fa]'"></div>
+              [class]="activeTab() === menu.id ? 'bg-[#7c1ac5]' : 'bg-[#f0e7fa]'">
+            </div>
             }
           </div>
         </div>
@@ -83,7 +79,9 @@
 
       <!-- Production -->
       @case ('production') {
+      @if (canViewProduction()) {
       <app-production-list [editId]="editingId()" [ClientName]="clientName()" />
+      }
       }
 
       <!-- Documents -->
@@ -105,6 +103,7 @@
 
       <!-- Billing -->
       @case ('billing') {
+      @if (canViewBilling()) {
       <div
         class="flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-dashed border-[#e9e3f2] p-6">
         <div class="grid h-16 w-16 place-items-center rounded-2xl bg-purple-50 text-[#7c1ac5]">
@@ -121,6 +120,7 @@
           Coming Soon
         </span>
       </div>
+      }
       }
 
       <!-- Reports -->
