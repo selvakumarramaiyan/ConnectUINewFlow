@@ -1,4 +1,3 @@
-
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,6 +16,7 @@ import { CryptoService } from '../../../core/security/crypto.service';
 import { LoginApiResponse, LoginResponseDto } from '../../../core/auth/models/login.model';
 import { UserRole } from '../../../core/enums/user-role.enum';
 import { PasswordRecoveryStateService } from '../../../core/services/password-recovery.service';
+import { ALL_APP_ROLES } from '../../../core/constants/role-permissions';
 
 @Component({
   selector: 'app-login',
@@ -175,42 +175,37 @@ export class Login {
 
   // Complete login when MFA is not required
   private async completeLogin(response: LoginResponseDto): Promise<void> {
+    // -------------------- TOKEN VALIDATION --------------------
     if (!response.accessToken || !response.refreshToken) {
       this.showMessage('error', 'Login Failed', 'Authentication tokens were not returned by the API.');
       return;
     }
 
+    // -------------------- ROLE VALIDATION --------------------
     const role = Number(response.userRole);
 
-    const allowedRoles: number[] = [
-      UserRole.SuperAdmin,
-      UserRole.User,
-      UserRole.Client,
-      UserRole.Manager,
-      UserRole.LMSAdmin
-    ];
-
-    if (!allowedRoles.includes(role)) {
+    if (!Number.isSafeInteger(role) || !ALL_APP_ROLES.includes(role as UserRole)) {
       this.sessionState.clearSession();
       this.showMessage('warn', 'Access Not Configured', `Application permissions are not configured for role ${role}.`);
       return;
     }
 
+    // -------------------- SAVE SESSION & NAVIGATION --------------------
     try {
       this.sessionState.setSession(response);
-
-      const navigated = await this.router.navigateByUrl('/app/connect/home');
+      const navigated = await this.router.navigateByUrl('/app', { replaceUrl: true });
 
       if (!navigated) {
         this.sessionState.clearSession();
-        this.showMessage('error', 'Navigation Failed', 'Dashboard navigation was cancelled.');
+        this.showMessage('error', 'Navigation Failed', 'Home navigation was cancelled.');
       }
     } catch (error) {
       this.sessionState.clearSession();
-      console.error('Dashboard navigation error:', error);
-      this.showMessage('error', 'Navigation Failed', 'Unable to open the dashboard.');
+      console.error('Home navigation error:', error);
+      this.showMessage('error', 'Navigation Failed', 'Unable to open the home page.');
     }
   }
+
 
   // Handle login API errors
   private handleLoginError(error: HttpErrorResponse): void {

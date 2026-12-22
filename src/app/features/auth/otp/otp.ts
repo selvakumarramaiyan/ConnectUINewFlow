@@ -1,4 +1,3 @@
-
 import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -15,6 +14,7 @@ import { LoginMfaStateService } from '../../../core/services/login-mfa-state.ser
 import { UserRole } from '../../../core/enums/user-role.enum';
 import { PasswordRecoveryStateService } from '../../../core/services/password-recovery.service';
 import { PasswordSetRequest, PasswordSetResponse } from '../../../core/interface/password-recovery.models';
+import { ALL_APP_ROLES } from '../../../core/constants/role-permissions';
 
 interface ResendOtpResponse {
   data: {
@@ -289,62 +289,43 @@ export class Otp implements OnInit {
 
   // Save tokens after MFA verification and navigate to dashboard
   private async completeLogin(response: LoginResponseDto): Promise<void> {
-    const role = Number(response.userRole);
-
-    const allowedRoles: number[] = [
-      UserRole.SuperAdmin,
-      UserRole.User,
-      UserRole.Client,
-      UserRole.Manager
-    ];
-
-    if (!allowedRoles.includes(role)) {
-      this.showMessage(
-        'warn',
-        'Access Not Configured',
-        `Application permissions are not configured for role ${role}.`
-      );
+    // -------------------- TOKEN VALIDATION --------------------
+    if (response.mfaRequired || !response.accessToken || !response.refreshToken) {
+      this.showMessage('error', 'Verification Incomplete', 'Authentication tokens were not returned.');
       return;
     }
 
+    // -------------------- ROLE VALIDATION --------------------
+    const role = Number(response.userRole);
+
+    if (!Number.isSafeInteger(role) || !ALL_APP_ROLES.includes(role as UserRole)) {
+      this.showMessage('warn', 'Access Not Configured', `Application permissions are not configured for role ${role}.`);
+      return;
+    }
+
+    // -------------------- COMPLETE MFA LOGIN --------------------
     this.isCompleted.set(true);
     this.stopTimer();
 
     try {
-      // Save JWT only after successful MFA verification
       this.sessionState.setSession(response);
       this.loginMfaState.clear();
       this.otpForm.reset();
 
-      const dashboardUrl = role === UserRole.Client
-        ? '/app/connect-portal/dashboard'
-        : '/app/connect/dashboard';
+      this.showMessage('success', 'Login Successful', 'MFA verification completed successfully.');
 
-      this.showMessage(
-        'success',
-        'Login Successful',
-        'MFA verification completed successfully.'
-      );
-
-      // Show success message for 3 seconds
       this.redirectTimer = setTimeout(async () => {
         try {
-          const navigated = await this.router.navigateByUrl(dashboardUrl, {
-            replaceUrl: true
-          });
+          const navigated = await this.router.navigateByUrl('/app', { replaceUrl: true });
 
           if (!navigated) {
-            throw new Error('Dashboard navigation was cancelled.');
+            throw new Error('Home navigation was cancelled.');
           }
         } catch (error) {
-          console.error('Dashboard navigation error:', error);
+          console.error('MFA navigation error:', error);
           this.sessionState.clearSession();
           this.isCompleted.set(false);
-          this.showMessage(
-            'error',
-            'Navigation Failed',
-            'Unable to open the dashboard. Please sign in again.'
-          );
+          this.showMessage('error', 'Navigation Failed', 'Unable to open the home page. Please sign in again.');
         }
       }, 1000);
     } catch (error) {

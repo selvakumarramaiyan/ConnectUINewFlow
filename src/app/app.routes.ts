@@ -1,83 +1,7 @@
-import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
-import { SessionStateService } from './core/services/session-state.service';
-import { UserRole } from './core/enums/user-role.enum';
-import { SIDEBAR_PROJECTS } from './layouts/data/sidebar-menu.data';
-import { SidebarMenuItem } from './core/interface/sidebar-menu.models';
+import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
-
-// ROLE PERMISSIONS
-const SUPER_ADMIN_ONLY: UserRole[] = [UserRole.SuperAdmin];
-
-const CONNECT_ROLES: UserRole[] = [UserRole.SuperAdmin, UserRole.Manager, UserRole.User];
-
-const CONNECT_ANALYTICS_ROLES: UserRole[] = [UserRole.SuperAdmin, UserRole.Manager];
-
-const CONNECT_PORTAL_ROLES: UserRole[] = [UserRole.SuperAdmin, UserRole.Client];
-
-const LMS_ADMIN_ROLES: UserRole[] = [UserRole.SuperAdmin, UserRole.LMSAdmin];
-
-const LEARN_HUB_ROLES: UserRole[] = [
-  UserRole.SuperAdmin,
-  UserRole.Auditor,
-  UserRole.User,
-  UserRole.Client,
-  UserRole.TeamLead,
-  UserRole.Manager,
-  UserRole.LMSAdmin,
-  UserRole.Bot,
-  UserRole.PracticeLead,
-];
-
-// GENERATED SIDEBAR ROUTES
-function getMenuAllowedRoles(path: string): UserRole[] {
-  if (path.startsWith('connect/setting/')) return SUPER_ADMIN_ONLY;
-  if (path.startsWith('connect/analytics/')) return CONNECT_ANALYTICS_ROLES;
-  if (path.startsWith('connect/')) return CONNECT_ROLES;
-  if (path.startsWith('connect-portal/')) return CONNECT_PORTAL_ROLES;
-
-  if (
-    path.startsWith('learn-hub/') &&
-    (path.includes('/soft-skills-training-setting/') ||
-      path.includes('/menu-setting/') ||
-      path.endsWith('/menu-setting'))
-  )
-    return LMS_ADMIN_ROLES;
-
-  if (path.startsWith('learn-hub/')) return LEARN_HUB_ROLES;
-  return [];
-}
-
-// APPLICATION LANDING GUARD
-const appLandingGuard: CanActivateFn = () => {
-  const router = inject(Router);
-  const session = inject(SessionStateService);
-
-  if (!session.isAuthenticated()) {
-    return router.createUrlTree(['/login']);
-  }
-
-  switch (session.userRole()) {
-    case UserRole.Client:
-      return router.createUrlTree(['/app/connect-portal/dashboard']);
-
-    case UserRole.SuperAdmin:
-    case UserRole.Manager:
-    case UserRole.User:
-      return router.createUrlTree(['/app/connect/home']);
-
-    case UserRole.LMSAdmin:
-    case UserRole.Auditor:
-    case UserRole.TeamLead:
-    case UserRole.PracticeLead:
-    case UserRole.Bot:
-      return router.createUrlTree(['/app/learn-hub/dashboard']);
-
-    default:
-      return router.createUrlTree(['/access-denied']);
-  }
-};
+import { CONNECT_ROLES, SUPER_ADMIN_ONLY, LMS_ADMIN_ROLES, LEARN_HUB_ROLES } from './core/constants/role-permissions';
 
 // APPLICATION ROUTES
 export const routes: Routes = [
@@ -137,6 +61,7 @@ export const routes: Routes = [
     loadComponent: () => import('./layouts/main-layout/main-layout').then((m) => m.MainLayout),
 
     children: [
+      { path: '', pathMatch: 'full', redirectTo: 'connect/home' },
       // CONNECT - Home
       {
         path: 'connect/home',
