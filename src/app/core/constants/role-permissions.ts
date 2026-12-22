@@ -7,8 +7,12 @@ export const ALL_APP_ROLES: readonly UserRole[] = [
 ];
 
 // ROUTE PERMISSIONS
-export const CONNECT_ROLES: readonly UserRole[] = ALL_APP_ROLES;
-export const LEARN_HUB_ROLES: readonly UserRole[] = ALL_APP_ROLES;
+export const CONNECT_ROLES: readonly UserRole[] = ALL_APP_ROLES.filter(
+  role => role !== UserRole.LMSAdmin
+);
+export const LEARN_HUB_ROLES: readonly UserRole[] = ALL_APP_ROLES.filter(
+  role => role !== UserRole.Client
+);
 export const SUPER_ADMIN_ONLY: readonly UserRole[] = [UserRole.SuperAdmin];
 export const LMS_ADMIN_ROLES: readonly UserRole[] = [UserRole.SuperAdmin, UserRole.LMSAdmin];
 export const CONNECT_ANALYTICS_ROLES: readonly UserRole[] = [UserRole.SuperAdmin, UserRole.Manager];

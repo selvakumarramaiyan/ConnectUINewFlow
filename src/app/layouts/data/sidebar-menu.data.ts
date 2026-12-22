@@ -261,6 +261,18 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
 // --------------------------- PROJECT ROLE ACCESS ---------------------------
 function getAllowedProjectIds(role: UserRole): readonly string[] {
   if (!ALL_APP_ROLES.includes(role)) return [];
+
+  // -------------------- LMS ADMIN --------------------
+  if (role === UserRole.LMSAdmin) {
+    return ['learn-hub', 'user-profile'];
+  }
+
+  // -------------------- CLIENT --------------------
+  if (role === UserRole.Client) {
+    return ['connect', 'user-profile'];
+  }
+
+  // -------------------- OTHER ROLES --------------------
   return ['connect', 'learn-hub', 'user-profile'];
 }
 
