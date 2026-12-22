@@ -248,6 +248,8 @@ export class ClientProcesses implements OnInit, OnChanges {
             response?.message || 'Process saved successfully.');
           this.cancelProcessEdit();
           this.loadProcesses();
+          this.grid?.page.set(1);
+          this.grid?.reload();
         },
         error: (error: HttpErrorResponse) => {
           if (version !== this.requestVersion) return;
@@ -292,6 +294,15 @@ export class ClientProcesses implements OnInit, OnChanges {
                 response?.message || 'Process deleted successfully.');
               if (this.editingProcessId() === compiledId) this.cancelProcessEdit();
               this.loadProcesses();
+
+              const grid = this.grid;
+              if (grid) {
+                if (grid.rows().length === 1 && grid.page() > 1) {
+                  grid.page.set(grid.page() - 1);
+                }
+
+                grid.reload();
+              }
             },
             error: (error: HttpErrorResponse) => {
               if (version !== this.requestVersion) return;

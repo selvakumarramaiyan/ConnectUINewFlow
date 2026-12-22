@@ -23,12 +23,12 @@
             </div>
         </div>
         <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-            <label for="sopActivity" class="sm:col-span-4">Activity <span class="text-red-500">*</span></label>
+            <label for="sopActivity" class="sm:col-span-4">Activity</label>
             <div class="min-w-0 sm:col-span-8">
                 <p-select inputId="sopActivity" [options]="sopActivityOptions()" optionLabel="label" optionValue="value"
                     [ngModel]="sopActivityId()" (ngModelChange)="sopActivityId.set($event)"
-                    placeholder="Select activity" [disabled]="!sopSubprocessId()" [filter]="true" [showClear]="true"
-                    appendTo="body" size="small" [fluid]="true" />
+                    placeholder="Select activity (Optional)" [disabled]="!sopSubprocessId()" [filter]="true"
+                    [showClear]="true" appendTo="body" size="small" [fluid]="true" />
             </div>
         </div>
         <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
@@ -47,6 +47,16 @@
                 </label>
                 <input id="sopFile" type="file" accept=".pdf,application/pdf" multiple class="sr-only"
                     (change)="onSopFileSelected($event)" />
+            </div>
+        </div>
+
+        <!-- Description (Optional) -->
+        <div class="grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-12 sm:gap-3">
+            <label for="sopDescription" class="pt-2 sm:col-span-4">Description</label>
+            <div class="min-w-0 sm:col-span-8">
+                <textarea pInputTextarea id="sopDescription" rows="3" maxlength="1000" [ngModel]="sopDescription()"
+                    (ngModelChange)="sopDescription.set($event)" placeholder="Enter description (Optional)"
+                    class="w-full rounded-lg border border-[#d1d9e6] px-3 py-2 text-[13px]"></textarea>
             </div>
         </div>
     </div>

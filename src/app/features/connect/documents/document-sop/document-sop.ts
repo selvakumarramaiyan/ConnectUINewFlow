@@ -1,16 +1,15 @@
 import { Component, DestroyRef, ViewChild, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
-import { environment } from '../../../../../environments/environment';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ApiResponse } from '../../../../core/auth/models/api-response.model';
-import { SopActivity, SopDocument, SopOption, SopProcess, SopServerRecord, SopSubprocess } from '../../../../core/interface/client/client-document.models';
+import { SopDocument, SopOption, SopProcess, SopServerRecord } from '../../../../core/interface/client/client-document.models';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
+import { ClientDocumentApiService, DocumentKind } from '../../../../core/services/client-document-api.service';
 
 @Component({
   selector: 'app-document-sop',
@@ -21,17 +20,11 @@ import { GlobalTable, GridActionEvent } from '../../../../shared/components/glob
 })
 export class DocumentSop {
   private readonly messageService = inject(MessageService);
-
   private readonly confirmationService = inject(ConfirmationService);
-
-  private readonly sopHttp = inject(HttpClient);
-
+  private readonly documentApi = inject(ClientDocumentApiService);
   private readonly sopDestroyRef = inject(DestroyRef);
-
   readonly clientId = input<number>(0);
-
   readonly clientName = input<string>('');
-
   readonly readOnly = input<boolean>(false);
 
   private httpError(error: HttpErrorResponse, fallback: string): string {
@@ -52,18 +45,17 @@ export class DocumentSop {
   }
 
   private get sopEndpoint(): string {
-    return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sops`;
+    return this.documentApi.endpoint(this.clientId(), 'sops');
   }
 
   @ViewChild('sopGrid')
   sopGrid?: GlobalTable<SopServerRecord>;
-
   readonly sopGridEndpoint = computed(() => `${this.sopEndpoint}/grid`);
-
   readonly sopGridParams = {
     includeInactive: false,
   };
 
+  // Grid actions
   onSopAction(event: GridActionEvent<Record<string, any>>): void {
     const record = event.row as SopServerRecord;
 
@@ -105,41 +97,26 @@ export class DocumentSop {
   }
 
   private documentListVersion = 0;
-
   readonly isDeletingSOP = signal(false);
-
-  private readonly sopApiUrl = `${environment.apiBaseUrl}/api/Clients`;
-
   private sopRequestVersion = 0;
-
   private sopProcessVersion = 0;
-
   private sopSubprocessVersion = 0;
-
   readonly sopClientId = signal<number | null>(null);
-
   readonly sopProcessId = signal<number | null>(null);
-
   readonly sopSubprocessId = signal<number | null>(null);
-
   readonly sopActivityId = signal<number | null>(null);
-
+  readonly sopDescription = signal('');
   readonly sopFiles = signal<File[]>([]);
-
   readonly isUploadingSOP = signal(false);
-
   readonly sopProcessOptions = signal<SopOption[]>([]);
-
   private readonly sopProcesses = signal<SopProcess[]>([]);
-
   readonly sopSubprocessOptions = signal<SopOption[]>([]);
-
   readonly sopActivityOptions = signal<SopOption[]>([]);
-
   readonly sopClientOptions = computed<SopOption[]>(() =>
     this.clientId() > 0 ? [{ label: this.clientName(), value: this.clientId() }] : [],
   );
 
+  // Cascading dropdowns
   onSopClientChange(clientId: number | null): void {
     const version = ++this.sopRequestVersion;
     ++this.sopProcessVersion;
@@ -153,10 +130,7 @@ export class DocumentSop {
     this.sopSubprocessOptions.set([]);
     this.sopActivityOptions.set([]);
     if (!clientId || clientId !== this.clientId()) return;
-    this.sopHttp
-      .get<ApiResponse<SopProcess[]>>(`${this.sopApiUrl}/${clientId}/processes`, {
-        params: { includeInactive: 'false' },
-      })
+    this.documentApi.getSopProcesses(clientId)
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
         next: (response) => {
@@ -202,13 +176,7 @@ export class DocumentSop {
       return;
     }
 
-    this.sopHttp
-      .get<ApiResponse<SopSubprocess[]>>(`${this.sopApiUrl}/${clientId}/subprocesses`, {
-        params: {
-          parentId: String(parentId),
-          includeInactive: 'false',
-        },
-      })
+    this.documentApi.getSopSubprocesses(clientId, parentId)
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
         next: (response) => {
@@ -244,14 +212,7 @@ export class DocumentSop {
     const clientId = this.sopClientId();
     const processId = this.sopProcessId();
     if (!clientId || !processId || !subprocessId) return;
-    this.sopHttp
-      .get<ApiResponse<SopActivity[]>>(`${this.sopApiUrl}/${clientId}/activities`, {
-        params: {
-          processId: String(processId),
-          subProcessId: String(subprocessId),
-          includeInactive: 'false',
-        },
-      })
+    this.documentApi.getSopActivities(clientId, processId, subprocessId)
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
         next: (response) => {
@@ -305,6 +266,7 @@ export class DocumentSop {
     this.sopFiles.set(files);
   }
 
+  // SOP upload
   addSOP(): void {
     if (this.isUploadingSOP()) return;
 
@@ -337,11 +299,6 @@ export class DocumentSop {
       return;
     }
 
-    if (!activityId) {
-      this.showMessage('warn', 'Activity Required', 'Please select an activity.');
-      return;
-    }
-
     if (!files.length) {
       this.showMessage('warn', 'SOP Required', 'Please select a SOP PDF.');
       return;
@@ -359,22 +316,24 @@ export class DocumentSop {
 
     // Prepare multipart/form-data payload
     const payload = new FormData();
-    files.forEach((file) => payload.append('Files', file, file.name));
+    files.forEach(file => payload.append('Files', file, file.name));
     payload.append('ClientId', String(clientId));
     payload.append('ProcessId', String(processPsid));
     payload.append('SubProcessId', String(subProcessId));
-    payload.append('ActivityId', String(activityId));
+    if (activityId !== null && activityId > 0) {
+      payload.append('ActivityId', String(activityId));
+    }
     payload.append('ProcessName', processName);
     payload.append('SubProcessName', subProcessName);
-    payload.append('ActivityName', activityName);
+    payload.append('ActivityName', activityId ? activityName : '');
+    payload.append('Description', this.sopDescription().trim());
     payload.append('Active', '1');
 
     const version = this.documentListVersion;
     this.isUploadingSOP.set(true);
 
     // Call Add SOP API
-    this.sopHttp
-      .post<ApiResponse<unknown>>(this.sopEndpoint, payload)
+    this.documentApi.addDocument(clientId, 'sops', payload)
       .pipe(
         takeUntilDestroyed(this.sopDestroyRef),
         finalize(() => this.isUploadingSOP.set(false)),
@@ -389,6 +348,7 @@ export class DocumentSop {
           }
 
           this.onSopProcessChange(null);
+          this.sopDescription.set('');
           this.sopFiles.set([]);
           this.clearFileInput('sopFile');
 
@@ -408,7 +368,7 @@ export class DocumentSop {
   }
 
   viewSOP(doc: SopDocument): void {
-    this.viewServerPdf(`${this.sopEndpoint}/${doc.id}/file`, doc.id, 'SOP');
+    this.viewServerPdf(doc.id, 'sops', 'SOP');
   }
 
   deleteSOP(doc: SopDocument): void {
@@ -425,8 +385,7 @@ export class DocumentSop {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingSOP.set(true);
-        this.sopHttp
-          .delete<ApiResponse<unknown>>(`${this.sopEndpoint}/${doc.id}`)
+        this.documentApi.deleteDocument(this.clientId(), 'sops', doc.id)
           .pipe(
             takeUntilDestroyed(this.sopDestroyRef),
             finalize(() => this.isDeletingSOP.set(false)),
@@ -464,11 +423,11 @@ export class DocumentSop {
     this.showMessage('error', 'SOP', detail);
   }
 
-  private viewServerPdf(url: string, id: number, category: string): void {
+  // PDF helpers
+  private viewServerPdf(id: number, kind: DocumentKind, category: string): void {
     if (!Number.isSafeInteger(id) || id <= 0) return;
     const tab = window.open('', '_blank');
-    this.sopHttp
-      .get(url, { responseType: 'blob' })
+    this.documentApi.getPdf(this.clientId(), kind, id)
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
         next: (blob: Blob) => {

@@ -1,16 +1,15 @@
 import { Component, DestroyRef, ViewChild, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
-import { environment } from '../../../../../environments/environment';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ApiResponse } from '../../../../core/auth/models/api-response.model';
-import { SopOption, SowProcess, SowRecord, SowRow, SowSaveResult } from '../../../../core/interface/client/client-document.models';
+import { SopOption, SowRecord, SowRow } from '../../../../core/interface/client/client-document.models';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
+import { ClientDocumentApiService } from '../../../../core/services/client-document-api.service';
 
 @Component({
   selector: 'app-document-sow',
@@ -21,17 +20,11 @@ import { GlobalTable, GridActionEvent } from '../../../../shared/components/glob
 })
 export class DocumentSow {
   private readonly messageService = inject(MessageService);
-
   private readonly confirmationService = inject(ConfirmationService);
-
-  private readonly sopHttp = inject(HttpClient);
-
+  private readonly documentApi = inject(ClientDocumentApiService);
   private readonly sopDestroyRef = inject(DestroyRef);
-
   readonly clientId = input<number>(0);
-
   readonly clientName = input<string>('');
-
   readonly readOnly = input<boolean>(false);
 
   private httpError(error: HttpErrorResponse, fallback: string): string {
@@ -52,18 +45,17 @@ export class DocumentSow {
   }
 
   private get sowEndpoint(): string {
-    return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/sows`;
+    return this.documentApi.endpoint(this.clientId(), 'sows');
   }
 
   @ViewChild('sowGrid')
   sowGrid?: GlobalTable<SowRecord>;
-
   readonly sowGridEndpoint = computed(() => `${this.sowEndpoint}/grid`);
-
   readonly sowGridParams = {
     includeInactive: false,
   };
 
+  // Grid actions
   onSowAction(event: GridActionEvent<Record<string, any>>): void {
     const record = event.row as SowRecord;
 
@@ -102,31 +94,20 @@ export class DocumentSow {
   }
 
   private sowListVersion = 0;
-
   readonly processOptions = signal<SopOption[]>([]);
-
   readonly selectedProcess = signal<number | null>(null);
-
   readonly editingSowId = signal<number | null>(null);
-
   readonly isSavingSow = signal(false);
-
   readonly isDeletingSow = signal(false);
-
   readonly billFTE = signal(false);
-
   readonly billHourly = signal(false);
-
   readonly billFlatFee = signal(false);
-
   readonly fteValue = signal<number | null>(null);
-
   readonly hourlyRate = signal<number | null>(null);
-
   readonly flatFee = signal<number | null>(null);
-
   readonly sowFiles = signal<File[]>([]);
 
+  // Client process lookup
   private reloadSowForClient(clientId: number): void {
     const version = ++this.sowListVersion;
     this.processOptions.set([]);
@@ -136,11 +117,7 @@ export class DocumentSow {
   }
 
   private loadSowProcesses(clientId: number, version: number): void {
-    this.sopHttp
-      .get<ApiResponse<SowProcess[]>>(
-        `${environment.apiBaseUrl}/api/Clients/${clientId}/processes`,
-        { params: { includeInactive: 'false' } },
-      )
+    this.documentApi.getSowProcesses(clientId)
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
         next: (response) => {
@@ -195,6 +172,7 @@ export class DocumentSow {
     };
   }
 
+  // SOW Add / Update
   addSOW(): void {
     if (this.isSavingSow() || this.isDeletingSow() || this.clientId() <= 0) return;
     const processId = this.selectedProcess();
@@ -236,11 +214,8 @@ export class DocumentSow {
       files.forEach((file) => formData.append('files', file, file.name));
     }
     const sowId = this.editingSowId();
-    const endpoint = isUpdate ? `${this.sowEndpoint}/${sowId}` : this.sowEndpoint;
-    const request = isUpdate
-      ? this.sopHttp.put<ApiResponse<SowSaveResult>>(endpoint, formData)
-      : this.sopHttp.post<ApiResponse<SowSaveResult>>(endpoint, formData);
     const clientId = this.clientId();
+    const request = this.documentApi.saveSow(clientId, formData, sowId);
     const version = this.sowListVersion;
     this.isSavingSow.set(true);
     request
@@ -272,8 +247,7 @@ export class DocumentSow {
   editSOW(row: SowRow): void {
     if (this.isSavingSow() || this.isDeletingSow()) return;
     const version = this.sowListVersion;
-    this.sopHttp
-      .get<ApiResponse<SowRecord>>(`${this.sowEndpoint}/${row.id}`)
+    this.documentApi.getSow(this.clientId(), row.id)
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
         next: (response) => {
@@ -318,10 +292,7 @@ export class DocumentSow {
   viewSOW(row: SowRow): void {
     if (!Number.isSafeInteger(row.id) || row.id <= 0) return;
     const pdfWindow = window.open('', '_blank');
-    this.sopHttp
-      .get(`${this.sowEndpoint}/${row.id}/file`, {
-        responseType: 'blob',
-      })
+    this.documentApi.getPdf(this.clientId(), 'sows', row.id)
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
         next: (blob: Blob) => {
@@ -365,8 +336,7 @@ export class DocumentSow {
         const clientId = this.clientId();
         const version = this.sowListVersion;
         this.isDeletingSow.set(true);
-        this.sopHttp
-          .delete<ApiResponse<unknown>>(`${this.sowEndpoint}/${row.id}`)
+        this.documentApi.deleteDocument(this.clientId(), 'sows', row.id)
           .pipe(
             takeUntilDestroyed(this.sopDestroyRef),
             finalize(() => this.isDeletingSow.set(false)),

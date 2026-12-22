@@ -326,6 +326,8 @@ export class ClientSubprocess implements OnInit, OnChanges {
             response?.message || 'Subprocess saved successfully.');
           this.cancelSubprocessEdit();
           this.loadSubprocesses();
+          this.grid?.page.set(1);
+          this.grid?.reload();
         },
         error: (error: HttpErrorResponse) => {
           if (version !== this.requestVersion) return;
@@ -370,6 +372,16 @@ export class ClientSubprocess implements OnInit, OnChanges {
                 response?.message || 'Subprocess deleted successfully.');
               if (this.editingSubprocessId() === compiledId) this.cancelSubprocessEdit();
               this.loadSubprocesses();
+
+              const grid = this.grid;
+
+              if (grid) {
+                if (grid.rows().length === 1 && grid.page() > 1) {
+                  grid.page.set(grid.page() - 1);
+                }
+
+                grid.reload();
+              }
             },
             error: (error: HttpErrorResponse) => {
               if (version !== this.requestVersion) return;
@@ -435,8 +447,10 @@ export class ClientSubprocess implements OnInit, OnChanges {
       case 'editSubProcess': this.editSubprocess(sub.compiledId); break;
       case 'deleteSubProcess': this.deleteSubprocess(sub.compiledId); break;
       default:
-        this.messages.add({ severity: 'warn', summary: 'Action Not Configured',
-          detail: `No handler is configured for ${event.method}.`, life: 1000 });
+        this.messages.add({
+          severity: 'warn', summary: 'Action Not Configured',
+          detail: `No handler is configured for ${event.method}.`, life: 1000
+        });
     }
   }
 
