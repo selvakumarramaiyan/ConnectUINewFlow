@@ -35,6 +35,7 @@ export class ClientSubprocess implements OnInit, OnChanges {
   private readonly messages = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly excelExport = inject(ExcelExportService);
+  readonly viewingSubprocessId = signal<number | null>(null);
 
   @Input() clientId = 0;
   @Input() readOnly = false;
@@ -52,12 +53,13 @@ export class ClientSubprocess implements OnInit, OnChanges {
   // Client-Specific Process Options
   readonly clientProcessOptions = computed(() =>
     this.processes()
-      .filter(item => item.active === 1)
+      .filter(item => item.active === 1 || item.compiledId === this.subprocessForm.controls.parentId.value)
       .map(item => ({
         label: item.process,
         value: item.compiledId
       }))
   );
+
   private readonly baseUrl = environment.apiBaseUrl;
   private get subprocessEndpoint(): string { return `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses`; }
   get subProcessesGridEndpoint(): string { return `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses/grid`; }
@@ -127,8 +129,11 @@ export class ClientSubprocess implements OnInit, OnChanges {
   }
 
   private applyReadOnly(): void {
-    if (this.readOnly) this.subprocessForm.disable({ emitEvent: false });
-    else this.subprocessForm.enable({ emitEvent: false });
+    if (this.readOnly || this.viewingSubprocessId() !== null) {
+      this.subprocessForm.disable({ emitEvent: false });
+    } else {
+      this.subprocessForm.enable({ emitEvent: false });
+    }
   }
 
   getFieldError(formType: 'subprocess', field: string): boolean {
@@ -226,12 +231,16 @@ export class ClientSubprocess implements OnInit, OnChanges {
       });
   }
 
-  editSubprocess(compiledId: number): void {
-    if (this.readOnly || this.loadingSubprocesses() || this.savingSubprocess()) return;
+  // -------------------- LOAD SUBPROCESS FOR VIEW / EDIT --------------------
+  editSubprocess(compiledId: number, viewOnly = false): void {
+    if ((!viewOnly && this.readOnly) || this.loadingSubprocesses() || this.savingSubprocess()) return;
     if (!Number.isSafeInteger(compiledId) || compiledId <= 0) return;
+
     const clientId = this.clientId;
     const version = this.requestVersion;
+
     this.loadingSubprocesses.set(true);
+
     this.http.get<ApiResponse<SubprocessRecord>>(`${this.subprocessEndpoint}/${compiledId}`)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -241,22 +250,27 @@ export class ClientSubprocess implements OnInit, OnChanges {
       )
       .subscribe({
         next: response => {
-          if (version !== this.requestVersion) return;
+          if (version !== this.requestVersion || clientId !== this.clientId) return;
+
           if (!response.success || !response.data) {
-            showMessage(this.messages, 'error', 'Load Failed',
-              response.message || 'Unable to load subprocess.');
+            showMessage(this.messages, 'error', 'Load Failed', response.message || 'Unable to load subprocess.');
             return;
           }
+
           const data = response.data;
+
           if (data.clientId !== clientId) {
-            showMessage(this.messages, 'error', 'Invalid Subprocess',
-              'This subprocess does not belong to the selected client.');
+            showMessage(this.messages, 'error', 'Invalid Subprocess', 'This subprocess does not belong to the selected client.');
             return;
           }
+
           const selectedProcess = this.processes().find(
             item => item.psid === data.parentId || item.compiledId === data.parentId
           );
-          this.editingSubprocessId.set(data.compiledId);
+
+          this.editingSubprocessId.set(viewOnly ? null : data.compiledId);
+          this.viewingSubprocessId.set(viewOnly ? data.compiledId : null);
+
           this.subprocessForm.patchValue({
             parentId: selectedProcess?.compiledId ?? 0,
             subProcess: data.subProcess ?? '',
@@ -264,19 +278,20 @@ export class ClientSubprocess implements OnInit, OnChanges {
             active: data.active === 1,
             terminationDate: data.active === 1 ? null : parseDateTime(data.termDate)
           });
+
           this.subprocessForm.markAsPristine();
           this.subprocessForm.markAsUntouched();
+          this.applyReadOnly();
         },
         error: (error: HttpErrorResponse) => {
           if (version !== this.requestVersion) return;
-          showMessage(this.messages, 'error', 'Load Failed',
-            this.getErrorMessage(error, 'Unable to load subprocess.'));
+          showMessage(this.messages, 'error', 'Load Failed', this.getErrorMessage(error, 'Unable to load subprocess.'));
         }
       });
   }
 
   saveSubprocess(): void {
-    if (this.readOnly || this.savingSubprocess() || this.loadingSubprocesses() || this.deleting()) return;
+    if (this.readOnly || this.viewingSubprocessId() !== null || this.savingSubprocess() || this.loadingSubprocesses() || this.deleting()) return;
     if (!this.validateClient()) return;
     this.subprocessForm.markAllAsTouched();
     if (this.subprocessForm.invalid) {
@@ -400,8 +415,11 @@ export class ClientSubprocess implements OnInit, OnChanges {
     return false;
   }
 
+  // -------------------- RESET SUBPROCESS FORM --------------------
   cancelSubprocessEdit(): void {
     this.editingSubprocessId.set(null);
+    this.viewingSubprocessId.set(null);
+
     this.subprocessForm.reset({
       parentId: 0,
       subProcess: '',
@@ -409,6 +427,7 @@ export class ClientSubprocess implements OnInit, OnChanges {
       active: true,
       terminationDate: null
     });
+
     this.applyReadOnly();
   }
 
@@ -441,16 +460,25 @@ export class ClientSubprocess implements OnInit, OnChanges {
     }
   }
 
+  // -------------------- GLOBAL GRID ACTIONS --------------------
   onSubProcessAction(event: GridActionEvent<Record<string, any>>): void {
     const sub = event.row as SubprocessRecord;
+
     switch (event.method) {
-      case 'editSubProcess': this.editSubprocess(sub.compiledId); break;
-      case 'deleteSubProcess': this.deleteSubprocess(sub.compiledId); break;
+      case 'viewProcess':
+        this.editSubprocess(sub.compiledId, true);
+        break;
+
+      case 'editSubProcess':
+        this.editSubprocess(sub.compiledId);
+        break;
+
+      case 'deleteSubProcess':
+        this.deleteSubprocess(sub.compiledId);
+        break;
+
       default:
-        this.messages.add({
-          severity: 'warn', summary: 'Action Not Configured',
-          detail: `No handler is configured for ${event.method}.`, life: 1000
-        });
+        showMessage(this.messages, 'warn', 'Action Not Configured', `No handler is configured for ${event.method}.`);
     }
   }
 

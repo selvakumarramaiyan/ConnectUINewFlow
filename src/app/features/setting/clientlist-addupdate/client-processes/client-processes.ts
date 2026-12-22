@@ -48,6 +48,7 @@ export class ClientProcesses implements OnInit, OnChanges {
   readonly processSearch = signal('');
   readonly processOptions = signal<ProcessOption[]>([]);
   readonly loadingProcessOptions = signal(false);
+  readonly viewingProcessId = signal<number | null>(null);
 
   private readonly baseUrl = environment.apiBaseUrl;
   private get processEndpoint(): string { return `${this.baseUrl}/api/Clients/${this.clientId}/processes`; }
@@ -104,8 +105,11 @@ export class ClientProcesses implements OnInit, OnChanges {
   }
 
   private applyReadOnly(): void {
-    if (this.readOnly) this.processForm.disable({ emitEvent: false });
-    else this.processForm.enable({ emitEvent: false });
+    if (this.readOnly || this.viewingProcessId() !== null) {
+      this.processForm.disable({ emitEvent: false });
+    } else {
+      this.processForm.enable({ emitEvent: false });
+    }
   }
 
   getFieldError(formType: 'process', field: string): boolean {
@@ -150,12 +154,16 @@ export class ClientProcesses implements OnInit, OnChanges {
       });
   }
 
-  editProcess(compiledId: number): void {
-    if (this.readOnly || this.loadingProcesses() || this.savingProcess()) return;
+  // -------------------- LOAD PROCESS FOR VIEW / EDIT --------------------
+  editProcess(compiledId: number, viewOnly = false): void {
+    if ((!viewOnly && this.readOnly) || this.loadingProcesses() || this.savingProcess()) return;
     if (!Number.isSafeInteger(compiledId) || compiledId <= 0) return;
+
     const clientId = this.clientId;
     const version = this.requestVersion;
+
     this.loadingProcesses.set(true);
+
     this.http.get<ApiResponse<ProcessRecord>>(`${this.processEndpoint}/${compiledId}`)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -165,23 +173,27 @@ export class ClientProcesses implements OnInit, OnChanges {
       )
       .subscribe({
         next: response => {
-          if (version !== this.requestVersion) return;
+          if (version !== this.requestVersion || clientId !== this.clientId) return;
+
           if (!response.success || !response.data) {
-            showMessage(this.messages, 'error', 'Load Failed',
-              response.message || 'Unable to load process.');
+            showMessage(this.messages, 'error', 'Load Failed', response.message || 'Unable to load process.');
             return;
           }
+
           const data = response.data;
+
           if (data.clientId !== clientId) {
-            showMessage(this.messages, 'error', 'Invalid Process',
-              'This process does not belong to the selected client.');
+            showMessage(this.messages, 'error', 'Invalid Process', 'This process does not belong to the selected client.');
             return;
           }
+
           const selectedProcess = this.processOptions().find(
-            item => item.label.trim().toLowerCase() ===
-              (data.process ?? '').trim().toLowerCase()
+            item => item.label.trim().toLowerCase() === (data.process ?? '').trim().toLowerCase()
           );
-          this.editingProcessId.set(data.compiledId);
+
+          this.editingProcessId.set(viewOnly ? null : data.compiledId);
+          this.viewingProcessId.set(viewOnly ? data.compiledId : null);
+
           this.processForm.patchValue({
             processId: selectedProcess?.value ?? 0,
             fte: data.fte ?? null,
@@ -189,19 +201,20 @@ export class ClientProcesses implements OnInit, OnChanges {
             active: data.active === 1,
             terminationDate: data.active === 1 ? null : parseDateTime(data.termDate)
           });
+
           this.processForm.markAsPristine();
           this.processForm.markAsUntouched();
+          this.applyReadOnly();
         },
         error: (error: HttpErrorResponse) => {
           if (version !== this.requestVersion) return;
-          showMessage(this.messages, 'error', 'Load Failed',
-            this.getErrorMessage(error, 'Unable to load process.'));
+          showMessage(this.messages, 'error', 'Load Failed', this.getErrorMessage(error, 'Unable to load process.'));
         }
       });
   }
 
   saveProcess(): void {
-    if (this.readOnly || this.savingProcess() || this.loadingProcesses() || this.deleting()) return;
+    if (this.readOnly || this.viewingProcessId() !== null || this.savingProcess() || this.loadingProcesses() || this.deleting()) return;
     if (!this.validateClient()) return;
     this.processForm.markAllAsTouched();
     if (this.processForm.invalid) {
@@ -321,8 +334,11 @@ export class ClientProcesses implements OnInit, OnChanges {
     return false;
   }
 
+  // -------------------- RESET PROCESS FORM --------------------
   cancelProcessEdit(): void {
     this.editingProcessId.set(null);
+    this.viewingProcessId.set(null);
+
     this.processForm.reset({
       processId: 0,
       fte: null,
@@ -330,6 +346,7 @@ export class ClientProcesses implements OnInit, OnChanges {
       active: true,
       terminationDate: null
     });
+
     this.applyReadOnly();
   }
 
@@ -393,16 +410,25 @@ export class ClientProcesses implements OnInit, OnChanges {
       });
   }
 
+  // -------------------- GLOBAL GRID ACTIONS --------------------
   onProcessAction(event: GridActionEvent<Record<string, any>>): void {
     const process = event.row as ProcessRecord;
+
     switch (event.method) {
-      case 'editProcess': this.editProcess(process.compiledId); break;
-      case 'deleteProcess': this.deleteProcess(process.compiledId); break;
+      case 'viewProcess':
+        this.editProcess(process.compiledId, true);
+        break;
+
+      case 'editProcess':
+        this.editProcess(process.compiledId);
+        break;
+
+      case 'deleteProcess':
+        this.deleteProcess(process.compiledId);
+        break;
+
       default:
-        this.messages.add({
-          severity: 'warn', summary: 'Action Not Configured',
-          detail: `No handler is configured for ${event.method}.`, life: 1000
-        });
+        showMessage(this.messages, 'warn', 'Action Not Configured', `No handler is configured for ${event.method}.`);
     }
   }
 
