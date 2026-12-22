@@ -4,7 +4,7 @@ export interface PasswordSetRequest {
   confirmPassword: string;
   isNewLogin: boolean;
   mfaChallengeId: string | null;
-  otp: number | null;
+  otp: string | null;
 }
 
 export interface PasswordSetResponseData {

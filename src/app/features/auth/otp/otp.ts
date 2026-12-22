@@ -14,7 +14,7 @@ import { LoginMfaStateService } from '../../../core/services/login-mfa-state.ser
 import { UserRole } from '../../../core/enums/user-role.enum';
 import { PasswordRecoveryStateService } from '../../../core/services/password-recovery.service';
 import { PasswordSetRequest, PasswordSetResponse } from '../../../core/interface/password-recovery.models';
-import { ALL_APP_ROLES } from '../../../core/constants/role-permissions';
+import { ALL_APP_ROLES, getRoleLandingRoute } from '../../../core/constants/role-permissions';
 
 interface ResendOtpResponse {
   data: {
@@ -245,7 +245,7 @@ export class Otp implements OnInit {
 
     const request = {
       mfaChallengeId: loginMfa.mfaChallengeId,
-      otp: Number(this.otp.value)
+      otp: this.otp.value
     };
 
     this.isSubmitting.set(true);
@@ -303,7 +303,8 @@ export class Otp implements OnInit {
       return;
     }
 
-    // -------------------- COMPLETE MFA LOGIN --------------------
+    const redirectUrl = getRoleLandingRoute(role as UserRole);
+
     this.isCompleted.set(true);
     this.stopTimer();
 
@@ -316,16 +317,14 @@ export class Otp implements OnInit {
 
       this.redirectTimer = setTimeout(async () => {
         try {
-          const navigated = await this.router.navigateByUrl('/app', { replaceUrl: true });
+          const navigated = await this.router.navigateByUrl(redirectUrl, { replaceUrl: true });
 
-          if (!navigated) {
-            throw new Error('Home navigation was cancelled.');
-          }
+          if (!navigated) throw new Error('Dashboard navigation was cancelled.');
         } catch (error) {
           console.error('MFA navigation error:', error);
           this.sessionState.clearSession();
           this.isCompleted.set(false);
-          this.showMessage('error', 'Navigation Failed', 'Unable to open the home page. Please sign in again.');
+          this.showMessage('error', 'Navigation Failed', 'Unable to open the dashboard.');
         }
       }, 1000);
     } catch (error) {
@@ -351,7 +350,7 @@ export class Otp implements OnInit {
       confirmPassword: recovery.confirmPassword,
       isNewLogin: recovery.isNewLogin ?? false,
       mfaChallengeId: recovery.mfaChallengeId,
-      otp: Number(this.otp.value)
+      otp: this.otp.value
     };
 
     this.isSubmitting.set(true);

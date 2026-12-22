@@ -1,7 +1,27 @@
-import { Routes } from '@angular/router';
+import { CanActivateFn, Router, Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
-import { CONNECT_ROLES, SUPER_ADMIN_ONLY, LMS_ADMIN_ROLES, LEARN_HUB_ROLES } from './core/constants/role-permissions';
+import { CONNECT_ROLES, SUPER_ADMIN_ONLY, LMS_ADMIN_ROLES, LEARN_HUB_ROLES, ALL_APP_ROLES, getRoleLandingRoute } from './core/constants/role-permissions';
+import { inject } from '@angular/core';
+import { SessionStateService } from './core/services/session-state.service';
+
+// -------------------- APPLICATION LANDING GUARD --------------------
+const appLandingGuard: CanActivateFn = () => {
+  const router = inject(Router);
+  const session = inject(SessionStateService);
+
+  if (!session.isAuthenticated()) {
+    return router.createUrlTree(['/login']);
+  }
+
+  const role = session.userRole();
+
+  if (role === null || !ALL_APP_ROLES.includes(role)) {
+    return router.createUrlTree(['/access-denied']);
+  }
+
+  return router.createUrlTree([getRoleLandingRoute(role)]);
+};
 
 // APPLICATION ROUTES
 export const routes: Routes = [
@@ -53,34 +73,43 @@ export const routes: Routes = [
       ),
   },
 
-  // AUTHENTICATED APPLICATION LAYOUT
+  // -------------------- AUTHENTICATED APPLICATION LAYOUT --------------------
   {
     path: 'app',
     canActivate: [authGuard],
     canActivateChild: [roleGuard],
-    loadComponent: () => import('./layouts/main-layout/main-layout').then((m) => m.MainLayout),
+    loadComponent: () =>
+      import('./layouts/main-layout/main-layout').then(m => m.MainLayout),
 
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'connect/home' },
-      // CONNECT - Home
+      // -------------------- DEFAULT LANDING --------------------
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [appLandingGuard],
+        children: []
+      },
+
+      // -------------------- CONNECT HOME --------------------
       {
         path: 'connect/home',
         data: {
           pageTitle: 'Home',
-          allowedRoles: CONNECT_ROLES,
+          allowedRoles: CONNECT_ROLES
         },
-        loadComponent: () => import('./features/landing/home/home').then((m) => m.Home),
+        loadComponent: () =>
+          import('./features/landing/home/home').then(m => m.Home)
       },
 
-      // CONNECT - Workspace
+      // -------------------- CONNECT WORKSPACE --------------------
       {
         path: 'connect/workspace',
         data: {
           pageTitle: 'Workspace',
-          allowedRoles: CONNECT_ROLES,
+          allowedRoles: CONNECT_ROLES
         },
         loadComponent: () =>
-          import('./features/landing/workspace/workspace').then((m) => m.Workspace),
+          import('./features/landing/workspace/workspace').then(m => m.Workspace)
       },
       // CONNECT - CAPA TRACKER
       {

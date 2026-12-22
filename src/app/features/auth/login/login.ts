@@ -16,7 +16,7 @@ import { CryptoService } from '../../../core/security/crypto.service';
 import { LoginApiResponse, LoginResponseDto } from '../../../core/auth/models/login.model';
 import { UserRole } from '../../../core/enums/user-role.enum';
 import { PasswordRecoveryStateService } from '../../../core/services/password-recovery.service';
-import { ALL_APP_ROLES } from '../../../core/constants/role-permissions';
+import { ALL_APP_ROLES, getRoleLandingRoute } from '../../../core/constants/role-permissions';
 
 @Component({
   selector: 'app-login',
@@ -175,13 +175,11 @@ export class Login {
 
   // Complete login when MFA is not required
   private async completeLogin(response: LoginResponseDto): Promise<void> {
-    // -------------------- TOKEN VALIDATION --------------------
     if (!response.accessToken || !response.refreshToken) {
       this.showMessage('error', 'Login Failed', 'Authentication tokens were not returned by the API.');
       return;
     }
 
-    // -------------------- ROLE VALIDATION --------------------
     const role = Number(response.userRole);
 
     if (!Number.isSafeInteger(role) || !ALL_APP_ROLES.includes(role as UserRole)) {
@@ -190,22 +188,22 @@ export class Login {
       return;
     }
 
-    // -------------------- SAVE SESSION & NAVIGATION --------------------
     try {
       this.sessionState.setSession(response);
-      const navigated = await this.router.navigateByUrl('/app', { replaceUrl: true });
+
+      const redirectUrl = getRoleLandingRoute(role as UserRole);
+      const navigated = await this.router.navigateByUrl(redirectUrl, { replaceUrl: true });
 
       if (!navigated) {
         this.sessionState.clearSession();
-        this.showMessage('error', 'Navigation Failed', 'Home navigation was cancelled.');
+        this.showMessage('error', 'Navigation Failed', 'Dashboard navigation was cancelled.');
       }
     } catch (error) {
       this.sessionState.clearSession();
-      console.error('Home navigation error:', error);
-      this.showMessage('error', 'Navigation Failed', 'Unable to open the home page.');
+      console.error('Login navigation error:', error);
+      this.showMessage('error', 'Navigation Failed', 'Unable to open the dashboard.');
     }
   }
-
 
   // Handle login API errors
   private handleLoginError(error: HttpErrorResponse): void {

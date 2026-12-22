@@ -13,3 +13,17 @@ export const SUPER_ADMIN_ONLY: readonly UserRole[] = [UserRole.SuperAdmin];
 export const LMS_ADMIN_ROLES: readonly UserRole[] = [UserRole.SuperAdmin, UserRole.LMSAdmin];
 export const CONNECT_ANALYTICS_ROLES: readonly UserRole[] = [UserRole.SuperAdmin, UserRole.Manager];
 export const CONNECT_PORTAL_ROLES: readonly UserRole[] = [UserRole.SuperAdmin, UserRole.Client];
+
+// -------------------- ROLE-BASED LANDING ROUTE --------------------
+export function getRoleLandingRoute(role: UserRole): string {
+  switch (role) {
+    case UserRole.LMSAdmin:
+      return '/app/learn-hub/dashboard';
+
+    // case UserRole.Client:
+    //   return '/app/connect/workspace';
+
+    default:
+      return '/app/connect/home';
+  }
+}
