@@ -1,10 +1,10 @@
 <div
   class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white p-3 shadow-[0_8px_30px_rgba(47,20,90,0.04)]">
   <!-- Table Toolbar -->
-  <div class="flex flex-wrap items-start gap-x-3 gap-y-3 pb-3">
+  <div class="flex w-full flex-wrap items-start gap-3 pb-3">
     <!-- Global Search -->
     @if (showGlobalSearch()) {
-    <div class="w-full shrink-0 sm:w-[250px]" [class.pt-6]="isManualSearch()">
+    <div class="w-full shrink-0 sm:w-[250px]" [class.sm:pt-6]="isManualSearch()">
       <div class="relative">
         <i class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-[#9ca3af]"></i>
         <input type="search" [ngModel]="search()" (ngModelChange)="onSearchChange($event)"
@@ -20,7 +20,7 @@
     <div class="flex w-full min-w-0 flex-col gap-1"
       [ngClass]="filter.inputType.toLowerCase() === 'date' ? 'sm:w-[210px]' : 'sm:w-[150px]'">
       <!-- Filter Label -->
-      <label class="flex min-h-[20px] items-center gap-1 text-[14px] font-medium text-[#596475]">
+      <label class="flex h-[20px] items-center gap-1 whitespace-nowrap text-[14px] font-medium text-[#596475]">
         {{ filter.label }}
 
         @if (filter.isRequired) {
@@ -42,7 +42,7 @@
       @case ('date') {
       <p-datepicker [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
         [view]="datePickerView(filter)" [dateFormat]="datePickerFormat(filter)" [showClear]="!filter.isRequired"
-        [showIcon]="true" [readonlyInput]="true" appendTo="body" size="small" styleClass="w-full"
+        [showIcon]="true" iconDisplay="input" [readonlyInput]="true" appendTo="body" size="small" styleClass="w-full"
         inputStyleClass="!h-[36px] !text-[14px]" class="w-full" />
       }
 
@@ -70,10 +70,12 @@
     }
 
     <!-- Right Aligned Toolbar Actions -->
-    <div class="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-3">
+    <div class="ml-auto flex w-full max-w-full shrink-0 flex-wrap
+         items-center justify-end gap-3 sm:w-auto" [class.sm:pt-6]="isManualSearch()">
       <!-- Checkbox Filters - Active Only -->
       @for (filter of checkboxFilters(); track filter.field) {
-      <label class="flex h-[36px] cursor-pointer items-center gap-2 whitespace-nowrap text-[14px] text-[#334155]">
+      <label class="flex h-[36px] cursor-pointer items-center gap-2
+             whitespace-nowrap text-[14px] text-[#334155]">
         <input type="checkbox" [ngModel]="filterValues()[filter.field]" (ngModelChange)="onFilterChange(filter, $event)"
           class="h-4 w-4 cursor-pointer accent-[#7c1ac5]" />
 
@@ -84,10 +86,10 @@
       <!-- Search Filters -->
       @if (isManualSearch()) {
       <button type="button" (click)="applyFilters()" [disabled]="loading()" title="Search Records"
-        aria-label="Search Records" class="inline-flex h-[36px] cursor-pointer
-               items-center gap-2 whitespace-nowrap rounded-lg border-0
-               bg-[#7c1ac5] px-4 text-[14px] font-medium text-white hover:bg-[#6b21a8]
-               disabled:cursor-not-allowed disabled:opacity-50">
+        aria-label="Search Records" class="inline-flex h-[36px] shrink-0 cursor-pointer
+             items-center justify-center gap-2 whitespace-nowrap rounded-lg border-0
+             bg-[#7c1ac5] px-4 text-[14px] font-medium text-white hover:bg-[#6b21a8]
+             disabled:cursor-not-allowed disabled:opacity-50">
         <i class="pi pi-search"></i> Search
       </button>
       }
@@ -95,14 +97,17 @@
       <!-- Reset Filters -->
       @if (visibleFilters().length) {
       <button type="button" (click)="resetFilters()" title="Reset Filters" aria-label="Reset Filters"
-        class="inline-flex h-[36px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#e9e3f2] bg-[#f3e8ff] px-3 text-[14px] text-[#7c1ac5] hover:bg-[#e9d5ff]">
+        class="inline-flex h-[36px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap
+             rounded-lg border border-[#e9e3f2] bg-[#f3e8ff] px-3 text-[14px] text-[#7c1ac5] hover:bg-[#e9d5ff]">
         <i class="pi pi-refresh"></i>
         Reset
       </button>
       }
 
       <!-- Export Excel / Parent Toolbar Actions -->
-      <ng-content select="[gridToolbar]" />
+      <div class="grid-toolbar-projected flex shrink-0 items-center gap-3">
+        <ng-content select="[gridToolbar]" />
+      </div>
     </div>
   </div>
 

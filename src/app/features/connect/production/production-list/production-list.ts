@@ -31,9 +31,9 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { CapaApiService } from '../../../../core/services/capa.service';
-import { finalize, map, Observable, of, Subscription, switchMap } from 'rxjs';
+import { finalize, forkJoin, map, Observable, of, Subscription, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe, formatDate } from '@angular/common';
+import { CommonModule, DatePipe, formatDate } from '@angular/common';
 import { ClientAssignService } from '../../../../core/services/client-assign.service';
 import { DialogModule } from 'primeng/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -58,7 +58,8 @@ import { MiscellaneousOption } from '../../../../core/interface/miscellaneous.mo
     DatePipe,
     DialogModule,
     SelectModule,
-    FormsModule
+    FormsModule,
+    CommonModule
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './production-list.html',
@@ -140,7 +141,9 @@ export class ProductionList implements OnInit {
 
   // Dropdowns - API integration later
   errorOptions: DropdownOption[] = [];
-  auditStatusOptions: DropdownOption[] = [];
+  readonly auditErrorOptions = signal<MiscellaneousOption[]>([]);
+  readonly auditStatusOptions = signal<MiscellaneousOption[]>([]);
+  readonly isAuditDropdownLoading = signal(false);
 
   // Audit Form
   auditForm = this.getInitialAuditForm();
@@ -307,12 +310,47 @@ export class ProductionList implements OnInit {
       });
   }
 
+  private loadAuditDropdowns(): void {
+    if (
+      this.isAuditDropdownLoading() || ( this.auditErrorOptions().length > 0 &&
+        this.auditStatusOptions().length > 0)) 
+    {
+      return;
+    }
+
+    this.isAuditDropdownLoading.set(true);
+
+    forkJoin({
+      errors: this.miscellaneousService.getDropdownOptions('Production_Audit_Error'),
+      statuses: this.miscellaneousService.getDropdownOptions('Audit_Status')
+    })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isAuditDropdownLoading.set(false))
+      )
+      .subscribe({
+        next: ({ errors, statuses }) => {
+          this.auditErrorOptions.set(errors);
+          this.auditStatusOptions.set(statuses);
+        },
+        error: (error: HttpErrorResponse | Error) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: (error instanceof HttpErrorResponse
+              ? error.error?.message
+              : error.message) || 'Unable to load audit dropdowns.'
+          });
+        }
+      });
+  }
+
   private showDropdownError(field: string): void {
     this.messageService.add({
       severity: 'error',
       summary: 'Loading Failed',
       detail: `Unable to load ${field} options.`,
-      life: 3000,
+      life: 1000,
     });
   }
 
@@ -417,7 +455,7 @@ export class ProductionList implements OnInit {
           severity: 'warn',
           summary: 'Action Not Configured',
           detail: `No handler is configured for ${event.method}.`,
-          life: 2000,
+          life: 1000,
         });
     }
   }
@@ -464,6 +502,9 @@ export class ProductionList implements OnInit {
 
     this.selectedProductionId.set(productionId);
     this.auditForm = this.getInitialAuditForm();
+
+    // Load Audit dropdowns
+    this.loadAuditDropdowns();
 
     // Enable Audit Section
     this.isAuditVisible.set(true);
@@ -547,11 +588,11 @@ export class ProductionList implements OnInit {
         this.auditForm.auditStatus
       ),
 
-      qcStart: this.toApiDateTime(
+      qcStart: this.toApiTime(
         this.auditForm.startTime!
       ),
 
-      qcEnd: this.toApiDateTime(now),
+      qcEnd: this.toApiTime(now),
 
       qcTime: this.auditTime(),
 
@@ -559,7 +600,7 @@ export class ProductionList implements OnInit {
 
       auditedById: null,
 
-      qC_Createddate: this.toApiDateTime(now)
+      qC_Createddate: this.toApiTime(now)
     };
   }
 
@@ -711,7 +752,7 @@ export class ProductionList implements OnInit {
               summary: 'Audit Save Failed',
               detail: response.message ||
                 'Unable to save audit.',
-              life: 3000
+              life: 1000
             });
 
             return;
@@ -722,18 +763,26 @@ export class ProductionList implements OnInit {
             summary: 'Success',
             detail: response.message ||
               'Audit saved successfully.',
-            life: 3000
+            life: 1000
           });
 
-          // Close and reset audit section
-          this.cancelAudit();
+          // Reset audit timer
+          this.resetAuditTimer();
+
+          // Reset audit form
+          this.auditForm = this.getInitialAuditForm();
 
           // Clear audit state
           this.auditPauseComments.set(null);
           this.selectedAuditProductionId.set(null);
+          this.selectedProductionId.set(null);
+
+          // Close audit section
+          this.isAuditVisible.set(false);
+          this.isAuditExpanded.set(true);
 
           // Refresh production grid
-          this.grid?.reload();
+          this.refreshProductionGrid();
         },
 
         error: (error: HttpErrorResponse) => {
@@ -743,7 +792,7 @@ export class ProductionList implements OnInit {
             summary: 'Audit Save Failed',
             detail: error.error?.message ||
               'Unable to save audit.',
-            life: 3000
+            life: 1000
           });
         }
       });
@@ -766,9 +815,7 @@ export class ProductionList implements OnInit {
 
   get gridParams() {
     return {
-      clientId: this.clientId(),
-      fromDate: '2026-09-01',
-      toDate: '2026-09-04',
+      clientId: this.clientId()
     };
   }
 
@@ -787,8 +834,11 @@ export class ProductionList implements OnInit {
 
     getProductionSubProcesses: (filters) => this.getProductionSubProcesses(filters),
 
-    getProductionStatuses:
-      () => this.getProductionStatuses(),
+    getProductionStatuses: () => this.getProductionStatuses(),
+
+    getProductionUsers: () => this.getProductionUsers(),
+
+    getProductionQcUsers: () => this.getProductionQcUsers()
   };
 
   getProductionStatuses(): Observable<DropdownOption[]> {
@@ -853,6 +903,50 @@ export class ProductionList implements OnInit {
     );
   }
 
+  // ==================== Production Users Dropdown ====================
+
+  getProductionUsers(): Observable<DropdownOption[]> {
+    const clientId = this.clientId();
+
+    if (clientId <= 0) {
+      return of([]);
+    }
+
+    return this.productionService.getProcessedByUsers(clientId).pipe(
+      map(response => {
+        if (!response.success || !response.data) {
+          return [];
+        }
+
+        return (response.data.items ?? []).map(item => ({
+          label: item.item,
+          value: String(item.id)
+        }));
+      })
+    );
+  }
+
+  getProductionQcUsers(): Observable<DropdownOption[]> {
+    const clientId = this.clientId();
+
+    if (clientId <= 0) {
+      return of([]);
+    }
+
+    return this.productionService.getQcProcessedByUsers(clientId).pipe(
+      map(response => {
+        if (!response.success || !response.data) {
+          return [];
+        }
+
+        return (response.data.items ?? []).map(item => ({
+          label: item.item,
+          value: String(item.id)
+        }));
+      })
+    );
+  }
+
   private loadPauseComments(): void {
 
     // Avoid repeated API calls once options are loaded
@@ -899,6 +993,7 @@ export class ProductionList implements OnInit {
 
   confirmPause(): void {
     this.pauseSubmitted.set(true);
+
     const pauseComment = this.selectedPauseComment()?.trim();
 
     if (!pauseComment) {
@@ -906,23 +1001,35 @@ export class ProductionList implements OnInit {
     }
 
     if (this.pauseTarget() === 'production') {
+
       if (!this.isTimerStarted() || this.isPaused()) {
         this.closePauseDialog();
         return;
       }
+
       this.productionPauseComments.set(pauseComment);
-      // Reuse existing Production pause logic
+
+      // Pause Production timer
       this.togglePause();
+
     } else {
+
       if (!this.isAuditTimerStarted() || this.isAuditPaused()) {
         this.closePauseDialog();
         return;
       }
+
       this.auditPauseComments.set(pauseComment);
-      // Reuse existing Audit pause logic
+
+      // Pause Audit timer
       this.toggleAuditPause();
     }
+
+    // Close pause popup
     this.closePauseDialog();
+
+    // Refresh production grid
+    this.refreshProductionGrid();
   }
 
   closePauseDialog(): void {
@@ -1052,7 +1159,7 @@ export class ProductionList implements OnInit {
               summary: 'Save Failed',
               detail: response.message ||
                 'Unable to save production.',
-              life: 3000
+              life: 1000
             });
 
             return;
@@ -1063,7 +1170,7 @@ export class ProductionList implements OnInit {
             summary: 'Success',
             detail: response.message ||
               'Production saved successfully.',
-            life: 3000
+            life: 1000
           });
 
           // Reset production form and timer
@@ -1073,7 +1180,7 @@ export class ProductionList implements OnInit {
           this.productionPauseComments.set(null);
 
           // Refresh production grid
-          this.grid?.reload();
+          this.refreshProductionGrid();
         },
 
         error: (error: HttpErrorResponse) => {
@@ -1083,7 +1190,7 @@ export class ProductionList implements OnInit {
             summary: 'Save Failed',
             detail: error.error?.message ||
               'Unable to save production.',
-            life: 3000
+            life: 1000
           });
         }
       });
@@ -1094,13 +1201,17 @@ export class ProductionList implements OnInit {
     void this.grid?.exportExcel();
   }
 
-  
+
   private toApiDateTime(value: Date | string): string {
     return formatDate(
       value,
       "yyyy-MM-dd'T'HH:mm:ss",
       'en-US'
     );
+  }
+
+  private toApiTime(value: Date | string): string {
+    return formatDate(value, 'HH:mm:ss', 'en-US');
   }
 
   private toNullableString(
@@ -1116,7 +1227,7 @@ export class ProductionList implements OnInit {
       severity: 'warn',
       summary: 'Validation',
       detail: message,
-      life: 3000
+      life: 1000
     });
   }
 
@@ -1172,10 +1283,17 @@ export class ProductionList implements OnInit {
     return true;
   }
 
+  private refreshProductionGrid(): void {
+    this.grid?.reload();
+  }
+
   private buildProductionRequest(): CreateProductionRequest {
 
     const now = new Date();
     const isSpli = this.clientId() === 6;
+
+    // Capture the latest elapsed time before building the payload
+    this.updateTimer();
 
     return {
       clientId: this.clientId(),
@@ -1204,11 +1322,11 @@ export class ProductionList implements OnInit {
 
       count: isSpli ? 1 : Number(this.form.count),
 
-      startTime: this.toApiDateTime(
+      startTime: this.toApiTime(
         this.form.startTime!
       ),
 
-      endTime: this.toApiDateTime(now),
+      endTime: this.toApiTime(now),
 
       processTime: this.processTime(),
 

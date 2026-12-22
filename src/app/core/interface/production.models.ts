@@ -120,3 +120,15 @@ export interface CreateProductionAuditRequest {
   auditedById: number | null;
   qC_Createddate: string;
 }
+
+export interface ProductionUserDto {
+  id: number;
+  item: string;
+}
+
+export interface ProductionUsersResponse {
+  columns: null;
+  actions: null;
+  filters: null;
+  items: ProductionUserDto[];
+}

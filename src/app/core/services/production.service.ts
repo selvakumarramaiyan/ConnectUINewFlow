@@ -3,7 +3,7 @@ import { inject, Injectable } from "@angular/core";
 import { environment } from "../../../environments/environment";
 import { Observable } from "rxjs";
 import { ApiResponse } from "../interface/soft-skills-archives.models";
-import { CreateProductionAuditRequest, CreateProductionRequest, ProductionGridResponse } 
+import { CreateProductionAuditRequest, CreateProductionRequest, ProductionGridResponse, ProductionUsersResponse }
   from "../interface/production.models";
 
 @Injectable({
@@ -20,10 +20,28 @@ export class ProductionService {
   }
 
   createProduction(request: CreateProductionRequest): Observable<ApiResponse<unknown>> {
-    return this.http.post<ApiResponse<unknown>>(this.baseUrl,request);
+    return this.http.post<ApiResponse<unknown>>(this.baseUrl, request);
   }
 
   createAudit(productionId: number, request: CreateProductionAuditRequest): Observable<ApiResponse<unknown>> {
     return this.http.post<ApiResponse<unknown>>(`${this.baseUrl}/${productionId}/audit`, request);
+  }
+
+  getProcessedByUsers(clientId: number): Observable<ApiResponse<ProductionUsersResponse>> {
+    const params = new HttpParams()
+      .set('clientId', clientId);
+
+    return this.http.get<ApiResponse<ProductionUsersResponse>>(
+      `${this.baseUrl}/processed-by-users`, { params }
+    );
+  }
+
+  getQcProcessedByUsers(clientId: number): Observable<ApiResponse<ProductionUsersResponse>> {
+    const params = new HttpParams()
+      .set('clientId', clientId);
+
+    return this.http.get<ApiResponse<ProductionUsersResponse>>(
+      `${this.baseUrl}/qc-processed-by-users`, { params }
+    );
   }
 }
