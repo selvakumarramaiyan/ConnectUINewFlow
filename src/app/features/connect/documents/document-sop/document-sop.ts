@@ -21,17 +21,12 @@ import { GlobalTable, GridActionEvent } from '../../../../shared/components/glob
 })
 export class DocumentSop {
   private readonly messageService = inject(MessageService);
-
   private readonly confirmationService = inject(ConfirmationService);
-
   private readonly sopHttp = inject(HttpClient);
-
   private readonly sopDestroyRef = inject(DestroyRef);
 
   readonly clientId = input<number>(0);
-
   readonly clientName = input<string>('');
-
   readonly readOnly = input<boolean>(false);
 
   private httpError(error: HttpErrorResponse, fallback: string): string {
@@ -123,7 +118,7 @@ export class DocumentSop {
   readonly sopSubprocessId = signal<number | null>(null);
 
   readonly sopActivityId = signal<number | null>(null);
-
+  readonly sopDescription = signal('');
   readonly sopFiles = signal<File[]>([]);
 
   readonly isUploadingSOP = signal(false);
@@ -337,11 +332,6 @@ export class DocumentSop {
       return;
     }
 
-    if (!activityId) {
-      this.showMessage('warn', 'Activity Required', 'Please select an activity.');
-      return;
-    }
-
     if (!files.length) {
       this.showMessage('warn', 'SOP Required', 'Please select a SOP PDF.');
       return;
@@ -359,14 +349,17 @@ export class DocumentSop {
 
     // Prepare multipart/form-data payload
     const payload = new FormData();
-    files.forEach((file) => payload.append('Files', file, file.name));
+    files.forEach(file => payload.append('Files', file, file.name));
     payload.append('ClientId', String(clientId));
     payload.append('ProcessId', String(processPsid));
     payload.append('SubProcessId', String(subProcessId));
-    payload.append('ActivityId', String(activityId));
+    if (activityId !== null && activityId > 0) {
+      payload.append('ActivityId', String(activityId));
+    }
     payload.append('ProcessName', processName);
     payload.append('SubProcessName', subProcessName);
-    payload.append('ActivityName', activityName);
+    payload.append('ActivityName', activityId ? activityName : '');
+    payload.append('Description', this.sopDescription().trim());
     payload.append('Active', '1');
 
     const version = this.documentListVersion;
@@ -389,6 +382,7 @@ export class DocumentSop {
           }
 
           this.onSopProcessChange(null);
+          this.sopDescription.set('');
           this.sopFiles.set([]);
           this.clearFileInput('sopFile');
 
