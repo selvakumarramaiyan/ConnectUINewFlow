@@ -1,16 +1,15 @@
 import { Component, DestroyRef, ViewChild, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
-import { environment } from '../../../../../environments/environment';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { DocumentApiRecord, DocumentRow } from '../../../../core/interface/client/client-document.models';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
+import { ClientDocumentApiService, DocumentKind } from '../../../../core/services/client-document-api.service';
 
 @Component({
   selector: 'app-document-msa',
@@ -23,9 +22,8 @@ import { GlobalTable, GridActionEvent } from '../../../../shared/components/glob
 export class DocumentMsa {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
-  private readonly sopHttp = inject(HttpClient);
+  private readonly documentApi = inject(ClientDocumentApiService);
   private readonly sopDestroyRef = inject(DestroyRef);
-
   readonly clientId = input<number>(0);
   readonly clientName = input<string>('');
   readonly readOnly = input<boolean>(false);
@@ -48,20 +46,19 @@ export class DocumentMsa {
   }
 
   private get msaEndpoint(): string {
-    return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/msas`;
+    return this.documentApi.endpoint(this.clientId(), 'msas');
   }
 
   @ViewChild('msaGrid')
   msaGrid?: GlobalTable<DocumentApiRecord>;
-
   readonly msaGridEndpoint = computed(
-    () => `${environment.apiBaseUrl}/api/clients/${this.clientId()}/msas/grid`,
+    () => this.documentApi.gridEndpoint(this.clientId(), 'msas'),
   );
-
   readonly msaGridParams = {
     includeInactive: false,
   };
 
+  // Grid actions
   onMsaAction(event: GridActionEvent<Record<string, any>>): void {
     const record = event.row as DocumentApiRecord;
 
@@ -92,7 +89,6 @@ export class DocumentMsa {
   }
 
   private documentListVersion = 0;
-
   readonly isLoadingMSAs = signal(false);
   readonly isSavingMSA = signal(false);
   readonly isDeletingMSA = signal(false);
@@ -118,6 +114,7 @@ export class DocumentMsa {
     };
   }
 
+  // MSA CRUD
   addMSA(): void {
     const files = this.msaFiles();
     const clientId = this.clientId();
@@ -131,8 +128,7 @@ export class DocumentMsa {
     files.forEach((file) => payload.append('files', file, file.name));
     const version = this.documentListVersion;
     this.isSavingMSA.set(true);
-    this.sopHttp
-      .post<ApiResponse<unknown>>(this.msaEndpoint, payload)
+    this.documentApi.addDocument(clientId, 'msas', payload)
       .pipe(
         takeUntilDestroyed(this.sopDestroyRef),
         finalize(() => this.isSavingMSA.set(false)),
@@ -168,7 +164,7 @@ export class DocumentMsa {
   }
 
   viewMSA(row: DocumentRow): void {
-    this.viewServerPdf(`${this.msaEndpoint}/${row.id}/file`, row.id, 'MSA');
+    this.viewServerPdf(row.id, 'msas', 'MSA');
   }
 
   deleteMSA(row: DocumentRow): void {
@@ -185,8 +181,7 @@ export class DocumentMsa {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingMSA.set(true);
-        this.sopHttp
-          .delete<ApiResponse<unknown>>(`${this.msaEndpoint}/${row.id}`)
+        this.documentApi.deleteDocument(this.clientId(), 'msas', row.id)
           .pipe(
             takeUntilDestroyed(this.sopDestroyRef),
             finalize(() => this.isDeletingMSA.set(false)),
@@ -227,11 +222,11 @@ export class DocumentMsa {
     });
   }
 
-  private viewServerPdf(url: string, id: number, category: string): void {
+  // PDF helpers
+  private viewServerPdf(id: number, kind: DocumentKind, category: string): void {
     if (!Number.isSafeInteger(id) || id <= 0) return;
     const tab = window.open('', '_blank');
-    this.sopHttp
-      .get(url, { responseType: 'blob' })
+    this.documentApi.getPdf(this.clientId(), kind, id)
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
         next: (blob: Blob) => {
@@ -265,6 +260,7 @@ export class DocumentMsa {
   }
 
   // File selection and validation
+  // PDF file selection
   onFileSelected(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
     const files = Array.from(inputElement.files ?? []);

@@ -1,6 +1,7 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { DocumentMsa } from '../document-msa/document-msa';
 import { DocumentSow } from '../document-sow/document-sow';
 import { DocumentSop } from '../document-sop/document-sop';
@@ -11,14 +12,8 @@ type DocumentStep = 'msa' | 'sow' | 'sop' | 'other';
 @Component({
   selector: 'app-document-landing',
   standalone: true,
-  imports: [
-    ToastModule,
-    ConfirmDialogModule,
-    DocumentMsa,
-    DocumentSow,
-    DocumentSop,
-    DocumentOther
-  ],
+  imports: [ToastModule, ConfirmDialogModule, DocumentMsa, DocumentSow, DocumentSop, DocumentOther],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './document-landing.html',
   styleUrl: './document-landing.scss'
 })
@@ -28,7 +23,7 @@ export class DocumentLanding {
   readonly clientName = input<string>('');
   readonly readOnly = input<boolean>(false);
 
-  // Document Steps
+  // Wizard Steps
   readonly steps: { id: DocumentStep; label: string; icon: string }[] = [
     { id: 'msa', label: 'MSA', icon: 'pi pi-file' },
     { id: 'sow', label: 'SOW', icon: 'pi pi-file-edit' },
@@ -36,11 +31,11 @@ export class DocumentLanding {
     { id: 'other', label: 'Other Documents', icon: 'pi pi-folder-open' }
   ];
 
-  // Stepper State
+  // Wizard State
   readonly currentStep = signal(0);
   readonly activeStep = computed(() => this.steps[this.currentStep()].id);
 
-  // Step Navigation
+  // Navigation
   goToStep(index: number): void {
     if (index < 0 || index >= this.steps.length) return;
     this.currentStep.set(index);

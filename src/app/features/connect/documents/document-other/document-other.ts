@@ -1,16 +1,15 @@
 import { Component, DestroyRef, ViewChild, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
-import { environment } from '../../../../../environments/environment';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { DocumentApiRecord, DocumentRow } from '../../../../core/interface/client/client-document.models';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
+import { ClientDocumentApiService, DocumentKind } from '../../../../core/services/client-document-api.service';
 
 @Component({
   selector: 'app-document-other',
@@ -21,17 +20,11 @@ import { GlobalTable, GridActionEvent } from '../../../../shared/components/glob
 })
 export class DocumentOther {
   private readonly messageService = inject(MessageService);
-
   private readonly confirmationService = inject(ConfirmationService);
-
-  private readonly sopHttp = inject(HttpClient);
-
+  private readonly documentApi = inject(ClientDocumentApiService);
   private readonly sopDestroyRef = inject(DestroyRef);
-
   readonly clientId = input<number>(0);
-
   readonly clientName = input<string>('');
-
   readonly readOnly = input<boolean>(false);
 
   private httpError(error: HttpErrorResponse, fallback: string): string {
@@ -52,18 +45,17 @@ export class DocumentOther {
   }
 
   private get otherEndpoint(): string {
-    return `${environment.apiBaseUrl}/api/clients/${this.clientId()}/otherdocs`;
+    return this.documentApi.endpoint(this.clientId(), 'otherdocs');
   }
 
   @ViewChild('otherGrid')
   otherGrid?: GlobalTable<DocumentApiRecord>;
-
   readonly otherGridEndpoint = computed(() => `${this.otherEndpoint}/grid`);
-
   readonly otherGridParams = {
     includeInactive: false,
   };
 
+  // Grid actions
   onOtherDocumentAction(event: GridActionEvent<Record<string, any>>): void {
     const record = event.row as DocumentApiRecord;
 
@@ -100,11 +92,8 @@ export class DocumentOther {
   }
 
   private documentListVersion = 0;
-
   readonly isSavingOther = signal(false);
-
   readonly isDeletingOther = signal(false);
-
   readonly otherFiles = signal<File[]>([]);
 
   private mapDocumentRow(record: DocumentApiRecord, category: 'MSA' | 'OTHER'): DocumentRow {
@@ -125,6 +114,7 @@ export class DocumentOther {
     };
   }
 
+  // Other document CRUD
   addOtherDocument(): void {
     const files = this.otherFiles();
     const clientId = this.clientId();
@@ -138,8 +128,7 @@ export class DocumentOther {
     files.forEach((file) => payload.append('files', file, file.name));
     const version = this.documentListVersion;
     this.isSavingOther.set(true);
-    this.sopHttp
-      .post<ApiResponse<unknown>>(this.otherEndpoint, payload)
+    this.documentApi.addDocument(clientId, 'otherdocs', payload)
       .pipe(
         takeUntilDestroyed(this.sopDestroyRef),
         finalize(() => this.isSavingOther.set(false)),
@@ -175,7 +164,7 @@ export class DocumentOther {
   }
 
   viewOtherDocument(row: DocumentRow): void {
-    this.viewServerPdf(`${this.otherEndpoint}/${row.id}/file`, row.id, 'Document');
+    this.viewServerPdf(row.id, 'otherdocs', 'Document');
   }
 
   deleteOtherDocument(row: DocumentRow): void {
@@ -192,8 +181,7 @@ export class DocumentOther {
         const clientId = this.clientId();
         const version = this.documentListVersion;
         this.isDeletingOther.set(true);
-        this.sopHttp
-          .delete<ApiResponse<unknown>>(`${this.otherEndpoint}/${row.id}`)
+        this.documentApi.deleteDocument(this.clientId(), 'otherdocs', row.id)
           .pipe(
             takeUntilDestroyed(this.sopDestroyRef),
             finalize(() => this.isDeletingOther.set(false)),
@@ -235,11 +223,11 @@ export class DocumentOther {
     });
   }
 
-  private viewServerPdf(url: string, id: number, category: string): void {
+  // PDF helpers
+  private viewServerPdf(id: number, kind: DocumentKind, category: string): void {
     if (!Number.isSafeInteger(id) || id <= 0) return;
     const tab = window.open('', '_blank');
-    this.sopHttp
-      .get(url, { responseType: 'blob' })
+    this.documentApi.getPdf(this.clientId(), kind, id)
       .pipe(takeUntilDestroyed(this.sopDestroyRef))
       .subscribe({
         next: (blob: Blob) => {
@@ -273,6 +261,7 @@ export class DocumentOther {
   }
 
   // File selection and validation
+  // PDF file selection
   onFileSelected(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
     const files = Array.from(inputElement.files ?? []);
