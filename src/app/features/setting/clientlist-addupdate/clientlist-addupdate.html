@@ -65,12 +65,14 @@
             </div>
 
         </div>
+
+        <!-- -------------------- CLIENT INFORMATION TABS -------------------- -->
         <div class="p-3">
-            <div [hidden]="currentStep() !== 0">
-                <app-client-demographics [clientId]="editingId" [readOnly]="isViewMode()"
-                    (clientNameChange)="clientName.set($event)" (clientCreated)="onClientCreated($event)" />
-            </div>
             @switch (currentStep()) {
+            @case (0) {
+            <app-client-demographics [clientId]="editingId" [readOnly]="isViewMode()"
+                (clientNameChange)="clientName.set($event)" (clientCreated)="onClientCreated($event)" />
+            }
             @case (1) {
             <app-client-contacts [clientId]="editingId" [readOnly]="isViewMode()" />
             }
@@ -89,6 +91,7 @@
             }
             }
         </div>
+
         <div
             class="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ebf7] bg-[#fefcff] px-4 py-4 sm:px-7">
             <div class="flex items-center gap-3">
