@@ -8,12 +8,12 @@ import { ClientDocument } from '../../../core/interface/client/client.models';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { ClientAssign } from '../../setting/client-assign/client-assign';
-import { ClientDocuments } from '../../setting/clientlist-addupdate/client-documents/client-documents';
 import { ClientlistAddupdate } from '../../setting/clientlist-addupdate/clientlist-addupdate';
 import { ProductionList } from '../../connect/production/production-list/production-list';
 import { CapaTracker } from '../../connect/capa/capa-tracker/capa-tracker';
 import { Button } from 'primeng/button';
 import { MyDashboard } from '../../connect/myDashboard/my-dashboard/my-dashboard';
+import { DocumentLanding } from "../../connect/documents/document-landing/document-landing";
 
 type WorkspaceTab =
   | 'dashboard'
@@ -42,18 +42,19 @@ const ADD_MODE_TABS: WorkspaceTab[] = ['demographics', 'documents', 'workforce']
   standalone: true,
   imports: [
     ToastModule,
-    ClientDocuments,
     ClientAssign,
     ClientlistAddupdate,
     ProductionList,
     CapaTracker,
     Button,
     MyDashboard,
+    DocumentLanding,
   ],
   providers: [MessageService],
   templateUrl: './workspace.html',
   styleUrl: './workspace.scss',
 })
+
 export class Workspace {
   private readonly route = inject(ActivatedRoute);
   private readonly clientSelection = inject(ClientSelectionService);
@@ -123,6 +124,16 @@ export class Workspace {
     () => this.sessionState.userRole() === UserRole.SuperAdmin,
   );
 
+  // -------------------- WORKSPACE TAB PERMISSIONS --------------------
+  readonly canViewProduction = computed(() =>
+    this.sessionState.userRole() !== UserRole.Client
+  );
+
+  readonly canViewBilling = computed(() => {
+    const role = this.sessionState.userRole();
+    return role === UserRole.SuperAdmin || role === UserRole.Client;
+  });
+
   // view => read-only; add/edit => editable (still requires permission)
   readonly readOnly = computed(() => this.mode() === 'view' || !this.canAccessClientManagement());
 
@@ -131,7 +142,7 @@ export class Workspace {
   readonly documents = signal<ClientDocument[]>([]);
 
   // Workspace Menu Configuration
-  readonly menus: WorkspaceMenu[] = [
+  readonly allMenus: WorkspaceMenu[] = [
     {
       id: 'dashboard',
       label: 'My Dashboard',
@@ -182,7 +193,16 @@ export class Workspace {
     },
   ];
 
-  readonly activeMenu = computed(() => this.menus.find((menu) => menu.id === this.activeTab()));
+  // -------------------- FILTER WORKSPACE TABS BY ROLE --------------------
+  readonly menus = computed(() =>
+    this.allMenus.filter(menu => {
+      if (menu.id === 'production') return this.canViewProduction();
+      if (menu.id === 'billing') return this.canViewBilling();
+      return true;
+    })
+  );
+
+  readonly activeMenu = computed(() => this.menus().find(menu => menu.id === this.activeTab()));
 
   constructor() {
     // Reset workspace when the mode or the loaded client changes
@@ -199,12 +219,13 @@ export class Workspace {
     });
   }
 
-  // Whether a tab can be opened in the current mode
+  // -------------------- WORKSPACE TAB ACCESS --------------------
   isTabEnabled(tab: WorkspaceTab): boolean {
-    return !this.isAddMode() || ADD_MODE_TABS.includes(tab);
+    return this.menus().some(menu => menu.id === tab)
+      && (!this.isAddMode() || ADD_MODE_TABS.includes(tab));
   }
 
-  // Workspace Tab Navigation
+  // -------------------- WORKSPACE TAB NAVIGATION --------------------
   selectTab(tab: WorkspaceTab): void {
     if (!this.isTabEnabled(tab)) return;
     this.activeTab.set(tab);

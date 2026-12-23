@@ -1,4 +1,3 @@
-
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,6 +16,7 @@ import { CryptoService } from '../../../core/security/crypto.service';
 import { LoginApiResponse, LoginResponseDto } from '../../../core/auth/models/login.model';
 import { UserRole } from '../../../core/enums/user-role.enum';
 import { PasswordRecoveryStateService } from '../../../core/services/password-recovery.service';
+import { ALL_APP_ROLES, getRoleLandingRoute } from '../../../core/constants/role-permissions';
 
 @Component({
   selector: 'app-login',
@@ -182,15 +182,7 @@ export class Login {
 
     const role = Number(response.userRole);
 
-    const allowedRoles: number[] = [
-      UserRole.SuperAdmin,
-      UserRole.User,
-      UserRole.Client,
-      UserRole.Manager,
-      UserRole.LMSAdmin
-    ];
-
-    if (!allowedRoles.includes(role)) {
+    if (!Number.isSafeInteger(role) || !ALL_APP_ROLES.includes(role as UserRole)) {
       this.sessionState.clearSession();
       this.showMessage('warn', 'Access Not Configured', `Application permissions are not configured for role ${role}.`);
       return;
@@ -199,7 +191,8 @@ export class Login {
     try {
       this.sessionState.setSession(response);
 
-      const navigated = await this.router.navigateByUrl('/app');
+      const redirectUrl = getRoleLandingRoute(role as UserRole);
+      const navigated = await this.router.navigateByUrl(redirectUrl, { replaceUrl: true });
 
       if (!navigated) {
         this.sessionState.clearSession();
@@ -207,7 +200,7 @@ export class Login {
       }
     } catch (error) {
       this.sessionState.clearSession();
-      console.error('Dashboard navigation error:', error);
+      console.error('Login navigation error:', error);
       this.showMessage('error', 'Navigation Failed', 'Unable to open the dashboard.');
     }
   }

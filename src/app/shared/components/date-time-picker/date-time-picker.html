@@ -1,0 +1,11 @@
+<div class="grid min-w-0 grid-cols-[minmax(0,7fr)_minmax(0,3fr)] gap-2">
+
+    <p-datepicker [ngModel]="value" (ngModelChange)="onDateChange($event)" [ngModelOptions]="{ standalone: true }"
+        dateFormat="mm/dd/yy" [showIcon]="true" iconDisplay="input" [showButtonBar]="true" [readonlyInput]="true"
+        [disabled]="disabled" appendTo="body" [placeholder]="datePlaceholder" [fluid]="true" class="min-w-0" />
+
+    <p-datepicker [ngModel]="value" (ngModelChange)="onTimeChange($event)" [ngModelOptions]="{ standalone: true }"
+        [timeOnly]="true" hourFormat="12" [readonlyInput]="true" [disabled]="disabled || !value" appendTo="body"
+        [placeholder]="timePlaceholder" [fluid]="true" class="min-w-0" />
+
+</div>

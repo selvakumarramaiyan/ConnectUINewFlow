@@ -1,54 +1,34 @@
-import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, computed, inject, signal, ViewChild } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, signal, ViewChild, computed } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, forkJoin } from 'rxjs';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
+import { finalize, startWith } from 'rxjs';
 import { DatePickerModule } from 'primeng/datepicker';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../../environments/environment';
 import { ExcelExportService } from '../../../../core/downloads/excel-export.service';
 import { showMessage } from '../../../../shared/utils/notification.utils';
-import { CommonModule, formatDate } from '@angular/common';
-import { startWith } from 'rxjs';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ButtonModule } from 'primeng/button';
-import { ProcessMaster, ProcessOption, ProcessRecord, SubprocessRecord } from '../../../../core/interface/client/client.models';
-import { parseDateTime, formatDateTime, parseDate } from '../../../../shared/utils/date.utils';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
-
+import { InputNumberModule } from 'primeng/inputnumber';
+import { ProcessMaster, ProcessOption, ProcessRecord } from '../../../../core/interface/client/client.models';
+import { parseDateTime, formatDateTime } from '../../../../shared/utils/date.utils';
 
 @Component({
   selector: 'app-client-processes',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    InputTextModule,
-    InputNumberModule,
-    DatePickerModule,
-    SelectModule,
-    ToggleSwitchModule,
-    TableModule,
-    TagModule,
-    ToastModule,
-    ConfirmDialogModule,
-    CommonModule, ButtonModule,
-    GlobalTable
-  ],
+  imports: [ReactiveFormsModule, DatePickerModule, SelectModule, ToggleSwitchModule,
+    ToastModule, ConfirmDialogModule, InputNumberModule, ButtonModule, GlobalTable],
   providers: [MessageService, ConfirmationService],
   templateUrl: './client-processes.html'
 })
 
 export class ClientProcesses implements OnInit, OnChanges {
-
-  // Dependencies
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
@@ -56,55 +36,26 @@ export class ClientProcesses implements OnInit, OnChanges {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly excelExport = inject(ExcelExportService);
 
-  // Inputs
   @Input() clientId = 0;
   @Input() readOnly = false;
-
-  //grid
   @ViewChild(GlobalTable) grid?: GlobalTable<any>;
-  // State Signals
+
   readonly processes = signal<ProcessRecord[]>([]);
-  readonly subprocesses = signal<SubprocessRecord[]>([]);
   readonly loadingProcesses = signal(false);
-  readonly loadingSubprocesses = signal(false);
   readonly savingProcess = signal(false);
-  readonly savingSubprocess = signal(false);
   readonly editingProcessId = signal<number | null>(null);
-  readonly editingSubprocessId = signal<number | null>(null);
   readonly deleting = signal(false);
   readonly processSearch = signal('');
-  readonly subprocessSearch = signal('');
   readonly processOptions = signal<ProcessOption[]>([]);
   readonly loadingProcessOptions = signal(false);
+  readonly viewingProcessId = signal<number | null>(null);
 
-  // Client-Specific Process Options
-  readonly clientProcessOptions = computed(() =>
-    this.processes()
-      .filter(item => item.active === 1)
-      .map(item => ({
-        label: item.process,
-        value: item.compiledId
-      }))
-  );
-
-  // API Endpoints
   private readonly baseUrl = environment.apiBaseUrl;
-  private get processEndpoint(): string {
-    return `${this.baseUrl}/api/Clients/${this.clientId}/processes`;
-  }
-  private get subprocessEndpoint(): string {
-    return `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses`;
-  }
-  get processesGridEndpoint(): string {
-  return `${this.baseUrl}/api/Clients/${this.clientId}/processes/grid`;
-  }
-  get subProcessesGridEndpoint(): string {
-    return `${this.baseUrl}/api/Clients/${this.clientId}/subprocesses/grid`;
-  }
+  private get processEndpoint(): string { return `${this.baseUrl}/api/Clients/${this.clientId}/processes`; }
+  get processesGridEndpoint(): string { return `${this.baseUrl}/api/Clients/${this.clientId}/processes/grid`; }
   private readonly processMasterEndpoint = `${this.baseUrl}/api/process?includeInactive=false`;
   private requestVersion = 0;
 
-  // Process Form
   readonly processForm = this.fb.nonNullable.group({
     processId: [0, [Validators.required, Validators.min(1)]],
     fte: this.fb.control<number | null>(null, Validators.min(0)),
@@ -113,30 +64,6 @@ export class ClientProcesses implements OnInit, OnChanges {
     terminationDate: this.fb.control<Date | null>(null)
   });
 
-  // Subprocess Form
-  readonly subprocessForm = this.fb.nonNullable.group({
-    parentId: [0, [Validators.required, Validators.min(1)]],
-    subProcess: ['', [
-      Validators.required,
-      Validators.pattern(/\S/),
-      Validators.maxLength(500)
-    ]],
-    effDate: this.fb.control<Date | null>(null, Validators.required),
-    active: [true],
-    terminationDate: this.fb.control<Date | null>(null)
-  });
-
-  // Computed Data and Filtering
-  readonly processNames = computed(() => {
-    const names = new Map<number, string>();
-
-    for (const item of this.processes()) {
-      names.set(item.compiledId, item.process);
-      names.set(item.psid, item.process);
-    }
-
-    return names;
-  });
   readonly filteredProcesses = computed(() => {
     const keyword = this.processSearch().trim().toLowerCase();
     if (!keyword) return this.processes();
@@ -150,48 +77,12 @@ export class ClientProcesses implements OnInit, OnChanges {
     );
   });
 
-  readonly filteredSubprocesses = computed(() => {
-    const keyword = this.subprocessSearch().trim().toLowerCase();
-    if (!keyword) return this.subprocesses();
-    return this.subprocesses().filter(item =>
-      [
-        this.getProcessName(item.parentId),
-        item.subProcess,
-        item.effDate,
-        item.active === 1 ? 'Active' : 'Inactive'
-      ].some(value => String(value ?? '').toLowerCase().includes(keyword))
-    );
-  });
-
-  // Lifecycle
   ngOnInit(): void {
-    // Process: Require Termination Date when Status is Inactive.
     this.loadProcessOptions();
     this.processForm.controls.active.valueChanges
-      .pipe(
-        startWith(this.processForm.controls.active.value),
-        takeUntilDestroyed(this.destroyRef)
-      )
+      .pipe(startWith(this.processForm.controls.active.value), takeUntilDestroyed(this.destroyRef))
       .subscribe(active => {
         const control = this.processForm.controls.terminationDate;
-        if (active) {
-          control.clearValidators();
-          control.setValue(null, { emitEvent: false });
-          control.markAsUntouched();
-        } else {
-          control.setValidators(Validators.required);
-        }
-        control.updateValueAndValidity({ emitEvent: false });
-      });
-
-    // Subprocess: Require Termination Date when Status is Inactive.
-    this.subprocessForm.controls.active.valueChanges
-      .pipe(
-        startWith(this.subprocessForm.controls.active.value),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(active => {
-        const control = this.subprocessForm.controls.terminationDate;
         if (active) {
           control.clearValidators();
           control.setValue(null, { emitEvent: false });
@@ -208,91 +99,26 @@ export class ClientProcesses implements OnInit, OnChanges {
     if (changes['clientId']) {
       this.requestVersion++;
       this.cancelProcessEdit();
-      this.cancelSubprocessEdit();
       this.processes.set([]);
-      this.subprocesses.set([]);
-      if (this.clientId > 0) {
-        this.loadAll();
-      }
+      if (this.clientId > 0) this.loadProcesses();
     }
   }
 
-  // Form Helpers
   private applyReadOnly(): void {
-    if (this.readOnly) {
+    if (this.readOnly || this.viewingProcessId() !== null) {
       this.processForm.disable({ emitEvent: false });
-      this.subprocessForm.disable({ emitEvent: false });
     } else {
       this.processForm.enable({ emitEvent: false });
-      this.subprocessForm.enable({ emitEvent: false });
     }
   }
 
-  getFieldError(formType: 'process' | 'subprocess', field: string): boolean {
-    const control = formType === 'process'
-      ? this.processForm.get(field)
-      : this.subprocessForm.get(field);
+  getFieldError(formType: 'process', field: string): boolean {
+    const control = this.processForm.get(field);
     return !!control && control.invalid && (control.touched || control.dirty);
   }
 
-  getProcessName(psid: number): string {
-    return this.processNames().get(psid) ?? '-';
-  }
-
   private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
-    return typeof error.error?.message === 'string'
-      ? error.error.message
-      : fallback;
-  }
-
-  // Load Client Data
-  loadAll(): void {
-    if (this.clientId <= 0) return;
-    const clientId = this.clientId;
-    const version = this.requestVersion;
-    this.loadingProcesses.set(true);
-    this.loadingSubprocesses.set(true);
-    forkJoin({
-      processes: this.http.get<ApiResponse<ProcessRecord[]>>(
-        `${this.baseUrl}/api/Clients/${clientId}/processes`,
-        { params: { includeInactive: 'false' } }
-      ),
-      subprocesses: this.http.get<ApiResponse<SubprocessRecord[]>>(
-        `${this.baseUrl}/api/Clients/${clientId}/subprocesses`,
-        { params: { includeInactive: 'false' } }
-      )
-    })
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          if (version === this.requestVersion) {
-            this.loadingProcesses.set(false);
-            this.loadingSubprocesses.set(false);
-          }
-        })
-      )
-      .subscribe({
-        next: ({ processes, subprocesses }) => {
-          if (version !== this.requestVersion) return;
-          if (processes.success && Array.isArray(processes.data)) {
-            this.processes.set(processes.data);
-          } else {
-            showMessage(this.messages, 'error', 'Process Load Failed',
-              processes.message || 'Unable to load processes.');
-          }
-          if (subprocesses.success && Array.isArray(subprocesses.data)) {
-            this.subprocesses.set(subprocesses.data);
-          } else {
-            showMessage(this.messages, 'error', 'Subprocess Load Failed',
-              subprocesses.message || 'Unable to load subprocesses.');
-          }
-        },
-        error: (error: HttpErrorResponse) => {
-          if (version !== this.requestVersion) return;
-          showMessage(this.messages, 'error', 'Load Failed',
-            this.getErrorMessage(error, 'Unable to load processes and subprocesses.'));
-        }
-      });
+    return typeof error.error?.message === 'string' ? error.error.message : fallback;
   }
 
   loadProcesses(): void {
@@ -328,46 +154,16 @@ export class ClientProcesses implements OnInit, OnChanges {
       });
   }
 
-  loadSubprocesses(): void {
-    if (this.clientId <= 0) return;
-    const clientId = this.clientId;
-    const version = this.requestVersion;
-    this.loadingSubprocesses.set(true);
-    this.http.get<ApiResponse<SubprocessRecord[]>>(
-      `${this.baseUrl}/api/Clients/${clientId}/subprocesses`,
-      { params: { includeInactive: 'false' } }
-    )
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          if (version === this.requestVersion) this.loadingSubprocesses.set(false);
-        })
-      )
-      .subscribe({
-        next: response => {
-          if (version !== this.requestVersion) return;
-          if (response.success && Array.isArray(response.data)) {
-            this.subprocesses.set(response.data);
-          } else {
-            showMessage(this.messages, 'error', 'Load Failed',
-              response.message || 'Unable to load subprocesses.');
-          }
-        },
-        error: (error: HttpErrorResponse) => {
-          if (version !== this.requestVersion) return;
-          showMessage(this.messages, 'error', 'Load Failed',
-            this.getErrorMessage(error, 'Unable to load subprocesses.'));
-        }
-      });
-  }
-
-  // Process CRUD
-  editProcess(compiledId: number): void {
-    if (this.readOnly || this.loadingProcesses() || this.savingProcess()) return;
+  // -------------------- LOAD PROCESS FOR VIEW / EDIT --------------------
+  editProcess(compiledId: number, viewOnly = false): void {
+    if ((!viewOnly && this.readOnly) || this.loadingProcesses() || this.savingProcess()) return;
     if (!Number.isSafeInteger(compiledId) || compiledId <= 0) return;
+
     const clientId = this.clientId;
     const version = this.requestVersion;
+
     this.loadingProcesses.set(true);
+
     this.http.get<ApiResponse<ProcessRecord>>(`${this.processEndpoint}/${compiledId}`)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -377,23 +173,27 @@ export class ClientProcesses implements OnInit, OnChanges {
       )
       .subscribe({
         next: response => {
-          if (version !== this.requestVersion) return;
+          if (version !== this.requestVersion || clientId !== this.clientId) return;
+
           if (!response.success || !response.data) {
-            showMessage(this.messages, 'error', 'Load Failed',
-              response.message || 'Unable to load process.');
+            showMessage(this.messages, 'error', 'Load Failed', response.message || 'Unable to load process.');
             return;
           }
+
           const data = response.data;
+
           if (data.clientId !== clientId) {
-            showMessage(this.messages, 'error', 'Invalid Process',
-              'This process does not belong to the selected client.');
+            showMessage(this.messages, 'error', 'Invalid Process', 'This process does not belong to the selected client.');
             return;
           }
+
           const selectedProcess = this.processOptions().find(
-            item => item.label.trim().toLowerCase() ===
-              (data.process ?? '').trim().toLowerCase()
+            item => item.label.trim().toLowerCase() === (data.process ?? '').trim().toLowerCase()
           );
-          this.editingProcessId.set(data.compiledId);
+
+          this.editingProcessId.set(viewOnly ? null : data.compiledId);
+          this.viewingProcessId.set(viewOnly ? data.compiledId : null);
+
           this.processForm.patchValue({
             processId: selectedProcess?.value ?? 0,
             fte: data.fte ?? null,
@@ -401,19 +201,20 @@ export class ClientProcesses implements OnInit, OnChanges {
             active: data.active === 1,
             terminationDate: data.active === 1 ? null : parseDateTime(data.termDate)
           });
+
           this.processForm.markAsPristine();
           this.processForm.markAsUntouched();
+          this.applyReadOnly();
         },
         error: (error: HttpErrorResponse) => {
           if (version !== this.requestVersion) return;
-          showMessage(this.messages, 'error', 'Load Failed',
-            this.getErrorMessage(error, 'Unable to load process.'));
+          showMessage(this.messages, 'error', 'Load Failed', this.getErrorMessage(error, 'Unable to load process.'));
         }
       });
   }
 
   saveProcess(): void {
-    if (this.readOnly || this.savingProcess() || this.loadingProcesses() || this.deleting()) return;
+    if (this.readOnly || this.viewingProcessId() !== null || this.savingProcess() || this.loadingProcesses() || this.deleting()) return;
     if (!this.validateClient()) return;
     this.processForm.markAllAsTouched();
     if (this.processForm.invalid) {
@@ -460,6 +261,8 @@ export class ClientProcesses implements OnInit, OnChanges {
             response?.message || 'Process saved successfully.');
           this.cancelProcessEdit();
           this.loadProcesses();
+          this.grid?.page.set(1);
+          this.grid?.reload();
         },
         error: (error: HttpErrorResponse) => {
           if (version !== this.requestVersion) return;
@@ -503,10 +306,16 @@ export class ClientProcesses implements OnInit, OnChanges {
               showMessage(this.messages, 'success', 'Process Deleted',
                 response?.message || 'Process deleted successfully.');
               if (this.editingProcessId() === compiledId) this.cancelProcessEdit();
-              if (this.subprocessForm.controls.parentId.value === compiledId) {
-                this.cancelSubprocessEdit();
+              this.loadProcesses();
+
+              const grid = this.grid;
+              if (grid) {
+                if (grid.rows().length === 1 && grid.page() > 1) {
+                  grid.page.set(grid.page() - 1);
+                }
+
+                grid.reload();
               }
-              this.loadAll();
             },
             error: (error: HttpErrorResponse) => {
               if (version !== this.requestVersion) return;
@@ -518,164 +327,6 @@ export class ClientProcesses implements OnInit, OnChanges {
     });
   }
 
-  // Subprocess CRUD
-  editSubprocess(compiledId: number): void {
-    if (this.readOnly || this.loadingSubprocesses() || this.savingSubprocess()) return;
-    if (!Number.isSafeInteger(compiledId) || compiledId <= 0) return;
-    const clientId = this.clientId;
-    const version = this.requestVersion;
-    this.loadingSubprocesses.set(true);
-    this.http.get<ApiResponse<SubprocessRecord>>(`${this.subprocessEndpoint}/${compiledId}`)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          if (version === this.requestVersion) this.loadingSubprocesses.set(false);
-        })
-      )
-      .subscribe({
-        next: response => {
-          if (version !== this.requestVersion) return;
-          if (!response.success || !response.data) {
-            showMessage(this.messages, 'error', 'Load Failed',
-              response.message || 'Unable to load subprocess.');
-            return;
-          }
-          const data = response.data;
-          if (data.clientId !== clientId) {
-            showMessage(this.messages, 'error', 'Invalid Subprocess',
-              'This subprocess does not belong to the selected client.');
-            return;
-          }
-          const selectedProcess = this.processes().find(
-            item => item.psid === data.parentId || item.compiledId === data.parentId
-          );
-          this.editingSubprocessId.set(data.compiledId);
-          this.subprocessForm.patchValue({
-            parentId: selectedProcess?.compiledId ?? 0,
-            subProcess: data.subProcess ?? '',
-            effDate: parseDateTime(data.effDate),
-            active: data.active === 1,
-            terminationDate: data.active === 1 ? null : parseDateTime(data.termDate)
-          });
-          this.subprocessForm.markAsPristine();
-          this.subprocessForm.markAsUntouched();
-        },
-        error: (error: HttpErrorResponse) => {
-          if (version !== this.requestVersion) return;
-          showMessage(this.messages, 'error', 'Load Failed',
-            this.getErrorMessage(error, 'Unable to load subprocess.'));
-        }
-      });
-  }
-
-  saveSubprocess(): void {
-    debugger
-    if (this.readOnly || this.savingSubprocess() || this.loadingSubprocesses() || this.deleting()) return;
-    if (!this.validateClient()) return;
-    this.subprocessForm.markAllAsTouched();
-    if (this.subprocessForm.invalid) {
-      showMessage(this.messages, 'warn', 'Validation Required',
-        'Please complete the required subprocess fields.');
-      return;
-    }
-    const values = this.subprocessForm.getRawValue();
-
-    const selectedProcess = this.processes().find(
-      item => item.compiledId === values.parentId && item.active === 1
-    );
-
-    if (!selectedProcess || !Number.isSafeInteger(selectedProcess.psid) || selectedProcess.psid <= 0) {
-      showMessage(this.messages, 'warn', 'Invalid Process',
-        'Please select a valid process.');
-      return;
-    }
-    const isUpdate = this.editingSubprocessId() !== null;
-    const clientId = this.clientId;
-    const version = this.requestVersion;
-    const payload = {
-      compiledId: this.editingSubprocessId() ?? 0,
-      clientId: this.clientId,
-      parentId: selectedProcess.psid,
-      subProcess: values.subProcess.trim(),
-      active: values.active ? 1 : 0,
-      effDate: formatDateTime(values.effDate),
-      termDate: values.active ? null : formatDateTime(values.terminationDate)
-    };
-    this.savingSubprocess.set(true);
-    this.http.post<ApiResponse<unknown> | null>(this.subprocessEndpoint, payload)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.savingSubprocess.set(false))
-      )
-      .subscribe({
-        next: response => {
-          if (version !== this.requestVersion) return;
-          if (response?.success === false) {
-            showMessage(this.messages, 'error', 'Save Failed',
-              response.message || 'Unable to save subprocess.');
-            return;
-          }
-          showMessage(this.messages, 'success',
-            isUpdate ? 'Subprocess Updated' : 'Subprocess Added',
-            response?.message || 'Subprocess saved successfully.');
-          this.cancelSubprocessEdit();
-          this.loadSubprocesses();
-        },
-        error: (error: HttpErrorResponse) => {
-          if (version !== this.requestVersion) return;
-          showMessage(this.messages, 'error', 'Save Failed',
-            this.getErrorMessage(error, 'Unable to save subprocess.'));
-        }
-      });
-  }
-
-  deleteSubprocess(compiledId: number): void {
-    if (this.readOnly || this.deleting() || this.savingSubprocess()) return;
-    if (!Number.isSafeInteger(compiledId) || compiledId <= 0) return;
-    const subprocess = this.subprocesses().find(item => item.compiledId === compiledId);
-    this.confirmationService.confirm({
-      header: 'Delete Subprocess',
-      message: `Are you sure you want to delete ${subprocess?.subProcess ?? 'this subprocess'}? All related activity and its related documents will also be deleted automatically.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Delete',
-      rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'connect-dialog-delete',
-      rejectButtonStyleClass: 'connect-dialog-cancel',
-      accept: () => {
-        if (this.deleting()) return;
-        const version = this.requestVersion;
-        this.deleting.set(true);
-        this.http.delete<ApiResponse<unknown> | null>(
-          `${this.subprocessEndpoint}/${compiledId}`
-        )
-          .pipe(
-            takeUntilDestroyed(this.destroyRef),
-            finalize(() => this.deleting.set(false))
-          )
-          .subscribe({
-            next: response => {
-              if (version !== this.requestVersion) return;
-              if (response?.success === false) {
-                showMessage(this.messages, 'error', 'Delete Failed',
-                  response.message || 'Unable to delete subprocess.');
-                return;
-              }
-              showMessage(this.messages, 'success', 'Subprocess Deleted',
-                response?.message || 'Subprocess deleted successfully.');
-              if (this.editingSubprocessId() === compiledId) this.cancelSubprocessEdit();
-              this.loadSubprocesses();
-            },
-            error: (error: HttpErrorResponse) => {
-              if (version !== this.requestVersion) return;
-              showMessage(this.messages, 'error', 'Delete Failed',
-                this.getErrorMessage(error, 'Unable to delete subprocess.'));
-            }
-          });
-      }
-    });
-  }
-
-  // Validation and Reset Helpers
   private validateClient(): boolean {
     if (Number.isSafeInteger(this.clientId) && this.clientId > 0) return true;
     showMessage(this.messages, 'warn', 'Client Required',
@@ -683,8 +334,11 @@ export class ClientProcesses implements OnInit, OnChanges {
     return false;
   }
 
+  // -------------------- RESET PROCESS FORM --------------------
   cancelProcessEdit(): void {
     this.editingProcessId.set(null);
+    this.viewingProcessId.set(null);
+
     this.processForm.reset({
       processId: 0,
       fte: null,
@@ -692,31 +346,10 @@ export class ClientProcesses implements OnInit, OnChanges {
       active: true,
       terminationDate: null
     });
+
     this.applyReadOnly();
   }
 
-  cancelSubprocessEdit(): void {
-    this.editingSubprocessId.set(null);
-    this.subprocessForm.reset({
-      parentId: 0,
-      subProcess: '',
-      effDate: null,
-      active: true,
-      terminationDate: null
-    });
-    this.applyReadOnly();
-  }
-
-  // Search Handlers
-  onProcessSearch(value: string): void {
-    this.processSearch.set(value ?? '');
-  }
-
-  onSubprocessSearch(value: string): void {
-    this.subprocessSearch.set(value ?? '');
-  }
-
-  // Excel Export
   async exportProcesses(): Promise<void> {
     const data = this.filteredProcesses();
     if (!data.length) {
@@ -741,36 +374,6 @@ export class ClientProcesses implements OnInit, OnChanges {
     }
   }
 
-  async exportSubprocesses(): Promise<void> {
-    const data = this.filteredSubprocesses().map(item => ({
-      process: this.getProcessName(item.parentId),
-      subProcess: item.subProcess,
-      effDate: item.effDate,
-      active: item.active
-    }));
-    if (!data.length) {
-      showMessage(this.messages, 'warn', 'No Data', 'No subprocesses available to export.');
-      return;
-    }
-    try {
-      await this.excelExport.export({
-        fileName: `CONNECT_Client_Subprocesses_${this.clientId}.xlsx`,
-        sheetName: 'Subprocesses',
-        columns: [
-          { header: 'Process', key: 'process', width: 35 },
-          { header: 'Subprocess', key: 'subProcess', width: 35 },
-          { header: 'Effective Date', key: 'effDate', width: 20, type: 'date' },
-          { header: 'Status', key: 'active', width: 15, type: 'number' }
-        ],
-        data
-      });
-    } catch (error) {
-      console.error('Subprocess Excel export failed:', error);
-      showMessage(this.messages, 'error', 'Export Failed', 'Unable to export subprocesses.');
-    }
-  }
-
-  // Process Master Lookup
   loadProcessOptions(): void {
     this.loadingProcessOptions.set(true);
     this.http.get<ApiResponse<ProcessMaster[]>>(this.processMasterEndpoint)
@@ -807,49 +410,26 @@ export class ClientProcesses implements OnInit, OnChanges {
       });
   }
 
-onProcessAction(event: GridActionEvent<Record<string, any>>): void {
-  const process = event.row as ProcessRecord;
+  // -------------------- GLOBAL GRID ACTIONS --------------------
+  onProcessAction(event: GridActionEvent<Record<string, any>>): void {
+    const process = event.row as ProcessRecord;
 
-  switch (event.method) {   
+    switch (event.method) {
+      case 'viewProcess':
+        this.editProcess(process.compiledId, true);
+        break;
 
-    case 'editProcess':
-      this.editProcess(process.compiledId);
-      break;
+      case 'editProcess':
+        this.editProcess(process.compiledId);
+        break;
 
-    case 'deleteProcess':
-      this.deleteProcess(process.compiledId);
-      break;
+      case 'deleteProcess':
+        this.deleteProcess(process.compiledId);
+        break;
 
-    default:
-            this.messages.add({
-                severity: 'warn',
-                summary: 'Action Not Configured',
-                detail: `No handler is configured for ${event.method}.`,
-                life: 1000
-            });
+      default:
+        showMessage(this.messages, 'warn', 'Action Not Configured', `No handler is configured for ${event.method}.`);
+    }
   }
-}
-onSubProcessAction(event: GridActionEvent<Record<string, any>>): void {
-  const sub = event.row as SubprocessRecord;
-
-  switch (event.method) {
-    case 'editSubProcess':
-      this.editSubprocess(sub.compiledId);
-      break;
-
-    case 'deleteSubProcess':
-      this.deleteSubprocess(sub.compiledId);
-      break;
-
-    default:
-       this.messages.add({
-    severity: 'warn',
-    summary: 'Action Not Configured',
-    detail: `No handler is configured for ${event.method}.`,
-    life: 1000
-  });
-  }
-}
-
 
 }

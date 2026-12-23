@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, computed, inject, input, model, signal ,ViewChild} from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, computed, inject, input, model, signal, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -21,7 +21,6 @@ import { ButtonModule } from 'primeng/button';
 import { ActivityRecord, ActivityRow, ClientProcess, ClientSubprocess, FrequencyMaster, SubprocessRecord } from '../../../../core/interface/client/client-activities.models';
 import { GlobalTable, GridActionEvent } from '../../../../shared/components/global-table/global-table';
 
-
 type Option<T extends string | number> = { label: string; value: T };
 
 @Component({
@@ -43,7 +42,8 @@ export class ClientActivities implements OnInit, OnChanges {
   private readonly messages = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly excelExport = inject(ExcelExportService);
-  
+  readonly viewingActivityId = signal<number | null>(null);
+
   //grid 
   @ViewChild(GlobalTable) grid?: GlobalTable<ActivityRecord>;
 
@@ -186,7 +186,7 @@ export class ClientActivities implements OnInit, OnChanges {
       this.clientSubprocesses.set([]);
       if (this.clientId > 0) {
         this.loadDropdowns();
-       // this.loadActivities();
+        // this.loadActivities();
         this.grid?.reload();
       }
     }
@@ -194,8 +194,11 @@ export class ClientActivities implements OnInit, OnChanges {
 
   // UI Helpers
   private applyReadOnly(): void {
-    if (this.readOnly) this.activityForm.disable({ emitEvent: false });
-    else this.activityForm.enable({ emitEvent: false });
+    if (this.readOnly || this.viewingActivityId() !== null) {
+      this.activityForm.disable({ emitEvent: false });
+    } else {
+      this.activityForm.enable({ emitEvent: false });
+    }
   }
 
   private showError(error: HttpErrorResponse, fallback: string): void {
@@ -352,9 +355,6 @@ export class ClientActivities implements OnInit, OnChanges {
     };
   }
 
-  // Activity List API
-  
-
   // Form Validation
   getFieldError(field: string): boolean {
     const control = this.activityForm.get(field);
@@ -363,7 +363,7 @@ export class ClientActivities implements OnInit, OnChanges {
 
   // Save Activity
   saveActivity(): void {
-    if (this.readOnly || this.isSaving() || this.isLoading() || this.clientId <= 0) return;
+    if (this.readOnly || this.viewingActivityId() !== null || this.isSaving() || this.isLoading() || this.clientId <= 0) return;
     this.activityForm.markAllAsTouched();
     if (this.activityForm.invalid) {
       showMessage(this.messages, 'warn', 'Validation Required', 'Please complete all required activity fields.');
@@ -419,32 +419,48 @@ export class ClientActivities implements OnInit, OnChanges {
       });
   }
 
-  // Edit Activity
-  editActivity(activity: ActivityRow): void {
-    if (this.readOnly || this.isLoading() || this.isSaving() || this.isDeleting()) return;
+  // -------------------- LOAD ACTIVITY FOR VIEW / EDIT --------------------
+  editActivity(activity: ActivityRow, viewOnly = false): void {
+    if ((!viewOnly && this.readOnly) || this.isLoading() || this.isSaving() || this.isDeleting()) return;
+
     const aid = activity.aid ?? activity.id;
     if (!Number.isSafeInteger(aid) || aid <= 0) return;
+
+    const clientId = this.clientId;
     const version = this.requestVersion;
     this.isLoading.set(true);
+
     this.http.get<ApiResponse<ActivityRecord>>(`${this.activitiesUrl}/${aid}`)
-      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
-        if (version === this.requestVersion) this.isLoading.set(false);
-      })).subscribe({
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          if (version === this.requestVersion) this.isLoading.set(false);
+        })
+      )
+      .subscribe({
         next: response => {
-          if (version !== this.requestVersion) return;
-          if (!response.success || !response.data || response.data.clientId !== this.clientId) {
+          if (version !== this.requestVersion || clientId !== this.clientId) return;
+
+          if (!response.success || !response.data || response.data.clientId !== clientId) {
             showMessage(this.messages, 'error', 'Load Failed', 'Unable to load the selected activity.');
             return;
           }
+
           const data = response.data;
-          this.editingId.set(data.aid);
-          this.selectedProcess.set(data.processId);
 
           const selectedProcess = this.clientProcesses().find(
             item => item.compiledId === data.processId
           );
 
           const parentId = selectedProcess?.psid;
+
+          // -------------------- SET VIEW / EDIT MODE --------------------
+          this.editingId.set(viewOnly ? null : data.aid);
+          this.viewingActivityId.set(viewOnly ? data.aid : null);
+          this.isEditing.set(!viewOnly);
+          this.selectedProcess.set(data.processId);
+
+          // -------------------- PATCH ACTIVITY FORM --------------------
           this.activityForm.patchValue({
             process: data.processId,
             subprocess: data.subProcessId,
@@ -465,16 +481,23 @@ export class ClientActivities implements OnInit, OnChanges {
             clientSpoc2: data.clientSpocTwo ?? '',
             clientSpoc3: data.clientSpocThree ?? ''
           }, { emitEvent: false });
+
+          // -------------------- LOAD SUBPROCESS DROPDOWN --------------------
           if (parentId != null && parentId > 0) {
             this.loadSubprocesses(parentId);
           }
+
+          // -------------------- VALIDATION AND FORM STATE --------------------
           this.updateStandardTimeValidation(data.isStdTime === 1);
           this.updateTerminationDateValidation(data.active === 1);
-          this.isEditing.set(true);
           this.activityForm.markAsPristine();
           this.activityForm.markAsUntouched();
+          this.applyReadOnly();
         },
-        error: error => this.showError(error, 'Unable to load activity details.')
+        error: error => {
+          if (version !== this.requestVersion) return;
+          this.showError(error, 'Unable to load activity details.');
+        }
       });
   }
 
@@ -506,7 +529,7 @@ export class ClientActivities implements OnInit, OnChanges {
               if (this.editingId() === aid) this.resetForm();
               showMessage(this.messages, 'success', 'Activity Deleted', response?.message || 'Activity deleted successfully.');
               //this.loadActivities();
-               this.grid?.reload();
+              this.grid?.reload();
             },
             error: error => this.showError(error, 'Unable to delete activity.')
           });
@@ -544,6 +567,8 @@ export class ClientActivities implements OnInit, OnChanges {
     this.selectedProcess.set(null);
     this.isEditing.set(false);
     this.editingId.set(null);
+    this.viewingActivityId.set(null);
+    this.clientSubprocesses.set([]);
     this.applyReadOnly();
   }
 
@@ -580,29 +605,25 @@ export class ClientActivities implements OnInit, OnChanges {
     }
   }
   get activitiesGridEndpoint(): string {
-  return `${this.clientsUrl}/${this.clientId}/activities/grid`;
-}
-
-onActivityAction(event: GridActionEvent<Record<string, any>>): void {
-  const activity = event.row as ActivityRow;
-
-  switch (event.method) {
-    // case 'viewActivity':
-    //   this.viewActivity(activity.aid);
-    //   break;
-    case 'editActivity':
-      this.editActivity(activity);
-      break;
-    case 'deleteActivity':
-      this.deleteActivity(activity);
-      break;
-    default:
-       this.messages.add({
-    severity: 'warn',
-    summary: 'Action Not Configured',
-    detail: `No handler is configured for ${event.method}.`,
-    life: 1000
-  });
+    return `${this.clientsUrl}/${this.clientId}/activities/grid`;
   }
-}
+
+  // -------------------- GLOBAL GRID ACTIONS --------------------
+  onActivityAction(event: GridActionEvent<Record<string, any>>): void {
+    const activity = event.row as ActivityRow;
+
+    switch (event.method) {
+      case 'viewActivity':
+        this.editActivity(activity, true);
+        break;
+      case 'editActivity':
+        this.editActivity(activity);
+        break;
+      case 'deleteActivity':
+        this.deleteActivity(activity);
+        break;
+      default:
+        showMessage(this.messages, 'warn', 'Action Not Configured', `No handler is configured for ${event.method}.`);
+    }
+  }
 }

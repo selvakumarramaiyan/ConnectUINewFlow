@@ -23,6 +23,7 @@ import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { ClientSelectionService, ClientOption } from '../../core/services/client-selection.service';
 import { ClientAssignService } from '../../core/services/client-assign.service';
+import { CONNECT_ROLES } from '../../core/constants/role-permissions';
 interface UserProfileResponse {
   first_Name: string | null;
   last_Name: string | null;
@@ -83,8 +84,7 @@ export class Header {
 
   readonly canSelectClient = computed(() => {
     const role = this.sessionState.userRole();
-
-    return role === UserRole.SuperAdmin || role === UserRole.Manager || role === UserRole.User;
+    return role !== null && CONNECT_ROLES.includes(role);
   });
 
   readonly profileImage = signal<string | null>(null);
@@ -118,12 +118,18 @@ export class Header {
         return 'Client';
       case UserRole.Manager:
         return 'Manager';
+      case UserRole.PracticeLead:
+        return 'Practice Lead';
       case UserRole.TeamLead:
         return 'Team Lead';
       case UserRole.Auditor:
         return 'Auditor';
       case UserRole.User:
         return 'User';
+      case UserRole.Bot:
+        return 'Bot';
+      case UserRole.LMSAdmin:
+        return 'LMS Admin';
       default:
         return 'Unknown Role';
     }

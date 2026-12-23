@@ -1,3 +1,4 @@
+import { ALL_APP_ROLES, CONNECT_ROLES } from '../../core/constants/role-permissions';
 import { UserRole } from '../../core/enums/user-role.enum';
 import { SidebarMenuItem, SidebarProject } from '../../core/interface/sidebar-menu.models';
 
@@ -113,19 +114,19 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
     label: 'Connect',
     icon: 'pi pi-desktop',
     items: [
-      page('Home', 'pi pi-home', undefined, '/app/connect/home'),
-      page('Workspace', 'pi pi-th-large', undefined, '/app/connect/workspace'),
+      page('Home', 'pi pi-home', CONNECT_ROLES, '/app/connect/home'),
+      page('Workspace', 'pi pi-th-large', CONNECT_ROLES, '/app/connect/workspace'),
       group(
         'Setting',
         [
           page('User Management'),
           page('Client Management'),
-          group('Masters', [page('Role Types')], 'pi pi-sitemap'),
+          group('Masters', [page('Role Types')], 'pi pi-sitemap')
         ],
         'pi pi-cog',
-        SUPER_ADMIN_ONLY,
-      ),
-    ],
+        SUPER_ADMIN_ONLY
+      )
+    ]
   },
   // LEARN HUB
   {
@@ -259,45 +260,43 @@ const PROJECT_DEFINITIONS: ProjectDefinition[] = [
 
 // --------------------------- PROJECT ROLE ACCESS ---------------------------
 function getAllowedProjectIds(role: UserRole): readonly string[] {
-  if (role === UserRole.SuperAdmin) {
-    return ['connect', 'connect-portal', 'learn-hub', 'user-profile'];
-  }
+  if (!ALL_APP_ROLES.includes(role)) return [];
 
-  if (role === UserRole.Client) {
-    return ['connect-portal', 'learn-hub', 'user-profile'];
-  }
-
-  if (role === UserRole.User || role === UserRole.Manager) {
-    return ['connect', 'learn-hub', 'user-profile'];
-  }
-
-  if (LEARN_HUB_ROLES.includes(role)) {
+  // -------------------- LMS ADMIN --------------------
+  if (role === UserRole.LMSAdmin) {
     return ['learn-hub', 'user-profile'];
   }
 
-  return [];
+  // -------------------- CLIENT --------------------
+  if (role === UserRole.Client) {
+    return ['connect', 'user-profile'];
+  }
+
+  // -------------------- OTHER ROLES --------------------
+  return ['connect', 'learn-hub', 'user-profile'];
 }
 
 // --------------------------- SIDEBAR PROJECT FILTERING ---------------------------
 export function getSidebarProjectsByRole(
   role: UserRole | null,
-  hasSelectedClient = false,
+  hasSelectedClient = false
 ): SidebarProject[] {
-  if (role === null) return [];
+  if (role === null || !ALL_APP_ROLES.includes(role)) return [];
 
   const allowedProjectIds = getAllowedProjectIds(role);
 
-  return PROJECT_DEFINITIONS.filter((definition) => allowedProjectIds.includes(definition.id))
-    .map((definition) => {
+  return PROJECT_DEFINITIONS
+    .filter(definition => allowedProjectIds.includes(definition.id))
+    .map(definition => {
       let items = filterMenusByRole(definition.items, role);
 
       if (definition.id === 'connect' && !hasSelectedClient) {
-        items = items.filter((item) => item.label !== 'Workspace');
+        items = items.filter(item => item.label !== 'Workspace');
       }
 
       return project(definition, items);
     })
-    .filter((project) => project.items.length > 0);
+    .filter(item => item.items.length > 0);
 }
 
 // --------------------------- DEFAULT SIDEBAR PROJECTS ---------------------------

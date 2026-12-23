@@ -16,64 +16,63 @@
     </div> -->
     <div
         class="overflow-hidden rounded-[18px] border border-[#e9e3f2] bg-white shadow-[0_8px_30px_rgba(47,20,90,0.05)]">
-        <div class="border-b border-[#f0ebf7] bg-[linear-gradient(90deg,#fff,#fcf9ff)] px-4 py-6 sm:px-7">
-            <div class="border-b border-[#f0ebf7] bg-[linear-gradient(90deg,#fff,#fcf9ff)] px-4 py-6 sm:px-7">
+        <div class="border-b border-[#f0ebf7] bg-[linear-gradient(90deg,#fff,#fcf9ff)] px-2 py-3 sm:px-7">
 
-                <div class="grid gap-1 sm:gap-3 lg:gap-4"
-                    [style.grid-template-columns]="'repeat(' + steps.length + ', minmax(0, 1fr))'">
+            <div class="grid gap-1 sm:gap-3 lg:gap-4"
+                [style.grid-template-columns]="'repeat(' + steps.length + ', minmax(0, 1fr))'">
 
-                    @for (step of steps; track $index) {
-                    <button type="button" (click)="goToStep($index)"
-                        [disabled]="isSubmitting() || ($index > currentStep() && !canNavigateNext())"
-                        class="flex min-w-0 flex-col items-center gap-2 border-0 bg-transparent text-center disabled:cursor-default enabled:cursor-pointer xl:flex-row xl:text-left">
+                @for (step of steps; track $index) {
+                <button type="button" (click)="goToStep($index)"
+                    [disabled]="isSubmitting() || ($index > currentStep() && !canNavigateNext())"
+                    class="flex min-w-0 flex-col items-center gap-2 border-0 bg-transparent text-center disabled:cursor-default enabled:cursor-pointer xl:flex-row xl:text-left">
 
-                        <span
-                            class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] sm:h-10 sm:w-10 lg:h-11 lg:w-11"
-                            [class]="currentStep() === $index
+                    <span
+                        class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] sm:h-10 sm:w-10 lg:h-11 lg:w-11"
+                        [class]="currentStep() === $index
                     ? 'bg-[#7c1ac5] text-white shadow-[0_3px_10px_rgba(124,26,197,0.18)]'
                     : currentStep() > $index
                         ? 'bg-[#f3e8ff] text-[#7c1ac5]'
                         : 'bg-[#f2f2f5] text-[#9ca3af]'">
 
-                            @if (currentStep() > $index) {
-                            <i class="pi pi-check"></i>
-                            } @else {
-                            <i [class]="step.icon"></i>
-                            }
-                        </span>
+                        @if (currentStep() > $index) {
+                        <i class="pi pi-check"></i>
+                        } @else {
+                        <i [class]="step.icon"></i>
+                        }
+                    </span>
 
-                        <span
-                            class="min-w-0 text-center text-[9px] font-semibold leading-tight sm:text-[11px] lg:text-[12px] xl:text-left xl:text-[13px]"
-                            [class]="currentStep() === $index
+                    <span
+                        class="min-w-0 text-center text-[9px] font-semibold leading-tight sm:text-[11px] lg:text-[12px] xl:text-left xl:text-[13px]"
+                        [class]="currentStep() === $index
                     ? 'text-[#7c1ac5]'
                     : currentStep() > $index
                         ? 'text-[#596475]'
                         : 'text-[#9ca3af]'">
 
-                            {{ step.label }}
-                        </span>
-                    </button>
-                    }
-                </div>
-
-                <!-- Progress Indicator -->
-                <div class="mt-5 grid gap-2"
-                    [style.grid-template-columns]="'repeat(' + steps.length + ', minmax(0, 1fr))'">
-
-                    @for (step of steps; track $index) {
-                    <div class="h-1 rounded-full" [class]="$index <= currentStep() ? 'bg-[#7c1ac5]' : 'bg-[#f0e7fa]'">
-                    </div>
-                    }
-                </div>
-
+                        {{ step.label }}
+                    </span>
+                </button>
+                }
             </div>
+
+            <!-- Progress Indicator -->
+            <div class="mt-5 grid gap-2" [style.grid-template-columns]="'repeat(' + steps.length + ', minmax(0, 1fr))'">
+
+                @for (step of steps; track $index) {
+                <div class="h-1 rounded-full" [class]="$index <= currentStep() ? 'bg-[#7c1ac5]' : 'bg-[#f0e7fa]'">
+                </div>
+                }
+            </div>
+
         </div>
+
+        <!-- -------------------- CLIENT INFORMATION TABS -------------------- -->
         <div class="p-3">
-            <div [hidden]="currentStep() !== 0">
-                <app-client-demographics [clientId]="editingId" [readOnly]="isViewMode()"
-                    (clientNameChange)="clientName.set($event)" (clientCreated)="onClientCreated($event)" />
-            </div>
             @switch (currentStep()) {
+            @case (0) {
+            <app-client-demographics [clientId]="editingId" [readOnly]="isViewMode()"
+                (clientNameChange)="clientName.set($event)" (clientCreated)="onClientCreated($event)" />
+            }
             @case (1) {
             <app-client-contacts [clientId]="editingId" [readOnly]="isViewMode()" />
             }
@@ -81,15 +80,18 @@
             <app-client-processes [clientId]="editingId" [readOnly]="isViewMode()" />
             }
             @case (3) {
+            <app-client-subprocess [clientId]="editingId" [readOnly]="isViewMode()" />
+            }
+            @case (4) {
             @if (editingId === 6) {
             <app-spli-agency />
             } @else {
             <app-client-activities [clientId]="editingId" [clientName]="clientName()" [readOnly]="isViewMode()" />
             }
             }
-
             }
         </div>
+
         <div
             class="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ebf7] bg-[#fefcff] px-4 py-4 sm:px-7">
             <div class="flex items-center gap-3">
