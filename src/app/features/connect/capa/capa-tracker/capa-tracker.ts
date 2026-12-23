@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ViewChild, inject, Input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
@@ -9,7 +9,11 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../../environments/environment';
-import { GlobalTable, GridActionEvent, DropdownResolver } from '../../../../shared/components/global-table/global-table';
+import {
+  GlobalTable,
+  GridActionEvent,
+  DropdownResolver,
+} from '../../../../shared/components/global-table/global-table';
 import { CapaRecord } from '../../../../core/interface/capa.models';
 import { CapaApiService } from '../../../../core/services/capa.service';
 
@@ -19,9 +23,8 @@ import { CapaApiService } from '../../../../core/services/capa.service';
   imports: [GlobalTable, ButtonModule, ToastModule, ConfirmDialogModule, TooltipModule],
   providers: [ConfirmationService, MessageService],
   templateUrl: './capa-tracker.html',
-  styleUrl: './capa-tracker.scss'
+  styleUrl: './capa-tracker.scss',
 })
-
 export class CapaTracker {
   private readonly router = inject(Router);
   private readonly confirmationService = inject(ConfirmationService);
@@ -29,11 +32,14 @@ export class CapaTracker {
   private readonly api = inject(CapaApiService);
   private readonly destroyRef = inject(DestroyRef);
 
+  @Input() clientId: number | null = null;
+  @Input() readOnly = false;
+
   @ViewChild(GlobalTable) grid?: GlobalTable<CapaRecord>;
   readonly isDeleting = signal(false);
   readonly endpoint = `${environment.apiBaseUrl}/api/CAPALog/grid`;
   readonly dropdownResolvers: Record<string, DropdownResolver> = {
-    getCAPAStatusList: () => this.getStatusList()
+    getCAPAStatusList: () => this.getStatusList(),
   };
 
   // ==================== Grid ====================
@@ -42,7 +48,7 @@ export class CapaTracker {
       { value: '', label: 'All Statuses' },
       { value: 'Open', label: 'Open' },
       { value: 'Waiting for Clarification', label: 'Waiting for Clarification' },
-      { value: 'Closed', label: 'Closed' }
+      { value: 'Closed', label: 'Closed' },
     ];
   }
 
@@ -62,7 +68,12 @@ export class CapaTracker {
         this.deleteCapa(row);
         break;
       default:
-        this.messageService.add({ severity: 'warn', summary: 'Action Not Configured', detail: `No handler is configured for ${event.method}.`, life: 1000 });
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Action Not Configured',
+          detail: `No handler is configured for ${event.method}.`,
+          life: 1000,
+        });
     }
   }
 
@@ -70,25 +81,35 @@ export class CapaTracker {
     // The supplied grid screenshot shows 'capaid'; other APIs may return 'capaId'.
     const id = Number(row['capaId'] ?? row['capaid'] ?? row['id']);
     if (Number.isSafeInteger(id) && id > 0) return id;
-    this.messageService.add({ severity: 'warn', summary: 'Invalid CAPA', detail: 'CAPA record ID is unavailable.' });
+    this.messageService.add({
+      severity: 'warn',
+      summary: 'Invalid CAPA',
+      detail: 'CAPA record ID is unavailable.',
+    });
     return null;
   }
 
   // ==================== Add / Edit / View ====================
   addCapa(): void {
-    void this.router.navigate(['/app/connect/capa-tracker/add-update'], { queryParams: { mode: 'add' } });
+    void this.router.navigate(['/app/connect/capa-tracker/add-update'], {
+      queryParams: { mode: 'add' },
+    });
   }
 
   editCapa(row: CapaRecord): void {
     const id = this.getCapaId(row);
     if (id === null) return;
-    void this.router.navigate(['/app/connect/capa-tracker/add-update'], { queryParams: { mode: 'edit', id } });
+    void this.router.navigate(['/app/connect/capa-tracker/add-update'], {
+      queryParams: { mode: 'edit', id },
+    });
   }
 
   viewCapa(row: CapaRecord): void {
     const id = this.getCapaId(row);
     if (id === null) return;
-    void this.router.navigate(['/app/connect/capa-tracker/add-update'], { queryParams: { mode: 'view', id } });
+    void this.router.navigate(['/app/connect/capa-tracker/add-update'], {
+      queryParams: { mode: 'view', id },
+    });
   }
 
   // ==================== Delete CAPA ====================
@@ -106,23 +127,30 @@ export class CapaTracker {
       accept: () => {
         this.isDeleting.set(true);
 
-        this.api.delete(capaId)
+        this.api
+          .delete(capaId)
           .pipe(
             takeUntilDestroyed(this.destroyRef),
-            finalize(() => this.isDeleting.set(false))
+            finalize(() => this.isDeleting.set(false)),
           )
           .subscribe({
-            next: response => {
-              if (response && typeof response === 'object' && 'success' in response && response.success === false) {
-                const message = 'message' in response && typeof response.message === 'string'
-                  ? response.message
-                  : 'Unable to delete CAPA.';
+            next: (response) => {
+              if (
+                response &&
+                typeof response === 'object' &&
+                'success' in response &&
+                response.success === false
+              ) {
+                const message =
+                  'message' in response && typeof response.message === 'string'
+                    ? response.message
+                    : 'Unable to delete CAPA.';
 
                 this.messageService.add({
                   severity: 'error',
                   summary: 'Delete Failed',
                   detail: message,
-                  life: 3000
+                  life: 3000,
                 });
                 return;
               }
@@ -131,7 +159,7 @@ export class CapaTracker {
                 severity: 'success',
                 summary: 'Success',
                 detail: 'CAPA deleted successfully.',
-                life: 3000
+                life: 3000,
               });
 
               // Trigger GET /api/CAPALog/grid after successful DELETE
@@ -142,11 +170,11 @@ export class CapaTracker {
                 severity: 'error',
                 summary: 'Delete Failed',
                 detail: error.error?.message || 'Unable to delete CAPA.',
-                life: 3000
+                life: 3000,
               });
-            }
+            },
           });
-      }
+      },
     });
   }
 
@@ -155,7 +183,12 @@ export class CapaTracker {
     try {
       await this.grid?.exportExcel();
     } catch {
-      this.messageService.add({ severity: 'error', summary: 'Export Failed', detail: 'Unable to export CAPA logs to Excel.', life: 1000 });
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Export Failed',
+        detail: 'Unable to export CAPA logs to Excel.',
+        life: 1000,
+      });
     }
   }
 }

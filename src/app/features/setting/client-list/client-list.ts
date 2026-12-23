@@ -10,6 +10,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 import { GlobalTable, GridActionEvent } from '../../../shared/components/global-table/global-table';
 import { ClientRecord } from '../../../core/interface/client/client.models';
+import { ClientSelectionService } from '../../../core/services/client-selection.service';
 
 @Component({
   selector: 'app-client-list',
@@ -17,7 +18,7 @@ import { ClientRecord } from '../../../core/interface/client/client.models';
   imports: [GlobalTable, ButtonModule, ToastModule, ConfirmDialogModule],
   providers: [ConfirmationService, MessageService],
   templateUrl: './client-list.html',
-  styleUrl: './client-list.scss'
+  styleUrl: './client-list.scss',
 })
 export class ClientList {
   // Dependencies
@@ -29,6 +30,8 @@ export class ClientList {
 
   // State
   readonly isDeleting = signal(false);
+
+  private readonly clientSelection = inject(ClientSelectionService);
 
   // Global Table
   @ViewChild(GlobalTable) grid?: GlobalTable<ClientRecord>;
@@ -42,7 +45,7 @@ export class ClientList {
   // Add Client
   addClient(): void {
     void this.router.navigate([this.clientFormRoute], {
-      queryParams: { mode: 'add' }
+      queryParams: { mode: 'add' },
     });
   }
 
@@ -54,10 +57,11 @@ export class ClientList {
       this.showError('Client ID is missing.');
       return;
     }
+    this.setSelectedClient(client);
 
     void this.router.navigate([this.clientFormRoute], {
       queryParams: { mode: 'view', id },
-      state: { client }
+      state: { client },
     });
   }
 
@@ -69,10 +73,11 @@ export class ClientList {
       this.showError('Client ID is missing.');
       return;
     }
+    this.setSelectedClient(client);
 
     void this.router.navigate([this.clientFormRoute], {
       queryParams: { mode: 'edit', id },
-      state: { client }
+      state: { client },
     });
   }
 
@@ -99,7 +104,7 @@ export class ClientList {
           severity: 'warn',
           summary: 'Action Not Configured',
           detail: `No handler is configured for ${event.method}.`,
-          life: 1000
+          life: 1000,
         });
     }
   }
@@ -108,9 +113,7 @@ export class ClientList {
   private getClientId(client: ClientRecord): number | null {
     const id = client.clientId ?? client.clientID ?? client.id;
 
-    return id !== undefined && Number.isSafeInteger(id) && id > 0
-      ? id
-      : null;
+    return id !== undefined && Number.isSafeInteger(id) && id > 0 ? id : null;
   }
 
   // Delete / Deactivate Client
@@ -135,22 +138,21 @@ export class ClientList {
         if (this.isDeleting()) return;
 
         this.isDeleting.set(true);
-        this.http.delete<{ success?: boolean; message?: string } | null>(
-          `${this.clientsUrl}/${clientId}`
-        )
+        this.http
+          .delete<{ success?: boolean; message?: string } | null>(`${this.clientsUrl}/${clientId}`)
           .pipe(
             takeUntilDestroyed(this.destroyRef),
-            finalize(() => this.isDeleting.set(false))
+            finalize(() => this.isDeleting.set(false)),
           )
           .subscribe({
-            next: response => {
+            next: (response) => {
               // Supports 204 No Content and standard API response
               if (response?.success === false) {
                 this.messageService.add({
                   severity: 'error',
                   summary: 'Delete Failed',
                   detail: response.message || 'Unable to delete client.',
-                  life: 1000
+                  life: 1000,
                 });
                 return;
               }
@@ -159,7 +161,7 @@ export class ClientList {
                 severity: 'success',
                 summary: 'Client Deleted',
                 detail: response?.message || 'Client deleted successfully.',
-                life: 1000
+                life: 1000,
               });
 
               // Refresh GlobalTable using the API
@@ -170,11 +172,11 @@ export class ClientList {
                 severity: 'error',
                 summary: 'Delete Failed',
                 detail: error.error?.message || 'Unable to delete client. Please try again.',
-                life: 1000
+                life: 1000,
               });
-            }
+            },
           });
-      }
+      },
     });
   }
 
@@ -191,7 +193,7 @@ export class ClientList {
       severity: 'info',
       summary: 'Restore Not Configured',
       detail: 'Client restore API integration is pending.',
-      life: 1000
+      life: 1000,
     });
   }
 
@@ -211,7 +213,18 @@ export class ClientList {
       severity: 'error',
       summary: 'Error',
       detail,
-      life: 1000
+      life: 1000,
+    });
+  }
+  // Set Selected Client
+  private setSelectedClient(client: ClientRecord): void {
+    const id = this.getClientId(client);
+
+    if (id === null) return;
+
+    this.clientSelection.selectClient({
+      id,
+      name: client.clientName ?? 'Unknown Client',
     });
   }
 }

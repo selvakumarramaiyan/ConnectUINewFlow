@@ -1,4 +1,3 @@
-
 import { SidebarMenuItem } from '../../core/interface/sidebar-menu.models';
 
 export interface SoftSkillsSidebarRecord {
@@ -30,10 +29,10 @@ function getNavigationRoute(record: SoftSkillsSidebarRecord): string {
     return `${LEARN_HUB_BASE_ROUTE}/dashboard`;
   }
 
-    if (record.vId === ARCHIVES_VID) {
+  if (record.vId === ARCHIVES_VID) {
     return `${LEARN_HUB_BASE_ROUTE}/soft-skills/archives`;
   }
-  
+
   return `${LEARN_HUB_BASE_ROUTE}/content/${record.vId}`;
 }
 

@@ -1,11 +1,13 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { LoginResponseDto } from '../auth/models/login.model';
 import { UserRole } from '../enums/user-role.enum';
+import { ALL_APP_ROLES } from '../constants/role-permissions';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SessionStateService {
+  // -------------------- STORAGE KEYS --------------------
   private readonly TOKEN_KEY = 'connect_access_token';
   private readonly REFRESH_TOKEN_KEY = 'connect_refresh_token';
   private readonly USER_ID_KEY = 'connect_user_id';
@@ -13,37 +15,15 @@ export class SessionStateService {
   private readonly ACCESS_EXPIRY_KEY = 'connect_access_token_expires_at';
   private readonly REFRESH_EXPIRY_KEY = 'connect_refresh_token_expires_at';
 
-  // Dynamically retrieve all valid numeric roles from the UserRole enum
-  private readonly validRoles = new Set<number>(
-    Object.values(UserRole).filter(
-      (role): role is number => typeof role === 'number'
-    )
-  );
+  // -------------------- SESSION STATE --------------------
+  private readonly accessTokenState = signal<string | null>(this.getStoredValue(this.TOKEN_KEY));
+  private readonly refreshTokenState = signal<string | null>(this.getStoredValue(this.REFRESH_TOKEN_KEY));
+  private readonly userIdState = signal<number | string | null>(this.getStoredValue(this.USER_ID_KEY));
+  private readonly userRoleState = signal<UserRole | null>(this.getStoredRole());
+  private readonly accessExpiryState = signal<string | null>(this.getStoredValue(this.ACCESS_EXPIRY_KEY));
+  private readonly refreshExpiryState = signal<string | null>(this.getStoredValue(this.REFRESH_EXPIRY_KEY));
 
-  private readonly accessTokenState = signal<string | null>(
-    this.getStoredValue(this.TOKEN_KEY)
-  );
-
-  private readonly refreshTokenState = signal<string | null>(
-    this.getStoredValue(this.REFRESH_TOKEN_KEY)
-  );
-
-  private readonly userIdState = signal<number | string | null>(
-    this.getStoredValue(this.USER_ID_KEY)
-  );
-
-  private readonly userRoleState = signal<UserRole | null>(
-    this.getStoredRole()
-  );
-
-  private readonly accessExpiryState = signal<string | null>(
-    this.getStoredValue(this.ACCESS_EXPIRY_KEY)
-  );
-
-  private readonly refreshExpiryState = signal<string | null>(
-    this.getStoredValue(this.REFRESH_EXPIRY_KEY)
-  );
-
+  // -------------------- PUBLIC SIGNALS --------------------
   readonly accessToken = this.accessTokenState.asReadonly();
   readonly refreshToken = this.refreshTokenState.asReadonly();
   readonly userId = this.userIdState.asReadonly();
@@ -52,22 +32,20 @@ export class SessionStateService {
   readonly refreshTokenExpiresAt = this.refreshExpiryState.asReadonly();
 
   readonly isAuthenticated = computed(() =>
-    !!this.accessTokenState() ||
-    this.hasValidRefreshToken()
+    !!this.accessTokenState() || this.hasValidRefreshToken()
   );
 
-  // Validate whether the role exists in the UserRole enum
-  private isValidRole(role: number): role is UserRole {
-    return Number.isInteger(role) && this.validRoles.has(role);
+  // -------------------- ROLE VALIDATION --------------------
+  private isValidRole(value: unknown): value is UserRole {
+    if (value === null || value === undefined || value === '') return false;
+
+    const role = Number(value);
+    return Number.isSafeInteger(role) && ALL_APP_ROLES.includes(role as UserRole);
   }
 
-  // Save tokens and user details after login or token refresh
+  // -------------------- SAVE SESSION --------------------
   setSession(response: LoginResponseDto): void {
-    if (
-      response.mfaRequired ||
-      !response.accessToken ||
-      !response.refreshToken
-    ) {
+    if (response.mfaRequired || !response.accessToken || !response.refreshToken) {
       throw new Error('Authentication is incomplete.');
     }
 
@@ -96,7 +74,7 @@ export class SessionStateService {
     this.refreshExpiryState.set(response.refreshTokenExpiresAt);
   }
 
-  // Check whether the stored refresh token is still usable
+  // -------------------- REFRESH TOKEN VALIDATION --------------------
   hasValidRefreshToken(): boolean {
     const token = this.refreshTokenState();
     const expiresAt = this.refreshExpiryState();
@@ -104,11 +82,10 @@ export class SessionStateService {
     if (!token || !expiresAt) return false;
 
     const expiryTime = Date.parse(expiresAt);
-
     return Number.isFinite(expiryTime) && expiryTime > Date.now();
   }
 
-  // Check whether the access token has expired
+  // -------------------- ACCESS TOKEN VALIDATION --------------------
   isAccessTokenExpired(): boolean {
     const expiresAt = this.accessExpiryState();
 
@@ -116,11 +93,10 @@ export class SessionStateService {
     if (!expiresAt) return false;
 
     const expiryTime = Date.parse(expiresAt);
-
     return Number.isFinite(expiryTime) && expiryTime <= Date.now();
   }
 
-  // Clear all authentication information
+  // -------------------- CLEAR SESSION --------------------
   clearSession(): void {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(this.TOKEN_KEY);
@@ -139,6 +115,7 @@ export class SessionStateService {
     this.refreshExpiryState.set(null);
   }
 
+  // -------------------- STORAGE HELPERS --------------------
   private storeValue(key: string, value: string | null): void {
     if (typeof localStorage === 'undefined') return;
 
@@ -151,17 +128,14 @@ export class SessionStateService {
 
   private getStoredValue(key: string): string | null {
     if (typeof localStorage === 'undefined') return null;
-
     return localStorage.getItem(key);
   }
 
   private getStoredRole(): UserRole | null {
     const storedRole = this.getStoredValue(this.USER_ROLE_KEY);
-
     if (!storedRole) return null;
 
     const role = Number(storedRole);
-
     return this.isValidRole(role) ? role : null;
   }
 }

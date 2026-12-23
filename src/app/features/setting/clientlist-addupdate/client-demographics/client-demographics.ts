@@ -1,6 +1,6 @@
 import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, output, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, firstValueFrom, forkJoin } from 'rxjs';
 import { InputTextModule } from 'primeng/inputtext';
@@ -14,8 +14,7 @@ import { formatDate, formatDateTime, parseDate, parseDateTime } from '../../../.
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ClientTypeOption, ClientTypeMaster, ClientDetails, ClientSaveResult } from '../../../../core/interface/client/client.models';
-
-
+import { DateTimePicker } from '../../../../shared/components/date-time-picker/date-time-picker';
 
 @Component({
   selector: 'app-client-demographics',
@@ -26,7 +25,8 @@ import { ClientTypeOption, ClientTypeMaster, ClientDetails, ClientSaveResult } f
     InputMaskModule,
     SelectModule,
     DatePickerModule,
-    ToggleSwitchModule
+    ToggleSwitchModule,
+    DateTimePicker
   ],
   templateUrl: './client-demographics.html'
 })

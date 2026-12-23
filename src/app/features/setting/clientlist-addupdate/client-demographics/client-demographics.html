@@ -107,14 +107,14 @@
     </div>
     }
 
+    <!-- -------------------- EFFECTIVE DATE & TIME -------------------- -->
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
-        <label for="effectiveDate" class="sm:col-span-4">
+        <label class="sm:col-span-4">
             Effective Date <span class="text-red-500">*</span>
         </label>
+
         <div class="min-w-0 sm:col-span-8">
-            <p-datepicker inputId="effectiveDate" formControlName="effectiveDate" [showIcon]="true" iconDisplay="input"
-                [showTime]="true" hourFormat="12" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                appendTo="body" placeholder="Select effective date and time" [fluid]="true" />
+            <app-date-time-picker formControlName="effectiveDate" />
             @if (getFieldError('effectiveDate')) {
             <small class="mt-1 block text-[11px] text-red-500">
                 Effective Date is required.

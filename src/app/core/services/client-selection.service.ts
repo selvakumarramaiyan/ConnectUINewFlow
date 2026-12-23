@@ -6,24 +6,18 @@ export interface ClientOption {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ClientSelectionService {
   private readonly selectedClientState = signal<ClientOption | null>(null);
 
   readonly selectedClient = this.selectedClientState.asReadonly();
 
-  readonly selectedClientId = computed(() =>
-    this.selectedClient()?.id ?? null
-  );
+  readonly selectedClientId = computed(() => this.selectedClient()?.id ?? null);
 
-  readonly selectedClientName = computed(() =>
-    this.selectedClient()?.name ?? ''
-  );
+  readonly selectedClientName = computed(() => this.selectedClient()?.name ?? '');
 
-  readonly hasSelectedClient = computed(() =>
-    this.selectedClient() !== null
-  );
+  readonly hasSelectedClient = computed(() => this.selectedClient() !== null);
 
   selectClient(client: ClientOption | null): void {
     this.selectedClientState.set(client);
@@ -31,5 +25,15 @@ export class ClientSelectionService {
 
   clear(): void {
     this.selectedClientState.set(null);
+  }
+  selectClientById(clientId: number, clients: ClientOption[]): boolean {
+    const client = clients.find((item) => item.id === clientId);
+
+    if (!client) {
+      return false;
+    }
+
+    this.selectClient(client);
+    return true;
   }
 }

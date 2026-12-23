@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnChanges, SimpleChanges, computed, inject, signal,ViewChild } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, SimpleChanges, computed, inject, signal, ViewChild } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -45,6 +45,7 @@ export class ClientContacts implements OnChanges {
   private readonly messages = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly excelExport = inject(ExcelExportService);
+  readonly viewingId = signal<number | null>(null);
 
   // Component Inputs
   @Input() clientId = 0;
@@ -54,8 +55,8 @@ export class ClientContacts implements OnChanges {
   private readonly baseUrl = environment.apiBaseUrl;
   private readonly contactsEndpoint = `${this.baseUrl}/api/Clients`;
   get contactsGridEndpoint(): string {
-  return `${this.contactsEndpoint}/${this.clientId}/contacts/grid`;
-}
+    return `${this.contactsEndpoint}/${this.clientId}/contacts/grid`;
+  }
   private requestVersion = 0;
 
   //grid 
@@ -114,15 +115,15 @@ export class ClientContacts implements OnChanges {
       this.cancelEdit();
       this.contacts.set([]);
       if (this.clientId > 0) {
-       // this.loadContacts();
-       this.grid?.reload()
+        // this.loadContacts();
+        this.grid?.reload()
       }
     }
   }
 
   // Form Helpers
   private applyReadOnly(): void {
-    if (this.readOnly) {
+    if (this.readOnly || this.viewingId() !== null) {
       this.contactForm.disable({ emitEvent: false });
     } else {
       this.contactForm.enable({ emitEvent: false });
@@ -133,49 +134,42 @@ export class ClientContacts implements OnChanges {
     const control = this.contactForm.get(field);
     return !!control && control.invalid && (control.touched || control.dirty);
   }
-  
 
-  // Edit Contact
-  editContact(ccid: number): void {
-    if (this.readOnly || this.isLoading() || this.isSaving()) return;
+  // -------------------- LOAD CONTACT FOR VIEW / EDIT --------------------
+  editContact(ccid: number, viewOnly = false): void {
+    if ((!viewOnly && this.readOnly) || this.isLoading() || this.isSaving()) return;
     if (!Number.isSafeInteger(ccid) || ccid <= 0) return;
+
     const clientId = this.clientId;
     const version = this.requestVersion;
     this.isLoading.set(true);
-    this.http.get<ApiResponse<ClientContact>>(
-      `${this.contactsEndpoint}/${clientId}/contacts/${ccid}`
-    )
+
+    this.http.get<ApiResponse<ClientContact>>(`${this.contactsEndpoint}/${clientId}/contacts/${ccid}`)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
-          if (version === this.requestVersion) {
-            this.isLoading.set(false);
-          }
+          if (version === this.requestVersion) this.isLoading.set(false);
         })
       )
       .subscribe({
         next: response => {
           if (version !== this.requestVersion) return;
+
           if (!response.success || !response.data) {
-            showMessage(
-              this.messages,
-              'error',
-              'Load Failed',
-              response.message || 'Unable to load contact.'
-            );
+            showMessage(this.messages, 'error', 'Load Failed', response.message || 'Unable to load contact.');
             return;
           }
+
           const contact = response.data;
+
           if (contact.clientId !== clientId) {
-            showMessage(
-              this.messages,
-              'error',
-              'Invalid Contact',
-              'This contact does not belong to the selected client.'
-            );
+            showMessage(this.messages, 'error', 'Invalid Contact', 'This contact does not belong to the selected client.');
             return;
           }
-          this.editingId.set(contact.ccid);
+
+          this.editingId.set(viewOnly ? null : contact.ccid);
+          this.viewingId.set(viewOnly ? contact.ccid : null);
+
           this.contactForm.patchValue({
             contactName: contact.contactName ?? '',
             designation: contact.designation ?? '',
@@ -184,18 +178,14 @@ export class ClientContacts implements OnChanges {
             extension: contact.extension ?? '',
             emailId: contact.emailId ?? ''
           });
+
           this.contactForm.markAsPristine();
           this.contactForm.markAsUntouched();
           this.applyReadOnly();
         },
         error: (error: HttpErrorResponse) => {
           if (version !== this.requestVersion) return;
-          showMessage(
-            this.messages,
-            'error',
-            'Load Failed',
-            error.error?.message || 'Unable to load contact details.'
-          );
+          showMessage(this.messages, 'error', 'Load Failed', error.error?.message || 'Unable to load contact details.');
         }
       });
   }
@@ -325,7 +315,7 @@ export class ClientContacts implements OnChanges {
               if (this.editingId() === ccid) {
                 this.cancelEdit();
               }
-             // this.loadContacts();
+              // this.loadContacts();
               this.grid?.reload();
             },
             error: (error: HttpErrorResponse) => {
@@ -345,17 +335,18 @@ export class ClientContacts implements OnChanges {
   // Reset Form
   cancelEdit(): void {
     this.editingId.set(null);
+    this.viewingId.set(null);
     this.contactForm.reset();
     this.applyReadOnly();
   }
 
   // Excel Export
-    async exportExcel(): Promise<void> {
+  async exportExcel(): Promise<void> {
     try {
       await this.grid?.exportExcel();
     } catch (error) {
       console.error('Client Excel export failed:', error);
-     showMessage(
+      showMessage(
         this.messages,
         'error',
         'Export Failed',
@@ -364,29 +355,25 @@ export class ClientContacts implements OnChanges {
     }
   }
 
+  // -------------------- GRID ACTIONS --------------------
   onAction(event: GridActionEvent<Record<string, any>>): void {
     const contact = event.row as ClientContact;
 
     switch (event.method) {
-        case 'viewContact':
-            this.editContact(contact.ccid);
-            break;
+      case 'viewContact':
+        this.editContact(contact.ccid, true);
+        break;
 
-        case 'editContact':
-            this.editContact(contact.ccid);
-            break;
+      case 'editContact':
+        this.editContact(contact.ccid);
+        break;
 
-        case 'deleteContact':
-            this.deleteContact(contact.ccid);
-            break;
+      case 'deleteContact':
+        this.deleteContact(contact.ccid);
+        break;
 
-        default:
-            this.messages.add({
-                severity: 'warn',
-                summary: 'Action Not Configured',
-                detail: `No handler is configured for ${event.method}.`,
-                life: 1000
-            });
+      default:
+        showMessage(this.messages, 'warn', 'Action Not Configured', `No handler is configured for ${event.method}.`);
     }
-}
+  }
 }

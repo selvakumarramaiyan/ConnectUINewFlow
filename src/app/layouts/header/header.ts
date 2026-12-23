@@ -1,4 +1,17 @@
-import { Component, DestroyRef, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  Output,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SessionStateService } from '../../core/services/session-state.service';
 import { UserRole } from '../../core/enums/user-role.enum';
@@ -9,7 +22,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { ClientSelectionService, ClientOption } from '../../core/services/client-selection.service';
-
+import { ClientAssignService } from '../../core/services/client-assign.service';
+import { CONNECT_ROLES } from '../../core/constants/role-permissions';
 interface UserProfileResponse {
   first_Name: string | null;
   last_Name: string | null;
@@ -39,11 +53,10 @@ interface AssignedClientsResponse {
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink,  FormsModule, SelectModule],
+  imports: [RouterLink, FormsModule, SelectModule],
   templateUrl: './header.html',
-  styleUrl: './header.scss'
+  styleUrl: './header.scss',
 })
-
 export class Header {
   @Input() menuOpen = false;
   @Input() sidebarCollapsed = false;
@@ -58,9 +71,9 @@ export class Header {
   readonly isLoggingOut = signal(false);
   readonly profileOpen = signal(false);
 
-
   private photoRequestVersion = 0;
   private readonly clientSelection = inject(ClientSelectionService);
+  private readonly clientAssignService = inject(ClientAssignService);
 
   // Client Selection
   readonly clientOptions = signal<ClientOption[]>([]);
@@ -71,12 +84,8 @@ export class Header {
 
   readonly canSelectClient = computed(() => {
     const role = this.sessionState.userRole();
-
-    return role === UserRole.SuperAdmin ||
-      role === UserRole.Manager ||
-      role === UserRole.User;
+    return role !== null && CONNECT_ROLES.includes(role);
   });
-
 
   readonly profileImage = signal<string | null>(null);
   readonly profileDetails = signal<UserProfileResponse | null>(null);
@@ -84,17 +93,12 @@ export class Header {
   readonly profileName = computed(() => {
     const user = this.profileDetails();
 
-    const name = [
-      user?.first_Name?.trim(),
-      user?.last_Name?.trim()
-    ].filter(Boolean).join(' ');
+    const name = [user?.first_Name?.trim(), user?.last_Name?.trim()].filter(Boolean).join(' ');
 
     return name || 'User';
   });
 
-  readonly profileEmail = computed(() =>
-    this.profileDetails()?.email?.trim() || '-'
-  );
+  readonly profileEmail = computed(() => this.profileDetails()?.email?.trim() || '-');
 
   readonly profileInitials = computed(() => {
     const user = this.profileDetails();
@@ -114,19 +118,25 @@ export class Header {
         return 'Client';
       case UserRole.Manager:
         return 'Manager';
+      case UserRole.PracticeLead:
+        return 'Practice Lead';
       case UserRole.TeamLead:
         return 'Team Lead';
       case UserRole.Auditor:
         return 'Auditor';
       case UserRole.User:
         return 'User';
+      case UserRole.Bot:
+        return 'Bot';
+      case UserRole.LMSAdmin:
+        return 'LMS Admin';
       default:
         return 'Unknown Role';
     }
   });
 
   constructor() {
-     // Load Profile Details
+    // Load Profile Details
     effect(() => {
       const userId = Number(this.sessionState.userId());
 
@@ -137,22 +147,18 @@ export class Header {
         this.clearProfilePhoto();
       }
     });
-   effect(() => {
-  const userId = Number(this.sessionState.userId());
+    effect(() => {
+      const userId = Number(this.sessionState.userId());
 
-  if (
-    Number.isSafeInteger(userId) &&
-    userId > 0 &&
-    this.canSelectClient()
-  ) {
-    this.loadClients(userId);
-  } else {
-    ++this.clientRequestVersion;
-    this.clientOptions.set([]);
-    this.clientSelection.clear();
-    this.isLoadingClients.set(false);
-  }
-});
+      if (Number.isSafeInteger(userId) && userId > 0 && this.canSelectClient()) {
+        this.loadClients(userId);
+      } else {
+        ++this.clientRequestVersion;
+        this.clientOptions.set([]);
+        this.clientSelection.clear();
+        this.isLoadingClients.set(false);
+      }
+    });
     this.destroyRef.onDestroy(() => {
       this.clearProfilePhoto();
     });
@@ -164,88 +170,76 @@ export class Header {
 
     this.clearProfilePhoto();
 
-    this.http.get<UserProfileResponse>(
-      `${environment.apiBaseUrl}/api/users/${userId}/photo`
-    ).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: response => {
-        if (version !== this.photoRequestVersion) return;
+    this.http
+      .get<UserProfileResponse>(`${environment.apiBaseUrl}/api/users/${userId}/photo`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          if (version !== this.photoRequestVersion) return;
 
-        this.profileDetails.set(response);
+          this.profileDetails.set(response);
 
-        if (response.photo && response.contentType?.startsWith('image/')) {
-          this.profileImage.set(
-            `data:${response.contentType};base64,${response.photo}`
-          );
-        }
-      },
-      error: error => {
-        if (version !== this.photoRequestVersion) return;
-        console.error('Profile load failed:', error);
-        this.clearProfilePhoto();
-      }
-    });
+          if (response.photo && response.contentType?.startsWith('image/')) {
+            this.profileImage.set(`data:${response.contentType};base64,${response.photo}`);
+          }
+        },
+        error: (error) => {
+          if (version !== this.photoRequestVersion) return;
+          console.error('Profile load failed:', error);
+          this.clearProfilePhoto();
+        },
+      });
   }
-   
- // Load Assigned Clients
-private loadClients(userId: number): void {
-  const version = ++this.clientRequestVersion;
 
-  this.isLoadingClients.set(true);
-  this.clientOptions.set([]);
+  // Load Assigned Clients
+  private loadClients(userId: number): void {
+    const version = ++this.clientRequestVersion;
 
-  this.http.get<AssignedClientsResponse>(
-    `${environment.apiBaseUrl}/api/user-client-assignments`,
-    {
-      params: {
-        userId: userId.toString(),
-        active: 'true'
-      }
-    }
-  ).pipe(
-    takeUntilDestroyed(this.destroyRef),
-    finalize(() => {
-      if (version === this.clientRequestVersion) {
-        this.isLoadingClients.set(false);
-      }
-    })
-  ).subscribe({
-    next: response => {
-      if (
-        version !== this.clientRequestVersion ||
-        Number(this.sessionState.userId()) !== userId ||
-        !this.canSelectClient()
-      ) {
-        return;
-      }
+    this.isLoadingClients.set(true);
+    this.clientOptions.set([]);
 
-      const clients = (response.data ?? [])
-        .flatMap(item => item.clients ?? []);
+    this.clientAssignService
+      .getClients(userId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          if (version === this.clientRequestVersion) {
+            this.isLoadingClients.set(false);
+          }
+        }),
+      )
+      .subscribe({
+        next: (clients) => {
+          if (
+            version !== this.clientRequestVersion ||
+            Number(this.sessionState.userId()) !== userId ||
+            !this.canSelectClient()
+          ) {
+            return;
+          }
 
-      const uniqueClients = Array.from(
-        new Map(
-          clients.map(client => [
-            client.id,
-            {
-              id: client.id,
-              name: client.name
-            }
-          ])
-        ).values()
-      ).sort((a, b) => a.name.localeCompare(b.name));
+          const uniqueClients = Array.from(
+            new Map(
+              clients.map((client) => [
+                client.value,
+                {
+                  id: client.value,
+                  name: client.label,
+                },
+              ]),
+            ).values(),
+          ).sort((a, b) => a.name.localeCompare(b.name));
 
-      this.clientOptions.set(uniqueClients);
-    },
-    error: error => {
-      if (version !== this.clientRequestVersion) return;
+          this.clientOptions.set(uniqueClients);
+        },
+        error: (error) => {
+          if (version !== this.clientRequestVersion) return;
 
-      console.error('Client list load failed:', error);
-      this.clientOptions.set([]);
-    }
-  });
-}
-
+          console.error('Client list load failed:', error);
+          this.clientOptions.set([]);
+        },
+      });
+  }
   // Handle Client Selection
   onClientChange(clientId: number | null): void {
     if (clientId === null || clientId === undefined) {
@@ -254,8 +248,7 @@ private loadClients(userId: number): void {
       return;
     }
 
-    const client = this.clientOptions()
-      .find(item => item.id === clientId);
+    const client = this.clientOptions().find((item) => item.id === clientId);
 
     if (!client) return;
 
@@ -276,7 +269,7 @@ private loadClients(userId: number): void {
   }
 
   toggleProfile(): void {
-    this.profileOpen.update(value => !value);
+    this.profileOpen.update((value) => !value);
   }
 
   closeProfile(): void {
@@ -297,25 +290,21 @@ private loadClients(userId: number): void {
 
     this.isLoggingOut.set(true);
 
-    this.http.delete(
-      `${environment.apiBaseUrl}/api/auth/sessions/current`,
-      {
-        body: { refreshToken }
-      }
-    )
-      .pipe(
-        finalize(() => this.isLoggingOut.set(false))
-      )
+    this.http
+      .delete(`${environment.apiBaseUrl}/api/auth/sessions/current`, {
+        body: { refreshToken },
+      })
+      .pipe(finalize(() => this.isLoggingOut.set(false)))
       .subscribe({
         next: () => {
           this.completeLogout();
         },
-        error: error => {
+        error: (error) => {
           console.error('Logout API failed:', error);
 
           // Clear local credentials even if server logout fails
           this.completeLogout();
-        }
+        },
       });
   }
 
@@ -326,10 +315,9 @@ private loadClients(userId: number): void {
     this.profileOpen.set(false);
 
     void this.router.navigateByUrl('/login', {
-      replaceUrl: true
+      replaceUrl: true,
     });
   }
-
 
   // Close profile dropdown when clicking outside
   @HostListener('document:click', ['$event'])

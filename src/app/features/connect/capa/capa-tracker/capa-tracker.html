@@ -2,15 +2,27 @@
 <p-confirmDialog [baseZIndex]="10000" styleClass="connect-confirm-dialog" />
 
 <div class="space-y-3">
+  @if (!readOnly) {
     <!-- Page Actions -->
     <div class="flex flex-wrap items-center justify-end gap-3">
-        <p-button label="Add CAPA Log" icon="pi pi-plus" (onClick)="addCapa()" />
+      <p-button label="Add CAPA Log" icon="pi pi-plus" (onClick)="addCapa()" />
     </div>
-
-    <!-- Global API Table -->
-    <app-global-table [endpoint]="endpoint" [dropdownResolvers]="dropdownResolvers" searchPlaceholder="Search CAPA logs..."
-        exportFileName="CONNECT_CAPA_Log.xlsx" (actionClick)="onAction($event)">
-        <p-button gridToolbar icon="pi pi-file-excel" severity="success" ariaLabel="Export Excel"
-            class="connect-excel-button" (onClick)="exportExcel()" />
-    </app-global-table>
+  }
+  <!-- Global API Table -->
+  <app-global-table
+    [endpoint]="endpoint"
+    [dropdownResolvers]="dropdownResolvers"
+    searchPlaceholder="Search CAPA logs..."
+    exportFileName="CONNECT_CAPA_Log.xlsx"
+    (actionClick)="onAction($event)"
+  >
+    <p-button
+      gridToolbar
+      icon="pi pi-file-excel"
+      severity="success"
+      ariaLabel="Export Excel"
+      class="connect-excel-button"
+      (onClick)="exportExcel()"
+    />
+  </app-global-table>
 </div>

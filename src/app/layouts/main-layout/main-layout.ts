@@ -1,11 +1,8 @@
-
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { Sidebar } from '../sidebar/sidebar';
 import { Header } from '../header/header';
 import { Footer } from '../footer/footer';
-import { SessionStateService } from '../../core/services/session-state.service';
-import { UserRole } from '../../core/enums/user-role.enum';
 
 @Component({
   selector: 'app-main-layout',
@@ -16,21 +13,14 @@ import { UserRole } from '../../core/enums/user-role.enum';
 })
 
 export class MainLayout {
-  private readonly sessionState = inject(SessionStateService);
-
-  // Mobile sidebar visibility
+  // -------------------- SIDEBAR STATE --------------------
   readonly sidebarOpen = signal(false);
-
-  // Desktop sidebar: expanded by default
   readonly sidebarCollapsed = signal(false);
 
-  // Dashboard route based on logged-in user role
-  readonly logoRoute = computed(() =>
-    this.sessionState.userRole() === UserRole.Client
-      ? '/app/connect-portal/dashboard'
-      : '/app/connect/dashboard'
-  );
+  // -------------------- ROUTE CONFIGURATION --------------------
+  readonly logoRoute = computed(() => '/app/connect/home');
 
+  // -------------------- SIDEBAR NAVIGATION --------------------
   toggleSidebar(): void {
     if (window.innerWidth >= 1024) {
       this.sidebarCollapsed.update(value => !value);
@@ -43,11 +33,13 @@ export class MainLayout {
     this.sidebarOpen.set(false);
   }
 
+  // -------------------- KEYBOARD EVENTS --------------------
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.closeSidebar();
   }
 
+  // -------------------- WINDOW EVENTS --------------------
   @HostListener('window:resize')
   onResize(): void {
     if (window.innerWidth >= 1024) {
