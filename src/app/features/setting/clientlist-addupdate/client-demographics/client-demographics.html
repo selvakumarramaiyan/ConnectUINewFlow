@@ -107,14 +107,30 @@
     </div>
     }
 
+    <!-- -------------------- EFFECTIVE DATE & TIME -------------------- -->
     <div class="grid min-w-0 grid-cols-1 items-center gap-1.5 sm:grid-cols-12 sm:gap-3">
         <label for="effectiveDate" class="sm:col-span-4">
             Effective Date <span class="text-red-500">*</span>
         </label>
         <div class="min-w-0 sm:col-span-8">
-            <p-datepicker inputId="effectiveDate" formControlName="effectiveDate" [showIcon]="true" iconDisplay="input"
-                [showTime]="true" hourFormat="12" dateFormat="mm/dd/yy" [showButtonBar]="true" [readonlyInput]="true"
-                appendTo="body" placeholder="Select effective date and time" [fluid]="true" />
+            <div class="grid grid-cols-2 gap-2">
+
+                <!-- Date Picker -->
+                <p-datepicker inputId="effectiveDate" [ngModel]="demographicsForm.controls.effectiveDate.value"
+                    (ngModelChange)="onEffectiveDateChange($event)" [ngModelOptions]="{ standalone: true }"
+                    dateFormat="mm/dd/yy" [showIcon]="true" iconDisplay="input" [showButtonBar]="true"
+                    [readonlyInput]="true" [disabled]="readOnly" appendTo="body" placeholder="Select date"
+                    [fluid]="true" />
+
+                <!-- Time Picker -->
+                <p-datepicker inputId="effectiveTime" [ngModel]="demographicsForm.controls.effectiveDate.value"
+                    (ngModelChange)="onEffectiveTimeChange($event)" [ngModelOptions]="{ standalone: true }"
+                    [timeOnly]="true" hourFormat="12" [showButtonBar]="true" [readonlyInput]="true"
+                    [disabled]="readOnly || !demographicsForm.controls.effectiveDate.value" appendTo="body"
+                    placeholder="Select time" [fluid]="true" />
+
+            </div>
+
             @if (getFieldError('effectiveDate')) {
             <small class="mt-1 block text-[11px] text-red-500">
                 Effective Date is required.
