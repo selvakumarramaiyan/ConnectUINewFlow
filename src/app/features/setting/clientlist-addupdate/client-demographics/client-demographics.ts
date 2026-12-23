@@ -14,18 +14,19 @@ import { formatDate, formatDateTime, parseDate, parseDateTime } from '../../../.
 import { showMessage } from '../../../../shared/utils/notification.utils';
 import { ApiResponse } from '../../../../core/auth/models/api-response.model';
 import { ClientTypeOption, ClientTypeMaster, ClientDetails, ClientSaveResult } from '../../../../core/interface/client/client.models';
+import { DateTimePicker } from '../../../../shared/components/date-time-picker/date-time-picker';
 
 @Component({
   selector: 'app-client-demographics',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    FormsModule,
     InputTextModule,
     InputMaskModule,
     SelectModule,
     DatePickerModule,
-    ToggleSwitchModule
+    ToggleSwitchModule,
+    DateTimePicker
   ],
   templateUrl: './client-demographics.html'
 })
@@ -101,45 +102,6 @@ export class ClientDemographics implements OnInit, OnChanges {
     } else {
       this.demographicsForm.enable({ emitEvent: false });
     }
-  }
-
-  // -------------------- EFFECTIVE DATE SELECTION --------------------
-  onEffectiveDateChange(date: Date | null): void {
-    const control = this.demographicsForm.controls.effectiveDate;
-
-    if (!date) {
-      control.setValue(null);
-      control.markAsTouched();
-      return;
-    }
-
-    const current = control.value;
-    const combined = new Date(date);
-
-    if (current) {
-      combined.setHours(current.getHours(), current.getMinutes(), 0, 0);
-    } else {
-      combined.setHours(0, 0, 0, 0);
-    }
-
-    control.setValue(combined);
-    control.markAsDirty();
-    control.markAsTouched();
-  }
-
-  // -------------------- EFFECTIVE TIME SELECTION --------------------
-  onEffectiveTimeChange(time: Date | null): void {
-    const control = this.demographicsForm.controls.effectiveDate;
-    const current = control.value;
-
-    if (!time || !current) return;
-
-    const combined = new Date(current);
-    combined.setHours(time.getHours(), time.getMinutes(), 0, 0);
-
-    control.setValue(combined);
-    control.markAsDirty();
-    control.markAsTouched();
   }
 
   private updateTerminationValidation(active: boolean): void {
